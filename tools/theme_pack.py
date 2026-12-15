@@ -88,7 +88,8 @@ def _balance_rows(pack, table):
         changes = read(path)
         if not isinstance(changes, list):
             raise ValueError(f"{path}: expected an array")
-        classes = {row["id"] for row in read(ROOT / "data/balance/classes.json")} if table != "basics.json" else set()
+        jobs = read(ROOT / "data/balance/classes.json") if table != "basics.json" else []
+        classes = {row["id"] for row in jobs}
         if table == "masters.json":
             creatures = _balance_rows(pack, "creatures.json")
             master_skills = _master_skills(balance(pack, "spells.json"))
@@ -137,6 +138,17 @@ def _balance_rows(pack, table):
                         or (not legacy and action < 20)):
                     raise ValueError(f"{path}[{index}]: invalid master flag or action")
         if table == "spells.json":
+            magic = [stats["magic"] for job in jobs for stats in job["adjustments"]]
+            minutes = len(read(ROOT / "data/balance/status_minutes.json"))
+            lower, upper = -min(magic), minutes - max(magic)
+            master_skills = _master_skills(rows)
+            for key, spell in rows.items():
+                if key in master_skills and spell.get("kind") == 2:
+                    correction = spell.get("correction")
+                    if isinstance(correction, float) and correction.is_integer():
+                        correction = int(correction)
+                    if type(correction) is not int or not lower <= correction < upper:
+                        raise ValueError(f"{path} {key}: status correction outside duration table")
             # Check after merging so a pair of overrides can swap actions.
             actions = {}
             for key, spell in rows.items():

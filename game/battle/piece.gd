@@ -60,7 +60,8 @@ var mask: BitMap
 var idle_height: float
 var base: StandardMaterial3D
 var tint_base: Color
-var filter := Color.WHITE
+var filter := Color.WHITE # Cutscenes animate the alpha channel.
+var halo_time: float
 var status: int
 var halo: MeshInstance3D
 var shadow: MeshInstance3D
@@ -106,7 +107,7 @@ func build(u: Unit, id: String, tint: Color) -> void:
 	body.shader = preload("piece.gdshader")
 	body.set_shader_parameter("pixel_size",PIXEL)
 	body.set_shader_parameter("glint",Style.c("paper"))
-	body.set_shader_parameter("crevice",Style.c("ink"))
+	body.set_shader_parameter("moss",Style.c("gain"))
 	xray.shader = preload("occluded.gdshader")
 	xray.set_shader_parameter("pixel_size",PIXEL)
 	xray.render_priority = 120
@@ -163,6 +164,7 @@ func build(u: Unit, id: String, tint: Color) -> void:
 		trim.scale = Vector3(1.28 if i==0 else 0.12,1,1.06 if i==0 else 1.0)
 		trim.position.y = -0.008 if i==0 else 0.008
 	elapsed = u.serial*1.7
+	halo_time = elapsed
 
 func highlight_mesh() -> MeshInstance3D:
 	var st := SurfaceTool.new()
@@ -301,7 +303,9 @@ func step(t: float) -> void:
 	animate(0,1)
 
 func animate(delta: float, t: float) -> void:
-	elapsed += delta
+	halo_time += delta
+	if not status:
+		elapsed += delta
 	if sheet:
 		animate_sheet(t)
 	else:
@@ -316,7 +320,7 @@ func animate(delta: float, t: float) -> void:
 	body.set_shader_parameter("tint",sprite.modulate)
 	if highlighted:
 		var mat: StandardMaterial3D = tile.material_override
-		mat.albedo_color = Color(mat.albedo_color,0.8+0.19*sin(elapsed*TAU/1.8))
+		mat.albedo_color = Color(mat.albedo_color,0.8+0.19*sin(halo_time*TAU/1.8))
 	arrow.visible = not fallen and not bare
 
 func motion_frame(t: float) -> int:
@@ -333,7 +337,7 @@ func motion_frame(t: float) -> int:
 		return Motion.CAST+mini(7,int(t*8))
 	if stride>0 and stride<1:
 		return Motion.MOVE+int(stride*8)
-	return Motion.IDLE if status else Motion.IDLE+int(elapsed*8)%8
+	return Motion.IDLE+int(elapsed*8)%8
 
 func animate_sheet(t: float) -> void:
 	var next := motion_frame(t)
@@ -354,8 +358,7 @@ func animate_sheet(t: float) -> void:
 	sprite.modulate = filter*Color(1+glow,1+glow,1+glow,1-fade)
 
 func animate_pose(t: float) -> void:
-	var idle_time := 0.0 if status else elapsed
-	var breath := sin(idle_time*3.0)
+	var breath := sin(elapsed*3.0)
 	var height := 1.0
 	var lift := 0.05
 	var joints := Vector4.ZERO
@@ -363,7 +366,7 @@ func animate_pose(t: float) -> void:
 	var fall := smoothstep(IMPACT,1.0,t) if fallen else 0.0
 	sprite.position = Vector3.ZERO
 	if movement=="fly":
-		var beat := idle_time*6.0
+		var beat := elapsed*6.0
 		joints.z = 0.26*sin(beat)
 		lift += 0.24-0.07*cos(beat)
 	else:

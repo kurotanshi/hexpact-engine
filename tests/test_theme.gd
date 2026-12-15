@@ -254,3 +254,12 @@ func test_extra_language() -> bool:
 	var ok := Saves.valid_settings({"lang":"fr"}) and Pack.next_language("en")=="fr" and Pack.next_language("fr")=="zh"
 	Pack.terms.title = old
 	return ok and sample.label.fr=="fallback"
+
+func test_legacy_short_spells() -> bool:
+	var rows := Pack.records("spells")
+	var original: String = rows.spell_bind.description.en
+	Pack.apply_short_spells(rows,{"zh":["一","二"],"en":["First"]})
+	assert(rows.spell_rise.description.en=="First" and rows.spell_ebb.description.zh=="二")
+	Pack.apply_text(rows,[{"id":"spell_rise","description":{"en":"Override"}}])
+	assert(rows.spell_rise.description.en=="Override" and rows.spell_rise.description.zh=="一")
+	return rows.spell_bind.description.en==original

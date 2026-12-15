@@ -112,6 +112,23 @@ class ThemeToolsTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "invalid master"):
                     packs.balance(pack, "spells.json")
 
+    def test_master_status_duration(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            pack = Path(tmp)
+            (pack / "balance").mkdir()
+            spells = pack / "balance/spells.json"
+            jobs = packs.read(packs.ROOT / "data/balance/classes.json")
+            magic = [stats["magic"] for job in jobs for stats in job["adjustments"]]
+            low = -min(magic)
+            high = len(packs.read(packs.ROOT / "data/balance/status_minutes.json")) - 1 - max(magic)
+            for correction in (low, float(high)):
+                spells.write_text(json.dumps([{"id": "spell_bind", "correction": correction}]))
+                self.assertEqual(packs.balance(pack, "spells.json")["spell_bind"]["correction"], correction)
+            for correction in (low - 1, high + 1, False, None, 0.5):
+                spells.write_text(json.dumps([{"id": "spell_bind", "correction": correction}]))
+                with self.assertRaisesRegex(ValueError, "duration table"):
+                    packs.balance(pack, "spells.json")
+
     def test_merged_spell_actions_and_creature_skills(self):
         with tempfile.TemporaryDirectory() as tmp:
             pack = Path(tmp)

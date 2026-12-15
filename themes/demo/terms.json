@@ -715,24 +715,6 @@
       "cast": "Cast"
     }
   },
-  "short_spells": {
-    "zh": [
-      "水位升一階，持續 120 分鐘。",
-      "水位降一階，持續 120 分鐘。",
-      "無視障礙，傷害三格內一名敵人。",
-      "己方全體陣獸回復 1 HP。",
-      "解除一名友軍的異常狀態。",
-      "使一名敵人金屬化，延後行動。"
-    ],
-    "en": [
-      "Raise water one level for 120 min.",
-      "Lower water one level for 120 min.",
-      "Damage one foe within 3 hexes, ignoring cover.",
-      "Restore 1 HP to every allied guardian.",
-      "Clear one ally’s status.",
-      "Delay one enemy with alloy."
-    ]
-  },
   "new": {
     "zh": "開始新遊戲",
     "en": "New Game"

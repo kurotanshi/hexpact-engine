@@ -46,6 +46,8 @@ godot --path . -- --theme=extended
 
 預設陣師法術保留動作編號 10–15。新增法術時，在 [balance/spells.json](../tests/extended/balance/spells.json) 設定 `"master":true`，選用 20 以上未使用的 `action`。陣獸不能引用陣師法術。在主題根目錄的 [spells.json](../tests/extended/spells.json) 依 ID 填寫各語言的 `name` 和 `description`，圖示可提供 `icon_<id>.png` 或在 [theme.json](../tests/extended/theme.json) 設定 `aliases`。
 
+舊主題的 `terms.json` 可沿用 `short_spells`。這六段說明依內建法術的原始順序對應 ID，調整陣師的技能順序不會改變對應。同一主題、同一語言以 `spells.json` 的 `description` 優先。
+
 狀態法術使用 `kind: 2`，`mask` 選一個值。結凍用 4、石化用 2、金屬化用 1。所有職業與能力索引的魔力加上 `correction` 都須落在 0–30。引擎會用主題色 `frost`、`stone`、`alloy` 即時處理靜態圖、動作圖集與替代棋子，保留原輪廓和點選範圍。狀態解除時恢復原色與待機動作，無須另畫素材。
 
 ![同一角色由左至右為原色、結凍、石化、金屬化](screenshots/statuses.png)
