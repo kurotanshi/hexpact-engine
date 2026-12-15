@@ -156,6 +156,14 @@ func test_durations_and_sat_examples() -> bool:
 	assert(A.cast(s, clean.serial, "skill_sky_1", ice.pos).ok)
 	return clean.sat == 38 and ice.remaining == 0 and ice.flags == 0x4000 and ice.wait == 100
 
+func test_sat_level_weights() -> bool:
+	var s := battle()
+	var low := s.create(0,"earth_1",Vector2i.ONE)
+	var high := s.create(1,"earth_1",Vector2i(2,1))
+	high.level = 2
+	assert(G.hp_score(low,high,-10)==30)
+	return G.hp_score(high,low,-10)==8
+
 func test_sat_accumulation() -> bool:
 	var s: State = battle()
 	var u: Unit = s.create(0, "earth_1", Vector2i.ONE)

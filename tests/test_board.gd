@@ -98,10 +98,13 @@ func test_classes() -> bool:
 	assert(B.adjustment(29, false) == 17 and B.adjustment(58, false) == 39)
 	assert(B.adjustment(59, false) == -1)
 	var map: Board = battle().board
+	var ranges := {"class_05":4,"class_06":6,"class_07":4,"class_08":5}
 	for id: String in B.classes:
 		var s: State = State.new()
 		assert(s.setup(map, 0, [{"id":id,"adjustment":58,"direct":false},{"id":"class_00"}]))
 		assert(s.units[0].basic().id == B.classes[id].type_code)
+		if ranges.has(id):
+			assert(s.units[0].basic().range == ranges[id])
 		assert(s.mp[0] == B.classes[id].adjustments[39].max_mp)
 	return not State.new().setup(map, 0, [{"id":"class_00","adjustment":40},{"id":"class_00"}])
 
