@@ -21,7 +21,7 @@ func _ready() -> void:
 	locked = true
 	depth_mode = 0
 	mouse_default_cursor_shape = CURSOR_CROSS
-	var ids: Array = Style.Pack.skirmish_roster()
+	var ids: Array = Style.Pack.manifest.get("skirmish_masters",Campaign.masters.keys())
 	for side: int in 2:
 		roster[side] = Campaign.masters[ids[side]]
 	resized.connect(frame_board)

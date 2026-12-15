@@ -220,53 +220,6 @@ class ThemeToolsTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "masters.json"):
                     packs.balance(pack, "masters.json")
 
-    def test_added_masters(self):
-        pack = packs.ROOT / "tests/added_master"
-        masters = packs.balance(pack, "masters.json")
-        self.assertEqual(list(masters)[-3:], ["master_16", "master_17", "master_18"])
-        self.assertEqual(packs.skirmish_roster(pack, {})[-2:], ["master_16", "master_18"])
-        with tempfile.TemporaryDirectory() as tmp:
-            pack = Path(tmp)
-            (pack / "balance").mkdir()
-            path = pack / "balance/masters.json"
-            row = {"id": "master_17", "class_id": "class_05", "creatures": ["earth_1"], "skills": []}
-            path.write_text(json.dumps([row]))
-            self.assertIn("master_17", packs.balance(pack, "masters.json"))
-            for change in ({"id": "hero"}, {"id": "earth_1"}, {"id": "spell_bind"}, {"id": "class_05"},
-                           {"id": "bad id"}, {"skirmish": "no"}, {"portrait": "x"}, {"class_id": "bad"},
-                           {"creatures": ["bad"]}):
-                with self.subTest(change=change):
-                    path.write_text(json.dumps([{**row, **change}]))
-                    with self.assertRaisesRegex(ValueError, "masters.json"):
-                        packs.balance(pack, "masters.json")
-            for field in ("class_id", "creatures", "skills"):
-                partial = {key: value for key, value in row.items() if key != field}
-                path.write_text(json.dumps([partial]))
-                with self.assertRaisesRegex(ValueError, "requires"):
-                    packs.balance(pack, "masters.json")
-
-    def test_added_master_needs_art_and_names(self):
-        with tempfile.TemporaryDirectory(dir=packs.ROOT) as tmp, tempfile.TemporaryDirectory() as output:
-            pack = Path(tmp)
-            (pack / "balance").mkdir()
-            row = {"id": "master_17", "class_id": "class_05", "creatures": ["earth_1"], "skills": [],
-                   "skirmish": False}
-            (pack / "balance/masters.json").write_text(json.dumps([row]))
-            with self.assertRaisesRegex(ValueError, "zh and en name.*battle sprite.*portraits.*avatars"):
-                packs.stage_export(pack, Path(output))
-            (pack / "masters.json").write_text(json.dumps([{"id": "master_17", "name": {"zh": "新", "en": "New"}}]))
-            for local in ("art/sprites/master_17_motion.png", "art/portraits/master_17.png",
-                          "art/avatars/master_17.svg"):
-                (pack / local).parent.mkdir(parents=True, exist_ok=True)
-                (pack / local).touch()
-            packs.check_masters(pack)
-            (pack / "pack.json").write_text(json.dumps({"skirmish_masters": ["master_00", "master_17"]}))
-            with self.assertRaisesRegex(ValueError, "marked skirmish false"):
-                packs.check_masters(pack)
-            (pack / "pack.json").write_text(json.dumps({"skirmish_masters": ["master_00", "nobody"]}))
-            with self.assertRaisesRegex(ValueError, "skirmish_masters"):
-                packs.check_masters(pack)
-
     def test_master_spells(self):
         with tempfile.TemporaryDirectory() as tmp:
             pack = Path(tmp)

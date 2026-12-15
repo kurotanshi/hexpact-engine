@@ -22,11 +22,6 @@ static func default_masters() -> Dictionary:
 	return index(JSON.parse_string(FileAccess.get_file_as_string("res://data/rules/masters.json")))
 
 const MASTER_SLOTS := 6
-# Fields a theme's balance/masters.json may set. A new master needs the first
-# three; "skirmish": false keeps a master out of the free-battle roster.
-const MASTER_FIELDS: Array[String] = ["class_id","creatures","skills","skirmish"]
-# Speaker IDs that dialogue and scenes use alongside master IDs.
-const SPEAKERS: Array[String] = ["hero","advisor","narrator"]
 
 static var masters: Dictionary = default_masters()
 static var tuning: Dictionary = table("tuning")
@@ -74,17 +69,11 @@ static func load_balance(directory: String) -> String:
 				if not id is int or id<1:
 					return path+" invalid basic id"
 			elif name=="masters":
-				if not id is String:
-					return "%s invalid master id %s" % [path,id]
-				if not rows.has(id):
-					var problem := new_master_error(id,change,tables)
-					if not problem.is_empty():
-						return "%s %s: %s" % [path,id,problem]
+				if not id is String or not rows.has(id):
+					return "%s unknown master %s" % [path,id]
 				for field: String in change:
-					if field!="id" and field not in MASTER_FIELDS:
+					if field not in ["id","class_id","creatures","skills"]:
 						return "%s %s: unsupported field %s" % [path,id,field]
-				if change.has("skirmish") and not change.skirmish is bool:
-					return "%s %s: skirmish must be true or false" % [path,id]
 			elif not valid_content_id(id):
 				return "%s invalid id %s" % [path,id]
 			if seen.has(id):
@@ -119,16 +108,6 @@ static func load_balance(directory: String) -> String:
 	spells = tables.spells
 	basics = tables.basics
 	actions = by_action
-	return ""
-
-# A theme may add masters after the built-in ones. The new ID must not name
-# anything else the rules or dialogue use, and the row must be complete.
-static func new_master_error(id: String, change: Dictionary, tables: Dictionary) -> String:
-	if not valid_content_id(id) or id in SPEAKERS or tables.creatures.has(id) or tables.spells.has(id):
-		return "new master ID must be an unused identifier"
-	for field: String in ["class_id","creatures","skills"]:
-		if not change.has(field):
-			return "a new master requires class_id, creatures and skills"
 	return ""
 
 static func effect_error(e: Dictionary, basic: bool) -> String:

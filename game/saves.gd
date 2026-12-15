@@ -134,7 +134,7 @@ static func valid_payload(payload: Dictionary, slot: String = "") -> bool:
 		return not progress.is_empty()
 	if not Snapshot.pair(payload.get("cpu")) or not Snapshot.pair(payload.get("selected")):
 		return false
-	var roster: Array = Pack.skirmish_roster()
+	var roster: Array = Pack.manifest.get("skirmish_masters",Campaign.masters.keys())
 	for side: int in 2:
 		if not payload.cpu[side] is bool or not Snapshot.between(payload.selected[side],0,roster.size()-1):
 			return false
