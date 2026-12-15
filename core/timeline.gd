@@ -46,6 +46,8 @@ static func advance_to_turn(s: State, events: Array) -> Unit:
 	return u
 
 static func economy(s: State, side: int) -> Dictionary:
+	if side >= 2:
+		return {"income":0, "upkeep":0, "living":[]}
 	var income: int = s.units[side].stat("magic") * (2 + s.board.owners.values().count(side))
 	var upkeep: int = 0
 	var living: Array[Unit] = []
@@ -81,6 +83,9 @@ static func advance(s: State, minutes: int, events: Array) -> void:
 		for u: Unit in s.units:
 			if u.alive() and u.remaining > 0:
 				step = mini(step, u.remaining)
+		for team: Dictionary in s.teams:
+			if team.arrival > s.clock:
+				step = mini(step, team.arrival - s.clock)
 		var old: int = s.period()
 		s.clock += step
 		minutes -= step
@@ -95,6 +100,9 @@ static func advance(s: State, minutes: int, events: Array) -> void:
 				if u.remaining == 0:
 					u.clear_status()
 					events.append({"type":"expiry", "unit":u.serial})
+		for i: int in s.teams.size():
+			if s.teams[i].arrival == s.clock:
+				s.arrive(i, events)
 		if s.board.remaining > 0:
 			s.board.remaining -= step
 			if s.board.remaining == 0:

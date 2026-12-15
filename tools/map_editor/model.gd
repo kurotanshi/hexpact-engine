@@ -173,6 +173,9 @@ func resize_map(dim: Vector2i) -> void:
 	data.crystals = data.crystals.filter(func(g: Array) -> bool: return contains(point(g)))
 	if data.has("units"):
 		data.units = data.units.filter(func(u: Dictionary) -> bool: return contains(Vector2i(u.x,u.y)))
+	for party: Variant in data.get("third_parties",[]):
+		if party is Dictionary and party.get("units") is Array:
+			party.units = party.units.filter(func(u: Variant) -> bool: return u is Dictionary and contains(Vector2i(u.get("x",-1),u.get("y",-1))))
 	for start: Array in data.starts:
 		var p := point(start).clamp(Vector2i.ZERO, size()-Vector2i.ONE)
 		start[0] = p.x
@@ -307,6 +310,7 @@ func board() -> Board:
 	b.heights = data.heights.duplicate(true)
 	for row: Array in data.terrain:
 		b.terrain.append(row.map(func(tile: String) -> int: return B.tiles[tile]))
+	b.parties = B.integers(data.get("third_parties",[]).duplicate(true))
 	for g: Array in data.crystals:
 		b.owners[point(g)] = clampi(g[2],-1,1)
 	for start: Array in data.starts:

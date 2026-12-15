@@ -7,6 +7,8 @@ const Unit = preload("unit.gd")
 const Movement = preload("movement.gd")
 const Hex = preload("hex.gd")
 const ONGOING := -1
+const AI_MODES := ["cpu", "hold"]
+const NO_CLAIM := -2
 
 var setup_error := ""
 var board: Board
@@ -19,6 +21,8 @@ var rng: int
 var winner: int = ONGOING
 var pending_resolution: bool = false
 var multiplier: Variant = B.tuning.event_multiplier # D-8
+# Parsed from board.parties. Team i plays side 2 + i and never changes after setup.
+var teams: Array[Dictionary] = []
 
 # Skirmishes use the complete roster on both sides.
 func setup_skirmish(map: Board, seed_value: int, first: Variant, second: Variant, index: int = B.tuning.adjustment) -> bool:
@@ -55,9 +59,13 @@ func setup(map: Board, seed_value: int, players: Array, reinforcements: Array = 
 		if not B.roster_error(player.get("species",[])).is_empty() or not B.valid_master_skills(player.get("skills",[])):
 			return reject_setup("Player %d invalid species or skills" % indices.size())
 		indices.append(idx)
+	var parsed: Variant = parse_teams(map.parties, map.start_time, map.size)
+	if parsed is String:
+		return reject_setup(parsed)
 	units.clear()
 	mp.clear()
 	created = [0, 0]
+	teams.assign(parsed)
 	winner = ONGOING
 	board = map.clone()
 	rng = seed_value & 0xffffffff
@@ -99,6 +107,13 @@ func setup(map: Board, seed_value: int, players: Array, reinforcements: Array = 
 				placed.erase(id)
 			elif not place(0, id, nearest_free(id)):
 				return reject_setup("No free tile for reinforcement %s" % id)
+	# Third parties pay nothing to either master and keep their own MP pool.
+	for team: Dictionary in teams:
+		mp.append(team.mp)
+		created.append(0)
+	for i: int in teams.size():
+		if teams[i].arrival <= clock and not arrive(i, [], true):
+			return reject_setup("Cannot place third party %d" % i)
 	if not Board.valid_owners(board.terrain,board.owners):
 		return reject_setup("Invalid crystal positions or owners")
 	return true
@@ -113,13 +128,15 @@ func place(side: int, id: String, pos: Vector2i) -> bool:
 		board.owners[pos] = side
 	return true
 
-func nearest_free(id: String) -> Vector2i:
+func nearest_free(id: String, origin: Vector2i = Vector2i(-1, -1)) -> Vector2i:
+	if origin.x < 0:
+		origin = board.starts[0]
 	var best := Vector2i(-1, -1)
 	var distance := 2147483647
 	for y: int in board.size.y:
 		for x: int in board.size.x:
 			var pos := Vector2i(x, y)
-			var d := Hex.distance(board.starts[0], pos)
+			var d := Hex.distance(origin, pos)
 			if d < distance and not at(pos) and Movement.cost(board.tile(pos), B.creatures[id], true) >= 0:
 				distance = d
 				best = pos
@@ -144,6 +161,9 @@ func create(side: int, id: String, pos: Vector2i) -> Unit:
 		u.wait = (row.timing + speed - 1) / speed # D-4
 	# D-8
 	var enemy: Vector2i = board.starts[1 - side] if units.size() < 2 else units[1 - side].pos
+	if side >= 2:
+		var foe: int = 1 - camp(side) if camp(side) >= 0 else int(Hex.distance(pos, units[1].pos) < Hex.distance(pos, units[0].pos))
+		enemy = units[foe].pos
 	u.facing = Hex.direction(pos, enemy)
 	units.append(u)
 	created[side] += 1
@@ -162,7 +182,81 @@ func clone() -> PactBattle:
 	copy.winner = winner
 	copy.pending_resolution = pending_resolution
 	copy.multiplier = multiplier
+	copy.teams = teams
 	return copy
+
+# Validates map third_parties. Returns the parsed teams or an error message.
+static func parse_teams(parties: Variant, start_time: int, size: Vector2i) -> Variant:
+	if not parties is Array:
+		return "third_parties must be an array"
+	var result: Array[Dictionary] = []
+	for i: int in parties.size():
+		var entry: Variant = parties[i]
+		var name := "Third party %d" % i
+		if not entry is Dictionary:
+			return name + " must be an object"
+		var allied: Variant = entry.get("allied_with")
+		if allied != null and not (allied is int and allied in [0, 1]):
+			return name + " allied_with must be 0, 1 or null"
+		var ai: Variant = entry.get("ai", "cpu")
+		if not ai is String or ai not in AI_MODES:
+			return name + " ai must be one of %s" % str(AI_MODES)
+		var delay: Variant = entry.get("arrive_after", 0)
+		var pool: Variant = entry.get("mp", 0)
+		if not delay is int or delay < 0 or not pool is int or pool < 0:
+			return name + " arrive_after and mp must be non-negative integers"
+		if not entry.get("captures", false) is bool or not entry.get("color", "") is String:
+			return name + " captures must be a boolean and color a string"
+		var members: Variant = entry.get("units")
+		if not members is Array or members.is_empty():
+			return name + " needs at least one unit"
+		for member: Variant in members:
+			if not member is Dictionary or not B.creatures.has(member.get("creature")):
+				return name + " has an unknown creature %s" % str(member)
+			if not member.get("x") is int or not member.get("y") is int or not Rect2i(Vector2i.ZERO, size).has_point(Vector2i(member.x, member.y)):
+				return name + " has a unit outside the map %s" % str(member)
+			var facing: Variant = member.get("facing", 0)
+			if not facing is int or facing < 0 or facing >= 6:
+				return name + " has an invalid facing %s" % str(member)
+		result.append({"allied":-1 if allied == null else allied, "ai":ai, "arrival":start_time + delay,
+			"mp":pool, "captures":entry.get("captures", false), "units":members})
+	return result
+
+# The master side a side fights for, or -1 for a team hostile to both.
+func camp(side: int) -> int:
+	return side if side < 2 else teams[side - 2].allied
+
+func allied(a: int, b: int) -> bool:
+	return a == b or (camp(a) >= 0 and camp(a) == camp(b))
+
+# The crystal owner after this side ends a turn on a crystal, or NO_CLAIM.
+func claimant(side: int) -> int:
+	if side < 2:
+		return side
+	return camp(side) if teams[side - 2].captures else NO_CLAIM
+
+func ai_mode(side: int) -> String:
+	return "cpu" if side < 2 else teams[side - 2].ai
+
+# Places a third-party team. Later arrivals move to the nearest free tile.
+func arrive(index: int, events: Array, strict: bool = false) -> bool:
+	var side: int = 2 + index
+	for member: Dictionary in teams[index].units:
+		var pos := Vector2i(member.x, member.y)
+		if at(pos) != null or Movement.cost(board.tile(pos), B.creatures[member.creature], true) < 0:
+			if strict:
+				return false
+			pos = nearest_free(member.creature, pos)
+			if pos.x < 0:
+				continue
+		var u: Unit = create(side, member.creature, pos)
+		if member.has("facing"):
+			u.facing = member.facing
+		var owner: int = claimant(side)
+		if board.crystal(pos) and owner != NO_CLAIM:
+			board.owners[pos] = owner
+		events.append({"type":"arrive", "unit":u.serial, "side":side})
+	return true
 
 func roll() -> int:
 	# D-11: cloned candidates have independent streams.
@@ -186,6 +280,9 @@ func period() -> int:
 
 func check_end(acting_side: int, events: Array) -> void:
 	# D-15: the acting side loses if both masters die in the same event.
+	# An allied third party acts for its ally. A hostile one counts as P1.
+	if acting_side >= 2:
+		acting_side = maxi(camp(acting_side), 0)
 	if not units[acting_side].alive():
 		winner = 1 - acting_side
 	elif not units[1 - acting_side].alive():

@@ -143,9 +143,10 @@ static func _resolve(s: State, events: Array) -> void:
 	# D-2: only the actor's final tile triggers terrain effects.
 	if u.alive():
 		if s.board.crystal(u.pos):
-			if s.board.owners.get(u.pos, -1) != u.side:
-				s.board.owners[u.pos] = u.side
-				events.append({"type":"capture", "side":u.side, "pos":u.pos})
+			var owner: int = s.claimant(u.side)
+			if owner != State.NO_CLAIM and s.board.owners.get(u.pos, -1) != owner:
+				s.board.owners[u.pos] = owner
+				events.append({"type":"capture", "side":owner, "pos":u.pos})
 			u.change_hp(B.tuning.crystal_hp, events)
 		elif s.board.tile(u.pos) == 5:
 			u.change_hp(B.tuning.poison_hp, events)
@@ -204,7 +205,7 @@ static func add_targets(s: State, u: Unit, effect: Dictionary, result: Array[Dic
 				targets.append(Vector2i(x, y))
 	else:
 		for victim: Unit in s.units:
-			if victim.alive() and (victim.side == u.side) == (effect.kind in [1,3]):
+			if victim.alive() and s.allied(victim.side, u.side) == (effect.kind in [1,3]):
 				targets.append(victim.pos)
 	for target: Variant in targets:
 		if Spells.legal(s, u, effect, target):

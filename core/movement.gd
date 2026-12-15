@@ -31,7 +31,7 @@ static func routes(s: State, u: Unit, zoc_stops: Dictionary = {}) -> Dictionary:
 	for other: Unit in s.units:
 		if other.alive():
 			occupants[other.pos] = true
-			if not flying and other.side != u.side:
+			if not flying and not s.allied(other.side, u.side):
 				for dir: int in 6:
 					zoc[Hex.neighbor(other.pos, dir)] = true
 	# A shortest route visits each tile at most once, costing at most 3 per tile.

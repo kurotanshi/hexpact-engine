@@ -13,9 +13,12 @@ static func score(u: Unit, target: Unit, delta: int) -> int:
 	var denominator: int = weight(u) * B.sat[u.element()][target.element()]
 	return (weight(target) * delta * 3 + denominator - 1) / denominator
 
-static func hp_score(u: Unit, target: Unit, change: int) -> int:
+# Pass friendly when third parties make allies differ from sides.
+static func hp_score(u: Unit, target: Unit, change: int, friendly: Variant = null) -> int:
 	# D-10: only HP lost by enemies or restored to allies.
-	if (change > 0) != (u.side == target.side):
+	if friendly == null:
+		friendly = u.side == target.side
+	if (change > 0) != friendly:
 		return 0
 	return score(u, target, absi(change) * B.tuning.minutes_per_hp)
 

@@ -30,18 +30,17 @@ static func coordinates(p: Vector2i) -> Vector2i:
 func _init(state: State, actor: int) -> void:
 	s = state
 	u = s.units[actor]
-	var master: Unit = s.units[u.side]
 	var enemies: int = 0
 	var highest: int = 0
 	for other: Unit in s.units:
 		if not other.alive():
 			continue
-		if other.side != u.side:
+		if not s.allied(other.side, u.side):
 			mean += coordinates(other.pos)
 			enemies += 1
 			if other.master():
 				goals.append(other.pos)
-		elif not other.master():
+		elif other.side == u.side and not other.master():
 			var row: Dictionary = B.creatures[other.id]
 			highest = maxi(highest, row.summon_mp)
 			upkeep += other.upkeep()
@@ -51,8 +50,13 @@ func _init(state: State, actor: int) -> void:
 				load_mp += B.spells[id].mp
 	if enemies > 0:
 		mean /= enemies
-	reserve = mini(master.stat("max_mp"), load_mp + highest)
-	income = master.stat("magic") * (2 + s.board.owners.values().count(u.side)) - upkeep
+	if u.side < 2:
+		var master: Unit = s.units[u.side]
+		reserve = mini(master.stat("max_mp"), load_mp + highest)
+		income = master.stat("magic") * (2 + s.board.owners.values().count(u.side)) - upkeep
+	else:
+		# A third-party pool never refills, so only affordability limits spending.
+		income = 1
 	for y: int in s.board.size.y:
 		for x: int in s.board.size.x:
 			var p: Vector2i = Vector2i(x, y)
@@ -60,7 +64,8 @@ func _init(state: State, actor: int) -> void:
 				goals.append(p)
 
 func contested(p: Vector2i) -> bool:
-	return s.board.crystal(p) and s.board.owners.get(p, -1) != u.side
+	var owner: int = s.claimant(u.side)
+	return owner != State.NO_CLAIM and s.board.crystal(p) and s.board.owners.get(p, -1) != owner
 
 func position(p: Vector2i, spent: int) -> int:
 	var distance: int = Hex.distance(p, goals[0])
@@ -146,7 +151,7 @@ func hp_value(v: Unit, effect: Dictionary) -> int:
 	var amount: int = maxi(v.hp - 10, Combat.damage(s, u, v, effect))
 	if amount >= v.hp:
 		amount = v.hp + (weights.master_kill if v.master() else weights.creature_kill)
-	return weights.hp * (-amount if v.side == u.side else amount)
+	return weights.hp * (-amount if s.allied(v.side, u.side) else amount)
 
 # Spread ignores intervening units. Only the caster changes tiles.
 func area_value(effect: Dictionary, center: Vector2i) -> int:
@@ -172,7 +177,7 @@ func area_targets() -> Dictionary:
 		var centers: Dictionary = {}
 		var resource: int = penalty(effect.mp, 0)
 		for v: Unit in s.units:
-			if not v.alive() or v.side == u.side:
+			if not v.alive() or s.allied(v.side, u.side):
 				continue
 			for i: int in 7:
 				var p: Vector2i = v.pos if i == 6 else Hex.neighbor(v.pos, i)
@@ -211,12 +216,12 @@ func effect_value(effect: Dictionary, target: Variant) -> int:
 						var profile: Dictionary = B.creatures.get(v.id, {})
 						var change: int = (int(Movement.cost(pair.y, profile, true) >= 0)
 							- int(Movement.cost(pair.x, profile, true) >= 0))
-						delta += changes[pair] * (change if v.side == u.side else -change)
+						delta += changes[pair] * (change if s.allied(v.side, u.side) else -change)
 			return weights.water_tile * delta
 		5:
 			var count: int = 0
 			for v: Unit in s.units:
-				if v.alive() and v.side == u.side and not v.master() and v.hp < 10:
+				if v.alive() and s.allied(v.side, u.side) and not v.master() and v.hp < 10:
 					count += 1
 			return weights.hp * count
 	return 0

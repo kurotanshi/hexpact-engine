@@ -45,6 +45,7 @@ static func _static_init() -> void:
 	terms.get_or_add("tile_healing",{"zh":"+1 HP","en":"+1 HP"})
 	terms.get_or_add("balance_mismatch",{"zh":"存檔的數值版本不同","en":"Different balance version"})
 	terms.get_or_add("album",{"zh":"收藏冊","en":"Collection"})
+	terms.get_or_add("third_party",{"zh":"第三方","en":"Third party"})
 	fill_languages(terms)
 	if not balance_error.is_empty():
 		push_error(balance_error)
@@ -53,6 +54,8 @@ static func _static_init() -> void:
 		config.piece_outline = "side"
 	# Older standalone packs have no separate UI accent.
 	config.colors.get_or_add("accent",config.colors.frost)
+	# Third parties default to yellow, apart from both side colors in every period.
+	config.colors.get_or_add("third","F2C230")
 
 static func read_pixel_size(value: Variant, fallback_size: float, source: String) -> float:
 	if (value is int or value is float) and is_finite(value) and value>0:

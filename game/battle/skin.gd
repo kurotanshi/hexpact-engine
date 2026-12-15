@@ -28,7 +28,23 @@ static func c(key: String) -> Color:
 		colors[key] = Color(config.colors[key])
 	return colors[key]
 
+# Optional per-team colors for third parties (side 2 and later), from map third_parties.
+static var party_colors: Array[Color] = []
+
+static func use_parties(parties: Array) -> void:
+	party_colors.clear()
+	for party: Variant in parties:
+		var custom: Variant = party.get("color","") if party is Dictionary else ""
+		party_colors.append(Color.from_string(custom if custom is String else "",c("third")))
+
+# Text color key for a side.
+static func side_key(i: int) -> String:
+	return "third" if i>=2 else ("a" if i==0 else "b")
+
 static func side(i: int, bright: bool = true) -> Color:
+	if i>=2:
+		var color: Color = party_colors[i-2] if i-2<party_colors.size() else c("third")
+		return color if bright else color.darkened(0.35)
 	return c((["a","b","neutral"] if bright else ["blue","red"])[i])
 
 static func frame_margins() -> Dictionary:

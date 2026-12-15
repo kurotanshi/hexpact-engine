@@ -51,7 +51,7 @@ func _initialize() -> void:
 | `summon` | 陣獸 `id` 和召喚格 `target` | 可加 `dest` 先移動 |
 | `dismiss` | `target` 為己方陣獸序號 | 解散後陣師仍可行動 |
 
-從 [Actions.legal_actions()](../core/actions.gd) 取得一般行動候選。檢查 `result.ok` 後才播放事件。時序事件在 `turn.events`，例如 `clock`、`hour`。一般指令的 `result.events` 依序包含可選的 `move`、`action`、各項效果和 `finish`，終局時還有帶 `winner` 的 `end` 事件。`hp` 的 `delta` 是變化量，`hp` 是變動後的值。
+從 [Actions.legal_actions()](../core/actions.gd) 取得一般行動候選。檢查 `result.ok` 後才播放事件。時序事件在 `turn.events`，例如 `clock`、`hour`。一般指令的 `result.events` 依序包含可選的 `move`、`action`、各項效果和 `finish`，終局時還有帶 `winner` 的 `end` 事件。`hp` 的 `delta` 是變化量，`hp` 是變動後的值。地圖宣告了延後出現的第三方時，`turn.events` 會在出現的時刻帶有 `arrive` 事件，含新單位的 `unit` 與 `side`。判斷敵我請用 `state.allied(a, b)`，不要直接比較 `side`。
 
 ## 分段結算
 

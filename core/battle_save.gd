@@ -19,6 +19,9 @@ static func encode(s: State) -> Dictionary:
 		board.starts.append([p.x,p.y])
 	for p: Vector2i in b.owners:
 		board.owners.append([p.x,p.y,b.owners[p]])
+	# Omit the key without third parties so older snapshots and hashes stay identical.
+	if not b.parties.is_empty():
+		board.parties = b.parties
 	var data := {"board":board,"units":[],"mp":s.mp,"created":s.created}
 	for key: String in STATE_KEYS:
 		data[key] = s.get(key)
@@ -59,6 +62,8 @@ static func valid_board(map: Dictionary) -> bool:
 					return false
 	if not pair(map.get("starts")) or not map.get("owners") is Array or not map.get("placements") is Array:
 		return false
+	if not State.parse_teams(map.get("parties",[]),map.start_time,size) is Array:
+		return false
 	var occupied := {}
 	for start: Variant in map.starts:
 		if not point(start,size) or occupied.has(start):
@@ -83,13 +88,13 @@ static func valid_board(map: Dictionary) -> bool:
 		occupied[pos] = true
 	return true
 
-static func valid_unit(row: Dictionary, serial: int, size: Vector2i) -> bool:
+static func valid_unit(row: Dictionary, serial: int, size: Vector2i, sides: int = 2) -> bool:
 	if not row.has_all(UNIT_KEYS) or not point(row.get("pos"),size):
 		return false
 	for key: String in UNIT_KEYS:
 		if key not in ["id","skills","species"] and not row[key] is int:
 			return false
-	if row.serial != serial or row.side not in [0,1] or not between(row.facing,0,5):
+	if row.serial != serial or not between(row.side,0,sides-1) or not between(row.facing,0,5):
 		return false
 	if not between(row.hp,0,10) or (row.hp == 0) != bool(row.flags & Unit.DEAD):
 		return false
@@ -121,12 +126,19 @@ static func decode(snapshot: Dictionary) -> State:
 		return null
 	if not between(data.winner,State.ONGOING,1) or (data.multiplier != null and not data.multiplier is int):
 		return null
-	if not pair(data.get("mp")) or not pair(data.get("created")) or not data.get("units") is Array or data.units.size() < 2:
+	var map: Dictionary = data.board
+	var teams: Array = State.parse_teams(map.get("parties",[]),map.start_time,Vector2i(map.terrain[0].size(),map.terrain.size()))
+	var sides: int = 2 + teams.size()
+	for key: String in ["mp","created"]:
+		if not data.get(key) is Array or data[key].size() != sides:
+			return null
+	if not data.get("units") is Array or data.units.size() < 2:
 		return null
 	var s := State.new()
 	var b := Board.new()
 	s.board = b
-	var map: Dictionary = data.board
+	s.teams.assign(teams)
+	b.parties = map.get("parties",[])
 	b.lighting = map.lighting
 	b.start_time = map.start_time
 	b.day_cycle_hours = map.day_cycle_hours
@@ -148,8 +160,10 @@ static func decode(snapshot: Dictionary) -> State:
 	for key: String in STATE_KEYS:
 		s.set(key,data[key])
 	var occupied := {}
+	s.created.resize(sides)
+	s.created.fill(0)
 	for row: Variant in data.units:
-		if not row is Dictionary or not valid_unit(row,s.units.size(),b.size):
+		if not row is Dictionary or not valid_unit(row,s.units.size(),b.size,sides):
 			return null
 		var u := Unit.new()
 		u.pos = Vector2i(row.pos[0],row.pos[1])
@@ -165,6 +179,11 @@ static func decode(snapshot: Dictionary) -> State:
 		if not between(data.mp[side],0,s.units[side].stat("max_mp")) or not data.created[side] is int or data.created[side] != s.created[side]:
 			return null
 		if s.winner == State.ONGOING and not s.units[side].alive():
+			return null
+		s.mp.append(data.mp[side])
+	for i: int in teams.size():
+		var side: int = 2 + i
+		if not between(data.mp[side],0,teams[i].mp) or not data.created[side] is int or data.created[side] != s.created[side]:
 			return null
 		s.mp.append(data.mp[side])
 	if s.winner != State.ONGOING and s.units[1-s.winner].alive():

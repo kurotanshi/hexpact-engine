@@ -12,6 +12,8 @@ var terrain: Array = []
 var heights: Array
 var starts: Array[Vector2i] = []
 var placements: Array = []
+# Optional third-party teams. Each team gets side 2, 3, … in declaration order.
+var parties: Array = []
 var owners: Dictionary[Vector2i, int] = {}
 var offset: int = 0
 var remaining: int = 0
@@ -24,6 +26,7 @@ func read(path: String) -> void:
 	offset = 0
 	remaining = 0
 	placements = data.get("units", [])
+	parties = data.get("third_parties", [])
 	lighting = data.get("lighting", "outdoor")
 	day_cycle_hours = data.get("day_cycle_hours", 24)
 	start_time = B.tuning.start_clock
@@ -59,6 +62,7 @@ func clone() -> PactMap:
 	copy.heights = heights
 	copy.starts = starts
 	copy.placements = placements
+	copy.parties = parties
 	copy.owners = owners.duplicate()
 	copy.offset = offset
 	copy.remaining = remaining

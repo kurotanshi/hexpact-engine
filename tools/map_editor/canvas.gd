@@ -44,6 +44,8 @@ func display(model: Model, reset_view: bool) -> void:
 			row[x] = clampi(row[x],0,9)
 	var placements := b.placements
 	b.placements = []
+	# Third parties are checked by validation but not drawn in the editor.
+	b.parties = []
 	s.setup_skirmish(b,1,roster[0],roster[1],Style.Pack.skirmish_adjustment)
 	for entry: Dictionary in placements:
 		var p := Vector2i(entry.x,entry.y)

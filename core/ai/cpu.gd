@@ -19,6 +19,8 @@ static func generate(state: State, actor: int, extras: Array[Dictionary]) -> Arr
 	if active == null or active.serial != actor:
 		return records
 	var costs: Dictionary = Movement.routes(state, active).stops
+	if state.ai_mode(active.side) == "hold":
+		costs = {active.pos:0}
 	var scoring: Scoring = Scoring.new(state.clone(), actor)
 	var commands: Array[Dictionary] = Actions.legal_actions(state, actor, costs, false, scoring.area_targets())
 	var u: Unit = scoring.u
@@ -101,7 +103,7 @@ static func simulate(state: State, first: Dictionary) -> int:
 		var gain: int = step.score - step.original
 		var result: Dictionary = Actions.apply(s, step.cmd)
 		assert(result.ok)
-		total += discount(gain if actor.side == side else -gain, elapsed)
+		total += discount(gain if s.allied(actor.side, side) else -gain, elapsed)
 		if s.winner != State.ONGOING or elapsed >= limit:
 			break
 		var next: Unit = Timeline.next(s)
@@ -113,7 +115,7 @@ static func simulate(state: State, first: Dictionary) -> int:
 			if event.type == "arrears":
 				var lost: Unit = s.units[event.unit]
 				var loss: int = discount(ai.timing * B.creatures[lost.id].timing, elapsed)
-				total += -loss if lost.side == side else loss
+				total += -loss if s.allied(lost.side, side) else loss
 		actor = Timeline.ready(s)
 		if actor == null or depth == ai.reply_depth:
 			break
