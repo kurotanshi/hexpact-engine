@@ -89,3 +89,33 @@ func test_overlap_skips_transparent_padding() -> bool:
 	assert(not Visibility.overlap(a,mask,false,b,mask,true))
 	assert(Visibility.overlap(a,mask,false,b,mask,false))
 	return not Visibility.overlap(a,mask,false,Rect2(5,0,3,1),mask,false)
+
+func test_foreground_fade_with_battle_hud() -> bool:
+	const Battle = preload("../game/battle/battle.gd")
+	var tree := Engine.get_main_loop() as SceneTree
+	var ui := Battle.new()
+	ui.size = Vector2(1280,720)
+	tree.root.add_child(ui)
+	ui.field.instant = true
+	ui.choose_map(1)
+	var front := ui.state.create(0,"earth_6",Battle.Hex.neighbor(ui.state.units[0].pos,4))
+	for unit: Battle.Unit in ui.state.units:
+		unit.wait = 100
+	ui.state.units[0].wait = 0
+	ui.begin()
+	var field := ui.field
+	for piece: Battle.Field.Piece in field.pieces.values():
+		piece.animate(0,1)
+	for resolution: Vector2 in [Vector2(1280,720),Vector2(1920,1080),Vector2(2400,1350)]:
+		ui.size = resolution
+		for compact: bool in [false,true]:
+			ui.compact = compact
+			ui.layout()
+			field.update_occlusion()
+			assert(field.pieces[front.serial].faded)
+			field.rotate_board()
+			field.update_occlusion()
+			assert(not field.pieces[front.serial].faded)
+			field.rotate_board()
+	ui.free()
+	return true

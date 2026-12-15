@@ -262,7 +262,8 @@ func capture_pickers() -> void:
 func capture_occlusion() -> void:
 	scene.choose_map(1)
 	scene.state.clock = 720
-	var front := scene.state.create(0,"earth_6",Vector2i(11,5))
+	# Two rows away the silhouettes can miss under the HUD's off-center projection.
+	var front := scene.state.create(0,"earth_6",Battle.Hex.neighbor(scene.state.units[0].pos,4))
 	for unit: Battle.Unit in scene.state.units:
 		unit.wait = 100
 	scene.state.units[0].wait = 0
