@@ -58,7 +58,12 @@ def content(pack, file):
     value = read(path)
     base = fallback(pack) / file
     if path != base and isinstance(value, dict) and base.is_file():
-        return overlay(read(base), value)
+        value = overlay(read(base), value)
+    if file == "theme.json":
+        if not isinstance(value, dict):
+            raise ValueError(f"{path}: expected an object")
+        if value.get("piece_outline", "side") not in ("ink", "side"):
+            raise ValueError(f"{path}: piece_outline must be 'ink' or 'side'")
     return value
 
 

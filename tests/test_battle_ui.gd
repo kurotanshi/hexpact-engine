@@ -78,6 +78,72 @@ func test_healer_glyph_at_both_zoom_levels() -> bool:
 	field.free()
 	return true
 
+func test_piece_normals_and_outline() -> bool:
+	const Piece = Battle.Field.Piece
+	const Style = Battle.Style
+	var unit := battle().units[0]
+	var front := ImageTexture.create_from_image(Image.create(8,8,false,Image.FORMAT_RGB8))
+	front.take_over_path("res://test_front.png")
+	var normal := ImageTexture.create_from_image(Image.create(8,8,false,Image.FORMAT_RGB8))
+	normal.take_over_path("res://test_front_normal.png")
+	var back := ImageTexture.create_from_image(Image.create(4,4,false,Image.FORMAT_RGB8))
+	back.take_over_path("res://test_back.png")
+	var wrong := ImageTexture.create_from_image(normal.get_image())
+	wrong.take_over_path("res://test_back_normal.png")
+	Style.textures["sprites/test_front"] = front
+	Style.textures["sprites/test_back"] = back
+	var piece := Piece.new()
+	piece.build(unit,"test",Style.side(unit.side))
+	for facing: int in 6:
+		piece.face(facing,1)
+		assert(piece.body.get_shader_parameter("mirrored")==piece.sprite.flip_h)
+		assert(piece.body.get_shader_parameter("pose_normal")== (normal if piece.sprite.texture==front else null))
+	piece.mark(unit,false,false,false,false,false,false,false)
+	assert(piece.body.get_shader_parameter("outline")==Style.c("ink"))
+	piece.mark(unit,false,false,true,false,false,false,false)
+	assert(piece.body.get_shader_parameter("outline")==Style.c("gold"))
+	assert(piece.xray.get_shader_parameter("outline")==Style.c("gold"))
+	piece.mark(unit,false,false,false,false,true,false,false)
+	assert(piece.body.get_shader_parameter("outline")==Style.side(unit.side))
+	piece.mark(unit,false,false,false,false,false,true,false)
+	assert(piece.body.get_shader_parameter("outline")==Style.side(unit.side))
+	piece.ink_outline = false
+	piece.mark(unit,false,false,true,false,false,false,false)
+	assert(piece.body.get_shader_parameter("outline")==Style.c("gold"))
+	piece.free()
+	Style.textures.erase("sprites/test_front")
+	Style.textures.erase("sprites/test_back")
+	Style.textures.erase(normal.resource_path)
+	Style.textures.erase(wrong.resource_path)
+	return true
+
+func test_sheet_lighting_and_feedback() -> bool:
+	const Piece = Battle.Field.Piece
+	const Style = Battle.Style
+	var unit := battle().units[0]
+	var atlas := Style.art("master_00_motion","sprites")
+	var path := atlas.resource_path.get_basename()+"_normal.png"
+	Style.textures[path] = atlas
+	var piece := Piece.new()
+	piece.build(unit,"master_00",Style.side(unit.side))
+	for sign_x: int in [-1,1]:
+		piece.face(3,sign_x)
+		assert(piece.body.get_shader_parameter("pose_normal")==atlas)
+		assert(piece.body.get_shader_parameter("mirrored")==piece.sprite.flip_h)
+		assert(is_equal_approx(piece.sprite.basis.z.z,float(sign_x)))
+	piece.struck = true
+	piece.animate(0,Piece.IMPACT)
+	assert(piece.body.get_shader_parameter("flash").x>0)
+	piece.struck = false
+	piece.healed = true
+	piece.animate(0,Piece.IMPACT)
+	assert(piece.body.get_shader_parameter("flash").y>0)
+	piece.animate(0,1)
+	assert(piece.body.get_shader_parameter("flash")==Vector3.ZERO)
+	piece.free()
+	Style.textures.erase(path)
+	return true
+
 func test_critical_hp_and_active_colors() -> bool:
 	const Style = Battle.Style
 	var field := Battle.Field.new()

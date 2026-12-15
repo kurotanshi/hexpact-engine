@@ -78,6 +78,21 @@ godot --path . -- --theme=extended
 - `sprites/<id>_motion.png` 每格 96×96 像素，每列 8 格，共 12 列。正背面各 48 格，依序是待機、移動、攻擊、施法、受擊、倒下。缺少圖集時使用 `<id>_front.png` 與 `<id>_back.png`，再缺圖就用元素色六角棋子。缺少的元素圖示也會顯示對應符號，其他圖示用問號。沒提供名稱的單位會顯示規則 ID。
 - `audio.json` 依關卡和階段指定曲目。音樂放在 `music/<id>.ogg`，音效放在 `sfx/<id>.wav`。找不到的音訊保持靜音。demo 的選單、對話與戰鬥共用 `title`。
 
+### 角色光照與輪廓
+
+角色與地形共用日夜光照與景深。預設戰場沒有點光源或霧，場景自行加入時角色也會受影響。法線圖可省略，沒有或尺寸不符時使用平面法線。將 `<id>_motion_normal.png` 放在原圖旁，尺寸、切格和方向須與原圖相同。靜態圖可分別提供 `<id>_front_normal.png` 與 `<id>_back_normal.png`。請用 OpenGL 切線空間（+Y 朝上，平面 RGB 為 128、128、255），匯入為法線圖。引擎會同步鏡像。
+
+demo 的 `theme.json` 使用 `"piece_outline": "ink"`，平時以 `colors.ink` 描邊，指向或選取時換成陣營色，行動中的單位優先顯示金色。輪廓與受擊、治療閃光不受日夜亮度影響。設為 `"side"` 可保留舊版外框，舊獨立包省略此欄位時沿用舊版。腳下圓環和菱形分別代表兩個陣營。
+
+使用 demo 主題和 GPU，在目前工作目錄執行下列指令。將 `OLD` 換成已匯入資源的舊版專案目錄。兩次執行共用同一份腳本，暖色點光源與霧由測試場景建立。
+
+```sh
+godot --path OLD --script "$PWD/tools/capture_lighting.gd" -- "$PWD/baseline.png"
+godot --script res://tools/capture_lighting.gd -- "$PWD/baseline.png" "$PWD/comparison.png"
+```
+
+![左為調整前、右為調整後，對照日夜、暖光、旋轉、受擊、治療、選取與霧](screenshots/lighting.png)
+
 ## 介面語言
 
 `terms.json` 的 `title` 語言鍵決定設定與戰鬥介面的切換順序。保留 `zh`、`en`，另外加入如 `"fr": "Le gué"`，再補上同一語言的名詞、角色與劇情。缺少額外語言的雙語欄位會沿用英文。請同步調整 `language` 和 `switch_lang` 以顯示下一個語言。

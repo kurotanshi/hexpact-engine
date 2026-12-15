@@ -1,4 +1,5 @@
 {
+  "piece_outline": "ink",
   "audio_root": "audio/",
   "roots": {
     "portraits": "art/portraits/",
