@@ -18,6 +18,14 @@ class ThemeToolsTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "pixel_size"):
                 packs.stage_export(pack, Path(output))
 
+    def test_invalid_alternate_sheet_pixel_size_blocks_export(self):
+        with tempfile.TemporaryDirectory(dir=packs.ROOT) as tmp, tempfile.TemporaryDirectory() as output:
+            pack = Path(tmp)
+            (pack / "hero_sheet_alt.png").touch()
+            (pack / "hero_sheet_alt.json").write_text('{"pixel_size":-1}')
+            with self.assertRaisesRegex(ValueError, "pixel_size"):
+                packs.stage_export(pack, Path(output))
+
     def test_selection(self):
         pack, rest = packs.selected(["--check", "--theme=demo"])
         self.assertEqual(rest, ["--check"])
