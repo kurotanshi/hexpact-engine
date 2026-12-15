@@ -85,7 +85,7 @@ func check(model: Model) -> Array[Dictionary]:
 				found = true
 			else:
 				issue("主角 %d 走不到這顆水晶" % side,p)
-		if not found:
+		if not gems.is_empty() and not found:
 			issue("主角 %d 無法到達任何水晶" % side,start)
 	var counts := [1,1]
 	for u: Dictionary in board.placements:

@@ -79,6 +79,15 @@ func found(errors: Array, p: Vector2i, message: String) -> bool:
 			return true
 	return false
 
+func test_editor_crystal_count_is_optional() -> bool:
+	var m := Model.new()
+	var check := Validation.new()
+	m.stamp(Tool.CRYSTAL,Vector2i(6,4))
+	assert(m.data.crystals.is_empty() and check.check(m).is_empty())
+	for i: int in 17:
+		m.stamp(Tool.CRYSTAL,Vector2i(i % 9,i / 9))
+	return m.data.crystals.size()==17 and check.check(m).is_empty()
+
 func test_editor_validation() -> bool:
 	var m := Model.new()
 	var check := Validation.new()

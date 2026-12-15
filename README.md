@@ -58,6 +58,8 @@ godot --path . res://tools/map_editor/editor.tscn -- --theme=demo --map=res://th
 - Ctrl+N 新增、Ctrl+O 開啟、Ctrl+S 儲存、Ctrl+Shift+S 另存新檔。Ctrl+Z 復原，Ctrl+Shift+Z 重做。屬性輸入後按 Enter 或離開欄位套用。
 - 點「驗證」後可點選問題定位。儲存前會再驗證一次。試玩時由 CPU 擔任對手，按 Esc 回到編輯器。
 
+示範地圖青蘆渡有 8 顆陣眼，長風峽有 14 顆，均含雙方起點。自訂地圖可用「切換陣眼」自由增減，包含完全不放置。若有放置，雙方都必須能從起點經地面路線抵達每顆陣眼。
+
 試玩與正式戰鬥都使用地圖 JSON 中預置單位的 `facing`（整數 0–5）。省略時朝向敵方主角。`build_maps.py` 不輸出此欄位。編輯器直接修改 JSON，重新從 `maps/src` 產生同名地圖會覆蓋編輯結果。
 
 ## 預設規則與主題擴充

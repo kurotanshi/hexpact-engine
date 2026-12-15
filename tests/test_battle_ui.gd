@@ -248,7 +248,10 @@ func test_skirmish_maps() -> bool:
 			if board.tile(p) != 11 and Grid.pick(board,tiles,Grid.center(board,p)+Vector3.UP*10,Vector3.DOWN) != p:
 				print(Battle.MAPS[i],p)
 				return false
-		assert(count >= 4 and count <= (6 if legacy else 8))
+		assert(count == board.owners.size())
+		if Battle.Style.Pack.id=="demo":
+			assert(count == {"ford":8,"gorge":14}[Battle.MAPS[i]])
+
 		var s := State.new()
 		assert(s.setup(board,1,[{"id":"class_04"},{"id":"class_24"}]))
 		for u: Unit in s.units:
