@@ -10,6 +10,14 @@ from tools import theme_pack as packs
 
 
 class ThemeToolsTest(unittest.TestCase):
+    def test_invalid_atlas_pixel_size_blocks_export(self):
+        with tempfile.TemporaryDirectory(dir=packs.ROOT) as tmp, tempfile.TemporaryDirectory() as output:
+            pack = Path(tmp)
+            (pack / "hero_motion.svg").touch()
+            (pack / "hero_motion.json").write_text('{"pixel_size":0}')
+            with self.assertRaisesRegex(ValueError, "pixel_size"):
+                packs.stage_export(pack, Path(output))
+
     def test_selection(self):
         pack, rest = packs.selected(["--check", "--theme=demo"])
         self.assertEqual(rest, ["--check"])
@@ -55,6 +63,19 @@ class ThemeToolsTest(unittest.TestCase):
             (pack / "theme.json").write_text('{"audio_root":"../escape"}')
             with self.assertRaises(ValueError):
                 packs.audio_dir(pack)
+
+    def test_piece_pixel_size(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            pack = Path(tmp)
+            theme = pack / "theme.json"
+            theme.write_text('{"piece_pixel_size":0.022}')
+            self.assertEqual(packs.content(pack, "theme.json")["piece_pixel_size"], 0.022)
+            for value in (0, -1, True, None, "0.022", [], {}, float("inf"), float("nan")):
+                theme.write_text(json.dumps({"piece_pixel_size": value}))
+                with self.assertRaisesRegex(ValueError, "piece_pixel_size"):
+                    packs.content(pack, "theme.json")
+                with self.assertRaisesRegex(ValueError, "pixel_size"):
+                    packs.check_pixel_size("hero_motion.json", {"pixel_size": value}, "pixel_size")
 
     def test_piece_outline(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

@@ -285,7 +285,7 @@ func spawn(id: String, at: Vector2i) -> Dictionary:
 func make_advisor_sprite() -> void:
 	advisor_sprite = Sprite3D.new()
 	advisor_sprite.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
-	advisor_sprite.pixel_size = Piece.PIXEL
+	advisor_sprite.pixel_size = Piece.theme_pixel_size()
 	advisor_sprite.scale.y = Piece.UPRIGHT
 	advisor_sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	advisor_sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
@@ -307,7 +307,7 @@ func float_advisor_sprite(delta: float) -> void:
 		return
 	var piece: Piece = hero.piece
 	var side := lens.global_basis.x
-	var goal := piece.position-side*Piece.PIXEL*23.0+lens.global_basis.z*0.4+Vector3.UP*(piece.idle_height*Piece.PIXEL*Piece.UPRIGHT*0.8+0.09*sin(elapsed*2.6))
+	var goal := piece.position-side*advisor_sprite.pixel_size*23.0+lens.global_basis.z*0.4+Vector3.UP*(piece.idle_height*piece.sprite.pixel_size*Piece.UPRIGHT*0.8+0.09*sin(elapsed*2.6))
 	advisor_sprite.position = advisor_sprite.position.lerp(goal,1.0-exp(-delta*7.0)) if advisor_sprite_shown else goal
 	advisor_sprite.modulate.a = piece.filter.a
 	advisor_sprite_shown = true
@@ -634,11 +634,11 @@ func sort_pieces() -> void:
 
 func head(piece: Piece) -> Vector2:
 	var sprite := piece.sprite
-	return lens.screen(sprite.global_position+Vector3.UP*piece.idle_height*Piece.PIXEL*sprite.scale.y)
+	return lens.screen(sprite.global_position+Vector3.UP*piece.world_height())
 
 func top_of(id: String) -> Vector2:
 	if id=="advisor":
-		return lens.screen(advisor_sprite.global_position+Vector3.UP*advisor_sprite.texture.get_height()*0.5*Piece.PIXEL*Piece.UPRIGHT)
+		return lens.screen(advisor_sprite.global_position+Vector3.UP*advisor_sprite.texture.get_height()*0.5*advisor_sprite.pixel_size*Piece.UPRIGHT)
 	return head(actors[id].piece)
 
 func _draw() -> void:

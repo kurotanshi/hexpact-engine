@@ -28,8 +28,17 @@ class MotionSheet:
 	var masks: Array[BitMap] = []
 	var covers: Array[Dictionary] = []
 	var idle_height: int
+	var pixel_override := 0.0
 
 	func _init(texture: Texture2D) -> void:
+		if not texture.resource_path.is_empty():
+			var path := texture.resource_path.get_basename()+".json"
+			if FileAccess.file_exists(path):
+				var metadata: Variant = Style.Pack.json_at(path)
+				if metadata is Dictionary and metadata.has("pixel_size"):
+					pixel_override = Style.Pack.read_pixel_size(metadata.pixel_size,0.0,path)
+				elif not metadata is Dictionary:
+					push_warning("Invalid motion metadata: "+path)
 		var image := texture.get_image()
 		for index: int in PER_VIEW*2:
 			var cell := Vector2i(index%COLUMNS,index/COLUMNS)*CELL
@@ -57,7 +66,9 @@ static var sheets: Dictionary[Texture2D,MotionSheet] = {}
 var sheet: MotionSheet
 var frame_index: int = -1
 var mask: BitMap
+# Idle masks and anchors stay in source texels. Only world-space attachments scale.
 var idle_height: float
+var footprint := 1.0
 var base: StandardMaterial3D
 var tint_base: Color
 var filter := Color.WHITE # Cutscenes animate the alpha channel.
@@ -94,6 +105,12 @@ var summoned: bool
 # Cutscenes show the figure without the battle's facing arrow.
 var bare: bool
 
+static func theme_pixel_size() -> float:
+	return Style.Pack.read_pixel_size(Style.config.get("piece_pixel_size",PIXEL),PIXEL,"theme.json")
+
+func world_height() -> float:
+	return idle_height*sprite.pixel_size*sprite.scale.y
+
 static func direction(facing: int) -> Vector3:
 	var step: Vector2i = Hex.STEPS[facing]
 	return Vector3(step.x*Grid.HALF,0,step.y*1.5).normalized()
@@ -117,15 +134,13 @@ func build(u: Unit, id: String, tint: Color) -> void:
 	ranged = u.basic().range > 1
 	add_child(sprite)
 	body.shader = preload("piece.gdshader")
-	body.set_shader_parameter("pixel_size",PIXEL)
 	body.set_shader_parameter("glint",Style.c("paper"))
 	body.set_shader_parameter("moss",Style.c("gain"))
 	xray.shader = preload("occluded.gdshader")
-	xray.set_shader_parameter("pixel_size",PIXEL)
 	xray.render_priority = 120
 	sprite.material_override = body
 	sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	sprite.pixel_size = PIXEL
+	sprite.pixel_size = theme_pixel_size()
 	# A Y-axis billboard stays upright, so the tilted camera foreshortens it by
 	# cos(pitch). Stretch it back so pixel art keeps its drawn proportions.
 	sprite.scale.y = UPRIGHT
@@ -136,6 +151,8 @@ func build(u: Unit, id: String, tint: Color) -> void:
 			sheets[atlas] = MotionSheet.new(atlas)
 		sheet = sheets[atlas]
 		idle_height = sheet.idle_height
+		if sheet.pixel_override>0:
+			sprite.pixel_size = sheet.pixel_override
 		sprite.texture = atlas
 		body.set_shader_parameter("pose_normal",normal_for(atlas))
 		sprite.region_enabled = true
@@ -152,11 +169,16 @@ func build(u: Unit, id: String, tint: Color) -> void:
 			silhouette.create_from_image_alpha(poses.back().get_image(),0.5)
 			masks.append(silhouette)
 		idle_height = poses[0].get_height()
+	body.set_shader_parameter("pixel_size",sprite.pixel_size)
+	xray.set_shader_parameter("pixel_size",sprite.pixel_size)
+	# A 40-texel token is one standard base. Keep the base inside its hex.
+	if not is_equal_approx(sprite.pixel_size,PIXEL):
+		footprint = clampf(idle_height*sprite.pixel_size/(40*PIXEL),0.5,1.0)
 	tile = highlight_mesh()
 	tile.visible = false
 	var disc := CylinderMesh.new()
-	disc.top_radius = 0.48
-	disc.bottom_radius = 0.48
+	disc.top_radius = 0.48*footprint
+	disc.bottom_radius = 0.48*footprint
 	disc.height = 0.01
 	disc.radial_segments = 20
 	shadow = Terrain.instance(self,disc,Terrain.paint(Style.c("shadow"),true))
@@ -203,8 +225,8 @@ func highlight_mesh() -> MeshInstance3D:
 
 func loop(radius: float, width: float, material: Material, rings: int = 36) -> MeshInstance3D:
 	var mesh := TorusMesh.new()
-	mesh.inner_radius = radius-width*0.5
-	mesh.outer_radius = radius+width*0.5
+	mesh.inner_radius = (radius-width*0.5)*footprint
+	mesh.outer_radius = (radius+width*0.5)*footprint
 	mesh.rings = rings
 	mesh.ring_segments = 6
 	var ring := Terrain.instance(self,mesh,material)
@@ -233,7 +255,7 @@ func mark(u: Unit, bright: bool, choosing: bool, active: bool, located: bool, ho
 	base.albedo_color = tint_base*(1.35 if bright else 1.0)
 	halo.visible = active or located
 	halo.material_override.albedo_color = Style.c("gold" if active and not located else "paper")
-	arrow.scale = Vector3.ONE*(1.35 if choosing else 1.0)
+	arrow.scale = Vector3.ONE*footprint*(1.35 if choosing else 1.0)
 	arrow.material_override.albedo_color = Style.c("gold") if active and choosing else Color(Style.side(u.side),1.0 if bright else 0.78)
 	arrow.material_override.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 
@@ -292,7 +314,7 @@ func project(lens: Lens, rect: Rect2) -> Rect2:
 	var depth := -world.z*lens.sign_x
 	if depth <= 0:
 		return Rect2()
-	var scale_px := Vector2(1,sprite.scale.y)*PIXEL
+	var scale_px := Vector2(1,sprite.scale.y)*sprite.pixel_size
 	var origin := Vector2(world.x*lens.sign_x,-world.y)+rect.position*scale_px
 	return Rect2(origin/depth,rect.size*scale_px/depth)
 
@@ -378,7 +400,7 @@ func animate_sheet(t: float) -> void:
 	# Separate coplanar sprites by a fraction of a pixel so the acting
 	# unit's hands remain visible against a target on the same row.
 	if recoil!=Vector3.ZERO or casting:
-		sprite.position.z = sprite.basis.z.z*PIXEL*0.1
+		sprite.position.z = sprite.basis.z.z*sprite.pixel_size*0.1
 	sprite.modulate = filter*Color(1+glow,1+glow,1+glow,1-fade)
 
 func animate_pose(t: float) -> void:

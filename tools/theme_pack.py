@@ -52,6 +52,15 @@ def resolve(pack, file):
     return path if path.is_file() else fallback(pack) / file
 
 
+def check_pixel_size(path, data, key):
+    if not isinstance(data, dict):
+        raise ValueError(f"{path}: expected an object")
+    if key in data:
+        value = data[key]
+        if type(value) not in (int, float) or not 0 < value < float("inf"):
+            raise ValueError(f"{path}: {key} must be a positive finite number")
+
+
 def content(pack, file):
     """Merge dictionaries by key. Lists such as campaigns are replaced."""
     path = resolve(pack, file)
@@ -60,8 +69,7 @@ def content(pack, file):
     if path != base and isinstance(value, dict) and base.is_file():
         value = overlay(read(base), value)
     if file == "theme.json":
-        if not isinstance(value, dict):
-            raise ValueError(f"{path}: expected an object")
+        check_pixel_size(path, value, "piece_pixel_size")
         if value.get("piece_outline", "side") not in ("ink", "side"):
             raise ValueError(f"{path}: piece_outline must be 'ink' or 'side'")
     return value
@@ -205,6 +213,9 @@ def stage_export(pack, target):
                 # Keep default dictionaries and name rows for partial translations.
                 if path.suffix != ".json" or local.parts[0] in ("maps", "scenes") or local.name in ("campaign.json", "skirmish.json"):
                     continue
+            if path.name.endswith("_motion.json") and any(
+                    path.with_suffix(ext).is_file() for ext in (".png", ".svg")):
+                check_pixel_size(path, read(path), "pixel_size")
             dest = target / path.relative_to(ROOT)
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(path, dest)

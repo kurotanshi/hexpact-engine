@@ -119,3 +119,94 @@ func test_foreground_fade_with_battle_hud() -> bool:
 			field.rotate_board()
 	ui.free()
 	return true
+
+func test_piece_pixel_size() -> bool:
+	const Battle = preload("../game/battle/battle.gd")
+	const Piece = Battle.Field.Piece
+	const Style = Battle.Style
+	var unit := preload("fixture.gd").new().battle().units[0]
+	var original := Piece.new()
+	original.build(unit,"master_00",Color.WHITE)
+	original.face(3,1)
+	assert(is_equal_approx(original.sprite.pixel_size,0.044))
+	Style.config.piece_pixel_size = 0.022
+	var small := Piece.new()
+	small.build(unit,"master_00",Color.WHITE)
+	small.face(3,1)
+	assert(original.sheet==small.sheet and original.mask==small.mask)
+	assert(is_equal_approx(small.world_height()*2,original.world_height()))
+	assert(small.halo.mesh.outer_radius<original.halo.mesh.outer_radius)
+	for mat: ShaderMaterial in [small.body,small.xray]:
+		assert(is_equal_approx(mat.get_shader_parameter("pixel_size"),0.022))
+	var lens := Battle.Field.Lens.new()
+	var tree := Engine.get_main_loop() as SceneTree
+	tree.root.add_child(lens)
+	tree.root.add_child(original)
+	tree.root.add_child(small)
+	lens.position.z = 10
+	assert((small.project(lens,small.cover_rect()).size*2).is_equal_approx(original.project(lens,original.cover_rect()).size))
+	lens.sun.free()
+	lens.free()
+	original.free()
+	small.free()
+	Style.config.erase("piece_pixel_size")
+	for invalid: Variant in [false,0,-0.01,"0.022",INF,NAN]:
+		assert(Style.Pack.read_pixel_size(invalid,Piece.PIXEL,"test")==Piece.PIXEL)
+	return true
+
+func test_mixed_resolution_atlases() -> bool:
+	const Battle = preload("../game/battle/battle.gd")
+	const Piece = Battle.Field.Piece
+	const Style = Battle.Style
+	var ui := Battle.new()
+	ui.size = Vector2(1280,720)
+	var tree := Engine.get_main_loop() as SceneTree
+	tree.root.add_child(ui)
+	ui.field.instant = true
+	ui.choose_map(1)
+	var actor := ui.state.units[0]
+	var other := ui.state.create(0,"earth_6",Battle.Hex.neighbor(actor.pos,3))
+	var ids := ["legacy","dense"]
+	var saved := Style.textures.duplicate()
+	Style.config.piece_pixel_size = 0.022
+	for i: int in 2:
+		var image := Image.create(768,1152,false,Image.FORMAT_RGBA8)
+		var size := Vector2i(20,40)*(i+1)
+		for frame: int in 96:
+			var foot := Vector2i(frame%8,frame/8)*96+Piece.MotionSheet.ANCHOR
+			image.fill_rect(Rect2i(foot-Vector2i(size.x/2,size.y),size),Color.WHITE)
+		var texture := ImageTexture.create_from_image(image)
+		if i==0:
+			texture.take_over_path("res://tests/legacy_motion.png")
+		Style.textures["sprites/"+ids[i]+"_motion"] = texture
+	var field := ui.field
+	var names := ui.names.duplicate(true)
+	names[0].art_id = ids[0]
+	names[other.id].art_id = ids[1]
+	field.load_board(ui.state,names,false)
+	field.active = actor
+	field.fit()
+	field.refresh_marks()
+	var old := field.pieces[actor.serial]
+	var hd := field.pieces[other.serial]
+	old.animate(0,1)
+	hd.animate(0,1)
+	assert(is_equal_approx(old.sprite.pixel_size,0.044) and is_equal_approx(hd.sprite.pixel_size,0.022))
+	assert(absf(old.world_height()-hd.world_height())<0.04)
+	assert(is_equal_approx(old.footprint,hd.footprint))
+	for i: int in 2:
+		field.update_occlusion()
+		assert(not old.faded and not hd.faded)
+		var point := hd.sprite.global_position+Vector3.UP*hd.world_height()*0.8
+		assert(field.pick(field.lens.screen(point))==other.pos)
+		field.rotate_board()
+	other.pos = Battle.Hex.neighbor(actor.pos,4)
+	field.refresh()
+	field.update_occlusion()
+	assert(hd.faded)
+	Piece.sheets.erase(old.sprite.texture)
+	Piece.sheets.erase(hd.sprite.texture)
+	Style.textures = saved
+	Style.config.erase("piece_pixel_size")
+	ui.free()
+	return true
