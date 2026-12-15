@@ -15,8 +15,11 @@ func test_bad_balance_files() -> bool:
 	var folder := handle.get_path_absolute()+".d"
 	handle.close()
 	assert(DirAccess.make_dir_absolute(folder)==OK)
-	var before := [B.creatures,B.spells,B.basics,B.actions]
+	var before := [B.creatures,B.spells,B.basics,B.actions,B.masters]
 	var cases := {
+		"masters":[[{"id":"new"}],[{"id":"master_00","class_id":"bad"}],
+			[{"id":"master_00","creatures":["bad"]}],[{"id":"master_00","creatures":["earth_1","earth_1"]}],
+			[{"id":"master_00","name":"bad"}],[{"id":"master_00"},{"id":"master_00"}]],
 		"creatures":["{","{}",[null],[{}],[{"id":"class_01"}],[{"id":"earth_1"},{"id":"earth_1"}],
 			[{"id":"earth_1","basic":999}],[{"id":"earth_1","skill":"missing"}],
 			[{"id":"earth_1","skill":"spell_bind"}],[{"id":"earth_1","upkeep":0}]],
@@ -34,9 +37,16 @@ func test_bad_balance_files() -> bool:
 			file.close()
 			var problem := B.load_balance(folder)
 			assert(problem.contains(folder),str(data))
-			assert(before==[B.creatures,B.spells,B.basics,B.actions])
+			assert(before==[B.creatures,B.spells,B.basics,B.actions,B.masters])
 		assert(DirAccess.remove_absolute(path)==OK)
 	return DirAccess.remove_absolute(folder)==OK
+
+func test_effect_diagnostics() -> bool:
+	var spell: Dictionary = B.spells.spell_bind
+	for field: String in ["kind","mode","variant","handler"]:
+		assert(B.effect_error(spell.merged({field:9},true),false).contains(field+"=9"))
+	assert(B.effect_error(spell.merged({"mode":5},true),false).contains("mode=5"))
+	return B.effect_error(spell.merged({"radius":1},true),false).contains("radius 0")
 
 func test_creature_limits() -> bool:
 	var row: Dictionary = B.creatures.earth_1.duplicate(true)

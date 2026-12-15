@@ -28,16 +28,24 @@ godot --path . -- --theme=extended
 | `campaign.json`、`skirmish.json`、`maps/<id>.json`、`scenes/<id>.json` | 先取所選包的整份檔案。缺少時找預設包。全新關卡請用新 ID，避免誤用既有演出。兩邊都沒有演出腳本時，使用對話畫面。 |
 | 圖像、字型、聲音 | `theme.json` 的 `roots`、`fonts.fallback`、`audio_root` 都相對於包根目錄。先找所選包的 PNG、SVG、字型、音樂 OGG 或音效 WAV，缺檔時用預設包自己的路徑。框飾使用 UI 目錄的 `frame_*.png` 和 `nine_slice.json`。 |
 
+## 陣師與能力索引
+
+在 `pack.json` 設定 `"skirmish_adjustment": 14` 可讓遭遇戰和編輯器試玩雙方使用職業能力表第 14 號索引。限整數 0–39，省略時沿用 `tuning.adjustment`（預設 0）。demo 選 14，讓每種職業至少有 88 MP，足以支付最貴的預設召喚費。新增更昂貴的陣獸時，請同步檢查職業表。能力與 MP 共用同一索引，沒有獨立的 MP 覆寫。戰役可[逐關指定雙方索引](CAMPAIGN.md)。
+
+在 `balance/masters.json` 按 `data/rules/masters.json` 的既有 ID 覆寫 `class_id`、`creatures` 或兩者。例如 `[{"id":"master_02","class_id":"class_03","creatures":["earth_1"]}]`。職業須存在，名單可用主題新增的陣獸，不能重複。空陣列代表不能召喚。戰役主角使用創角選定的職業，起始清單取自 `master_00`。遭遇戰一律開放全部陣獸。
+
+主題不能新增陣師或覆寫 `classes.json`、`tuning.json` 的規則。陣師法術限預設表前六個 ID，保留動作編號 10–15。可覆寫這些法術的數值，新增技能則供陣獸使用。
+
 ## 擴充陣獸、技能與基本攻擊
 
 在所選主題的 `balance/` 下放入下列任一 JSON 陣列。先讀引擎預設，再按 ID 合併所選主題，不繼承其他主題的數值。既有 ID 只替換列出的欄位，包含 `levels` 在內的陣列整組替換。新 ID 要提供完整資料，按檔案順序附加。同一檔案的 ID 不得重複。陣獸與技能的 ID 必須符合 `[A-Za-z_][A-Za-z0-9_]*`，且不可與現有職業 ID 重複。
 
 - `creatures.json` 的 `element` 是 earth、water、fire、sky 之一。每系數量可不同。`basic` 必須指向既有基本攻擊，`skill` 為 null 或已定義的陣獸技能 ID。維持費須符合 `upkeep == (summon_mp + 7) >> 3`。例如 `[{"id":"earth_1","summon_mp":17,"upkeep":3}]`。
 - `basics.json` 使用正整數 ID。`spells.json` 的 `action` 須唯一，10–15 保留給陣師法術，新增陣獸技能從 20 以上未使用的編號選取。沿用現有結算方式，指定位置的範圍攻擊半徑為 1，自身中心半徑可為 1 或 2。
-- 啟動時一次驗證合併後的三張表。若有錯誤，遊戲會在啟動日誌列出檔案與原因並停止。存檔與重播應搭配相同的主題及數值版本使用。
-- 範例見 [tests/extended](../tests/extended)。複製到 `themes/extended` 後用 `godot --path . -- --theme=extended` 試玩。主題根目錄的同名檔只提供顯示文字，缺少名稱時顯示 ID。`roster_check.py` 依 ID 最後的數字尾碼估算階級，沒有數字尾碼的 ID 仍計入數量和 MP。
+- 啟動時一次驗證合併後的四張表。錯誤訊息會列出檔案與原因。存檔與重播應搭配相同的主題及數值版本使用。
+- 範例見 [tests/extended](../tests/extended)。複製到 `themes/extended` 後用 `godot --path . -- --theme=extended` 試玩。主題根目錄的同名檔只提供顯示文字，缺少名稱時顯示 ID。`roster_check.py` 用合併後的召喚費用估算階級，每 16 MP 一階，無條件進位。這只用於陣容報告。
 
-合併後的 `element`、`cycle`、`movement` 決定物種分類。職業的攻擊型態和距離由 `classes.json` 的 `type_code` 和 `basics.json` 取得。17 位角色的職業和起始清單放在 `data/rules/masters.json`。劇情保留原檔，劇情內的勝敗敘述只供顯示。
+合併後的 `element`、`cycle`、`movement` 決定物種分類。職業的攻擊型態和距離由 `classes.json` 的 `type_code` 和 `basics.json` 取得。劇情保留原檔，劇情內的勝敗敘述只供顯示。
 
 ### 沿著範例新增一個陣獸
 
@@ -49,10 +57,16 @@ godot --path . -- --theme=extended
 ## 素材與缺檔處理
 
 - `theme.json` 的 `colors.gold` 只標示正在行動的單位。選單、對話和編輯器使用 `colors.accent`，舊版獨立包缺少此色時沿用 `colors.frost`。
-- `protagonist.json` 可用 `"selectable": ["class_06", "class_03"]` 依序指定新遊戲可選的職業。`variants` 只列美術變體。清單須非空，職業 ID 必須存在且不可重複。沒有設定時沿用前 18 種職業，設定錯誤時會警告並沿用這份預設清單。預選 `class_04`，清單未包含時改選第一項。職業按鈕每欄最多六列，雷達圖以可選職業為比較範圍。可用滑鼠或方向鍵選職，按 Enter 開始。這項設定不影響 NPC 或舊存檔。
+- `protagonist.json` 可用 `"selectable": ["class_06", "class_03"]` 依序指定新遊戲可選的職業。`variants` 只列美術變體。清單須非空，職業 ID 必須存在且不可重複。省略時列出全部職業，設定錯誤時會警告並改用全部職業。demo 明列 18 種職業。預選 `class_04`，清單未包含時改選第一項。每頁最多 18 個選項，點標題旁的箭頭或以方向鍵跨頁。雷達圖以可選職業為比較範圍。可用滑鼠或方向鍵選職，按 Enter 開始。這項設定不影響 NPC 或舊存檔。
 - 角色使用 `master_00` 等 ID，主角預設為 `hero_<gender>_<class_id>`。可在 `theme.json` 的 `hero_art` 按性別指定共用外觀。立繪放在 `portraits`，頭像放在 `avatars`。兩者缺圖時會顯示空框。
 - `sprites/<id>_motion.png` 每格 96×96 像素，每列 8 格，共 12 列。正背面各 48 格，依序是待機、移動、攻擊、施法、受擊、倒下。缺少圖集時使用 `<id>_front.png` 與 `<id>_back.png`，再缺圖就用元素色六角棋子。缺少的元素圖示也會顯示對應符號，其他圖示用問號。沒提供名稱的單位會顯示規則 ID。
 - `audio.json` 依關卡和階段指定曲目。音樂放在 `music/<id>.ogg`，音效放在 `sfx/<id>.wav`。找不到的音訊保持靜音。demo 的選單、對話與戰鬥共用 `title`。
+
+## 介面語言
+
+`terms.json` 的 `title` 語言鍵決定設定與戰鬥介面的切換順序。保留 `zh`、`en`，另外加入如 `"fr": "Le gué"`，再補上同一語言的名詞、角色與劇情。缺少額外語言的雙語欄位會沿用英文。請同步調整 `language` 和 `switch_lang` 以顯示下一個語言。
+
+`player_number` 需含一個 `%d`，`tile_healing` 顯示地形回復量，`balance_mismatch` 是數值版本不符時的存檔提示。
 
 ## 工具與匯出
 

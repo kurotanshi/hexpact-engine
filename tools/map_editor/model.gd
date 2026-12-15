@@ -178,6 +178,51 @@ func resize_map(dim: Vector2i) -> void:
 		start[0] = p.x
 		start[1] = p.y
 
+# Vector2i orders by column, then row. The centre cell belongs to neither half.
+func mirror() -> bool:
+	var end := size() - Vector2i.ONE
+	var start := point(data.starts[0])
+	var other := end - start
+	if not contains(start) or start == other:
+		return false
+	var left := start < other
+	begin()
+	data.starts[1] = [other.x,other.y]
+	for y: int in data.height:
+		for x: int in data.width:
+			var p := Vector2i(x,y)
+			var q := end - p
+			if (p < q) == left:
+				data.terrain[q.y][q.x] = data.terrain[y][x]
+				data.heights[q.y][q.x] = data.heights[y][x]
+	data.crystals = []
+	for g: Array in before.crystals:
+		var p := point(g)
+		var q := end - p
+		if p == q:
+			data.crystals.append(g.duplicate())
+		elif (p < q) == left:
+			data.crystals.append(g.duplicate())
+			data.crystals.append([q.x,q.y,1-g[2] if g[2] in [0,1] else g[2]])
+	if data.has("units"):
+		data.units = []
+		for u: Dictionary in before.units:
+			var p := Vector2i(u.x,u.y)
+			var q := end - p
+			if p == q:
+				data.units.append(u.duplicate(true))
+			elif (p < q) == left:
+				data.units.append(u.duplicate(true))
+				var copy := u.duplicate(true)
+				copy.x = q.x
+				copy.y = q.y
+				copy.side = 1-u.side
+				if copy.has("facing") and copy.facing >= 0 and copy.facing < 6:
+					copy.facing = (copy.facing+3) % 6
+				data.units.append(copy)
+	finish()
+	return true
+
 func unit_at(p: Vector2i) -> Dictionary:
 	for u: Dictionary in data.get("units", []):
 		if Vector2i(u.x,u.y) == p:

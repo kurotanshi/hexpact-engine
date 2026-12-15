@@ -165,6 +165,8 @@ func test_move_then_strike() -> bool:
 	assert(expected.ok and Replay.play(recording.data).ok)
 	ui.execute(cmd)
 	assert(ui.fired==["duel"] and ui.field.locked and ui.played.is_empty())
+	var midpoint := (Battle.Grid.center(ui.state.board,cmd.dest)+Battle.Grid.center(ui.state.board,enemy.pos))*0.5
+	assert(ui.field.lens.following==midpoint)
 	assert(ui.actor.pos==cmd.dest and ui.actor.facing==2 and enemy.hp==10)
 	assert(ui.session.advance().reason=="pending_resolution" and not ui.session.submit(cmd).ok)
 	var main := Main.new()
@@ -174,6 +176,7 @@ func test_move_then_strike() -> bool:
 	main.free()
 	ui.key(KEY_ESCAPE)
 	assert(ui.played==expected.events and enemy.hp<10 and ui.fired==["duel","meet"])
+	assert(ui.field.lens.following==midpoint)
 	ui.session.resolve()
 	assert(Replay.state_hash(ui.session)==recording.data.steps[0].hash)
 	ui.key(KEY_ENTER)
@@ -283,5 +286,91 @@ func test_last_words_before_victory() -> bool:
 	assert(ui.phase==Battle.Phase.PLAY and results.is_empty() and ui.dialogue_focus==enemy.pos)
 	ui.key(KEY_ESCAPE)
 	assert(ui.phase==Battle.Phase.END and results==[true])
+	ui.free()
+	return true
+
+func test_worker_matches_cpu_and_rejects_stale_results() -> bool:
+	var sync := Battle.Session.new(battle())
+	var worker := Battle.Session.new(sync.state.clone())
+	for i: int in 8:
+		var serial: int = sync.advance().actor
+		assert(worker.advance().actor==serial and serial>=0)
+		var job := Battle.Decision.new(worker.state,serial)
+		var cmd := Battle.CPU.choose(sync.state,serial)
+		WorkerThreadPool.wait_for_task_completion(job.task)
+		assert(job.command==cmd and job.snapshot.rng==sync.state.rng)
+		worker.state.rng = job.snapshot.rng
+		assert(worker.submit(job.command)==sync.submit(cmd))
+		assert(snapshot(sync.state)==snapshot(worker.state))
+	var ui := stage()
+	ui.cpu[0] = true
+	ui.next_turn()
+	assert(ui.cpu_job!=null)
+	ui.restart()
+	var initial := snapshot(ui.state)
+	while not ui.decisions.is_empty():
+		ui._process(1.0)
+		OS.delay_msec(1)
+	assert(ui.cpu_job==null and snapshot(ui.state)==initial)
+	ui.free()
+	return true
+
+func test_version_mismatch_and_legacy_records() -> bool:
+	var story := Main.Campaign.new()
+	story.start("male","A","class_00")
+	var data := {"progress":story.progress,"stage":0}
+	var source := Saves.pack(data)
+	var record := Replay.new(Battle.Session.new(battle())).data
+	var errors := {}
+	B.creatures.earth_1.summon_mp += 1
+	var rejected := Saves.unpack("slot1",source,errors).is_empty()
+	var result := Replay.play(record)
+	B.creatures.earth_1.summon_mp -= 1
+	assert(rejected and errors.slot1=="balance_mismatch")
+	assert(not result.ok and result.step==0 and result.expected.contains("balance_hash"))
+	var legacy: Dictionary = JSON.parse_string(source)
+	legacy.erase("balance_hash")
+	record.erase("balance_hash")
+	return Saves.unpack("slot1",JSON.stringify(legacy))==data and Replay.play(record).ok
+
+func test_setup_diagnostics() -> bool:
+	var s := battle()
+	var map := s.board
+	var players := [{"id":"class_00"},{"id":"class_01"}]
+	map.placements = [{"x":3,"y":1,"side":0,"creature":"earth_1","facing":6}]
+	assert(not s.setup(map,1,players) and s.setup_error.contains("facing"))
+	map.placements = [null]
+	assert(not s.setup(map,1,players) and s.setup_error.contains("placement"))
+	map.placements = []
+	assert(not s.setup(map,1,players,[{}]) and s.setup_error.contains("reinforcement"))
+	map.owners.clear()
+	return not s.setup(map,1,players) and s.setup_error.contains("owners")
+
+func test_worker_applies_active_turn() -> bool:
+	var ui := stage()
+	var control := Battle.Session.new(ui.state.clone())
+	var serial: int = control.advance().actor
+	var cmd := Battle.CPU.choose(control.state,serial)
+	assert(control.submit(cmd).ok)
+	ui.triggers.clear()
+	ui.cpu[0] = true
+	ui.next_turn()
+	var limit := Time.get_ticks_msec()+5000
+	while ui.played.is_empty() and Time.get_ticks_msec()<limit:
+		ui._process(1.0)
+		OS.delay_msec(1)
+	assert(not ui.played.is_empty())
+	control.advance()
+	var matches := snapshot(ui.state)==snapshot(control.state)
+	ui.free()
+	return matches
+
+func test_trigger_validation() -> bool:
+	var ui := stage()
+	assert(ui.valid_condition({"type":"attack","by":"hero","target":"master_01"},ui.state.board))
+	for invalid: Dictionary in [{"type":"attack","by":"hero","target":"master_00"},
+			{"type":"adjacent","a":"hero"},{"type":"master_hp","side":2,"at_most":3},
+			{"type":"death","target":"missing"},{"type":"pylon","by":1,"pos":[-1,0]},{}]:
+		assert(not ui.valid_condition(invalid,ui.state.board))
 	ui.free()
 	return true

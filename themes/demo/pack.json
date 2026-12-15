@@ -21,6 +21,7 @@
     "icon.png"
   ],
   "standalone": true,
+  "skirmish_adjustment": 14,
   "skirmish_masters": [
     "master_00",
     "master_01"

@@ -11,6 +11,9 @@ const SETTINGS_STEP := 40
 const SETTING_LABELS := ["locale","scale","cpu_speed","fullscreen","instant","click_attack","depth","mute","master_volume","music","sound","ui_volume"]
 const SETTING_KEYS := ["lang","compact","speed","fullscreen","instant","click_attack","depth","mute","master_volume","music","effects","ui_volume"]
 var jobs := selectable_jobs(Style.Pack.dictionary("protagonist.json"))
+var items: Array[Dictionary] = []
+var album_index := 0
+var ending_index := 0
 var previous_job := ""
 var changed_at := 0.0
 var previews: Dictionary = {}
@@ -28,6 +31,11 @@ func reset() -> void:
 		control.queue_free()
 	zones.clear()
 	pressed = Rect2()
+	if game.page=="stages":
+		items = game.story.collection()
+		ending_index = 0
+	if game.page=="album":
+		album_index = items.size()-1
 	if game.page=="new":
 		previous_job = ""
 		edit = LineEdit.new()
@@ -61,7 +69,7 @@ func reset() -> void:
 		log_box.add_theme_color_override("default_color",c("paper"))
 		log_box.add_theme_font_size_override("normal_font_size",19)
 		for line: Dictionary in game.lines.slice(0,game.index+1):
-			log_box.text += speaker(line.speaker)+"\n"+line.text+"\n\n"
+			log_box.text += speaker(line)+"\n"+line.text+"\n\n"
 		log_box.scroll_following = true
 		add_child(log_box)
 		log_box.scroll_to_line.call_deferred(log_box.get_line_count()-1)
@@ -113,6 +121,7 @@ func _draw() -> void:
 		"new": new_game()
 		"stages","defeat": stages()
 		"dialogue": dialogue()
+		"album": album()
 		"log":
 			panel(202,46,876,628,"drawer")
 			txt(t("log"),40,43,796,24,"accent",true)
@@ -137,7 +146,7 @@ func illustration(id: String,x: float,y: float,d: float) -> void:
 func title() -> void:
 	illustration(Style.hero_id(game.gender,game.job),84,31,657)
 	txt(t("title"),658,135,528,58,"accent",true,"display")
-	var other: String = Style.terms.title["en" if game.prefs.lang=="zh" else "zh"]
+	var other: String = Style.terms.title[Style.Pack.next_language(game.prefs.lang)]
 	txt(other,658,197,528,23,"mist",true,"display")
 	for i: int in 4:
 		icon(Style.ELEMENTS[i+1],805+i*62,230,46)
@@ -152,7 +161,7 @@ func new_game() -> void:
 	var row: Dictionary = classes[job]
 	illustration(Style.hero_id(game.gender,job),110,42,607)
 	panel(564,36,656,648,"drawer")
-	txt(t("new"),40,35,560,26,"accent",false,"display")
+	txt(t("new"),40,35,400,26,"accent",false,"display")
 	txt(t("name"),40,84,64,16)
 	for i: int in 2:
 		var gender: String = ["male","female"][i]
@@ -173,7 +182,7 @@ func new_game() -> void:
 
 static func selectable_jobs(config: Dictionary) -> Array:
 	# Older packs only list available art in variants.
-	var legacy := B.classes.keys().slice(0,18)
+	var legacy := B.classes.keys()
 	var ids: Variant = config.get("selectable",legacy)
 	if not ids is Array or ids.is_empty():
 		push_warning("protagonist.json selectable must be a nonempty array")
@@ -190,13 +199,18 @@ func default_job() -> String:
 	return "class_04" if "class_04" in jobs else jobs[0]
 
 func job_columns() -> int:
-	return ceili(jobs.size()/6.0)
+	return mini(3,ceili(jobs.size()/6.0))
 
 func job_grid() -> void:
 	var columns := job_columns()
 	var step := 585.0/columns
-	for i: int in jobs.size():
-		var id: String = jobs[i]
+	var page := jobs.find(game.job)/18
+	if jobs.size()>18:
+		button("‹",449,12,48,38,select_job.bind(jobs[maxi(0,page*18-18)]),false,page>0)
+		txt("%d / %d"%[page+1,ceili(jobs.size()/18.0)],499,31,66,16,"accent",true)
+		button("›",567,12,48,38,select_job.bind(jobs[mini(jobs.size()-1,page*18+18)]),false,(page+1)*18<jobs.size())
+	for i: int in mini(18,jobs.size()-18*page):
+		var id: String = jobs[18*page+i]
 		var label: String = classes[id].name[game.prefs.lang]
 		button(label,38+i%columns*step,119+i/columns*38,step-6,34,select_job.bind(id),id==game.job,true,"",t("choose_class")+" · "+label)
 
@@ -280,19 +294,31 @@ func stages() -> void:
 	var done := game.story.selected==Campaign.stages.size()
 	var defeat := game.page=="defeat"
 	panel(96,59,1088,602,"drawer")
-	txt(t("campaign")+"   /   "+game.story.progress.name,48,53,690,25,"accent",false,"display")
+	txt(t("campaign")+"   /   "+game.story.progress.name,48,53,490,25,"accent",false,"display")
+	if not defeat and not items.is_empty():
+		button(t("album"),554,32,156,44,game.show_page.bind("album"))
 	button(t("save"),720,32,156,44,game.slot_page.bind("save"))
 	button(t("home"),886,32,156,44,game.title)
 	for i: int in Campaign.stages.size():
 		var x := 46+i%10*100
 		var y := 102+i/10*51
-		if not defeat and i<=game.story.progress.cleared:
+		if not defeat and game.story.available(i):
 			button("%02d"%(i+1),x,y,94,42,game.select_stage.bind(i),i==game.story.selected,true,"",t("choose_stage")+" · "+Campaign.stages[i].name[lang])
 		else:
 			plate(Rect2(x,y,94,42),"recess")
 			txt("%02d"%(i+1),x,y+21,94,17,"accent" if i==game.story.selected else "muted",true,"digits")
 	if done:
 		txt(t("cleared"),44,300,1000,40,"accent",true,"display")
+		var choices := Campaign.endings()
+		if game.story.progress.has("ending"):
+			choices = choices.filter(func(row: Dictionary) -> bool: return row.id==game.story.progress.ending)
+		if choices.size()>3:
+			button("‹",46,489,50,60,turn_ending.bind(-3),false,ending_index>0)
+			button("›",990,489,50,60,turn_ending.bind(3),false,ending_index+3<choices.size())
+		var count := mini(3,choices.size()-ending_index)
+		for i: int in count:
+			var choice: Dictionary = choices[i+ending_index]
+			button(choice.name[lang],544-count*144+i*288,489,280,60,game.choose_ending.bind(choice),true)
 	else:
 		var stage: Dictionary = Campaign.stages[game.story.selected]
 		var player := game.story.player(stage)
@@ -305,6 +331,8 @@ func stages() -> void:
 		txt(player.name[lang]+"    ×    "+opponent.name[lang],192,311,704,20,"paper",true)
 		txt(stage.victory_condition[lang],192,356,704,17,"mist",true)
 		button(t("retry" if defeat else "start"),376,489,336,60,game.dialogue.bind("pre"),true)
+		if not defeat and game.story.progress.next_id=="" and not Campaign.endings().is_empty():
+			button(t("cleared"),732,489,240,60,game.stages)
 		if defeat:
 			button(t("back"),200,489,156,60,game.stages,false,true,"","",Style.terms.hotkeys.back)
 	var labels: PackedStringArray = []
@@ -313,12 +341,35 @@ func stages() -> void:
 	if labels.size()>0 and not defeat:
 		txt(t("unlocked")+"   ·   "+"   /   ".join(labels),46,424,996,20,"move",true)
 
-func speaker(id: String) -> String:
-	if id=="hero":
-		return game.story.progress.name
-	if Campaign.masters.has(id):
-		return Campaign.masters[id].name[game.prefs.lang]
-	return t("advisor" if id=="advisor" else "narrator")
+	if not defeat and not game.acquired.is_empty():
+		labels.clear()
+		for item: Dictionary in game.acquired:
+			labels.append(item.name[lang])
+		txt(t("album")+"   ·   "+t("unlocked")+"   ·   "+"   /   ".join(labels),46,455,996,20,"move",true)
+
+func turn_ending(step: int) -> void:
+	ending_index = clampi(ending_index+step,0,(Campaign.endings().size()-1)/3*3)
+
+func turn_album(step: int) -> void:
+	album_index = clampi(album_index+step,0,items.size()-1)
+
+func album() -> void:
+	var item: Dictionary = items[album_index]
+	var lang: String = game.prefs.lang
+	panel(180,92,920,536,"drawer")
+	txt(t("album"),42,54,836,28,"accent",true,"display")
+	plate(Rect2(56,112,266,266),"recess")
+	image(Style.art(item.image),69,125,240)
+	txt(item.name[lang],362,136,496,27,"accent",false,"display")
+	txt(creatures[item.creature].name[lang]+"   /   "+item.stage[lang],362,181,496,18,"move")
+	paragraph(item.description[lang],362,223,496,6,20)
+	button("‹",56,428,66,52,turn_album.bind(-1),false,album_index>0)
+	txt("%d / %d"%[album_index+1,items.size()],122,454,134,18,"paper",true)
+	button("›",256,428,66,52,turn_album.bind(1),false,album_index+1<items.size())
+	button(t("back"),566,428,294,52,game.back,false,true,"","",Style.terms.hotkeys.back)
+
+func speaker(line: Dictionary) -> String:
+	return game.story.speaker_name(line.speaker,game.prefs.lang,line.get("speaker_alias"))
 
 func dialogue() -> void:
 	var line: Dictionary = game.lines[game.index]
@@ -327,14 +378,15 @@ func dialogue() -> void:
 		image(Style.art(Style.config.advisor+"tip"),144,75,386)
 	elif id!="narrator":
 		illustration(game.story.art_id() if id=="hero" else id,98,24,640)
-	var stage: Dictionary = Campaign.stages[game.story.selected]
-	txt("%02d   /   "%(game.story.selected+1)+stage.name[game.prefs.lang],642,131,544,29,"accent",true,"display")
+	var stage_index := Campaign.stages.size()-1 if game.phase=="ending" else game.story.selected
+	var stage: Dictionary = Campaign.stages[stage_index]
+	txt("%02d   /   "%(stage_index+1)+stage.name[game.prefs.lang],642,131,544,29,"accent",true,"display")
 	var bottom := position.y/scale.y
 	button(t("log"),904,370+bottom,142,44,game.show_page.bind("log"))
 	button(t("skip"),1056,370+bottom,140,44,game.advance.bind(true),false,true,"","",Style.terms.hotkeys.back)
 	panel(74,433+bottom,1132,229,"drawer")
 	plate(Rect2(32,-28,390,54),"panel")
-	txt(speaker(id),46,-1,362,21,"accent",true,"display")
+	txt(speaker(line),46,-1,362,21,"accent",true,"display")
 	paragraph(line.text,46,46,1036,4,22)
 	txt("%02d  /  %02d"%[game.index+1,game.lines.size()],50,183,200,15,"mist")
 	button(t("next")+"   ›",872,160,214,46,game.advance,true,true,"","",Style.terms.hotkeys.next)

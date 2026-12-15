@@ -24,18 +24,23 @@ var lines: Array[Dictionary]
 var phase: String
 var index: int
 var unlocked: Array
+var acquired: Array = []
 var slots: Dictionary
 var slot_errors: Dictionary
 var overwrite := ""
 var notice := ""
 
 func _ready() -> void:
-	if not Style.Pack.balance_error.is_empty():
-		menu.free()
-		get_tree().quit(1)
-		return
 	theme = Theme.new()
 	theme.default_font = Style.fallback_font()
+	var problem := Style.Pack.balance_error
+	if problem.is_empty():
+		problem = Campaign.validation_error()
+	if not problem.is_empty():
+		menu.free()
+		set_process_unhandled_key_input(false)
+		Style.show_problem(self,problem)
+		return
 	configure_window()
 	audio = Audio.new()
 	add_child(audio)
@@ -45,6 +50,11 @@ func _ready() -> void:
 	add_child(menu)
 	resized.connect(layout)
 	show_page("title")
+	if not Style.Pack.theme_error.is_empty():
+		var dialog := AcceptDialog.new()
+		dialog.dialog_text = Style.Pack.theme_error
+		add_child(dialog)
+		dialog.popup_centered()
 
 func configure_window() -> void:
 	prefs.merge(Saves.read("settings"),true)
@@ -127,15 +137,17 @@ func start() -> void:
 	story = Campaign.new()
 	story.start(gender,Campaign.default_name(gender,prefs.lang) if chosen=="" else chosen,job)
 	unlocked = []
+	acquired = []
 	stages()
 
 func stages() -> void:
-	story.selected = story.progress.cleared
+	story.selected = Campaign.stage_index(story.progress.next_id)
 	show_page("stages")
 
 func select_stage(index_to_play: int) -> void:
 	if story.select(index_to_play):
 		unlocked = []
+		acquired = []
 
 func dialogue(which: String) -> void:
 	if which=="pre":
@@ -178,12 +190,28 @@ func next_phase() -> void:
 	match phase:
 		"pre": fight()
 		"post":
+			var stage: Dictionary = Campaign.stages[story.selected]
+			acquired = stage.get("collectibles",[]) if stage.id==story.progress.next_id else []
 			unlocked = story.complete(story.selected)
 			stages()
-			if not Saves.write("auto",payload()):
-				notice = "failed"
-				audio.play("ui_error")
+			autosave()
+		"ending": stages()
 		"defeat": show_page("defeat")
+
+func autosave() -> void:
+	if not Saves.write("auto",payload()):
+		notice = "failed"
+		audio.play("ui_error")
+
+func choose_ending(choice: Dictionary) -> void:
+	if story.progress.next_id!="" or story.progress.get("ending",choice.id)!=choice.id:
+		return
+	story.progress.ending = choice.id
+	phase = "ending"
+	index = 0
+	lines = story.localized(choice.lines,prefs.lang)
+	show_page("dialogue")
+	autosave()
 
 func fight(data: Dictionary = {}) -> void:
 	battle = Battle.new()
@@ -256,7 +284,7 @@ func fullscreen() -> void:
 
 func option(key: String) -> void:
 	match key:
-		"lang": prefs.lang = "en" if prefs.lang=="zh" else "zh"
+		"lang": prefs.lang = Style.Pack.next_language(prefs.lang)
 		"speed": prefs.speed = 1 if prefs.speed==4 else prefs.speed*2
 		_: prefs[key] = not prefs[key]
 	if key=="fullscreen":
@@ -317,6 +345,7 @@ func slot(id: String) -> void:
 		return
 	close_battle()
 	unlocked = []
+	acquired = []
 	story = null
 	if not data.progress.is_empty():
 		story = Campaign.new()

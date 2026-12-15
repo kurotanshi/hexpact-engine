@@ -18,6 +18,10 @@ static func index(rows: Array, key: String = "id") -> Dictionary:
 		result[row[key]] = row
 	return result
 
+static func default_masters() -> Dictionary:
+	return index(JSON.parse_string(FileAccess.get_file_as_string("res://data/rules/masters.json")))
+
+static var masters: Dictionary = default_masters()
 static var tuning: Dictionary = table("tuning")
 static var terrain: Array = table("terrain")
 static var tiles: Dictionary = {}
@@ -43,9 +47,9 @@ static func valid_content_id(id: Variant) -> bool:
 # Validate the complete candidate before publishing any of its tables.
 static func load_balance(directory: String) -> String:
 	var tables := {}
-	for name: String in ["creatures","spells","basics"]:
+	for name: String in ["creatures","spells","basics","masters"]:
 		var path := directory.path_join(name+".json")
-		var rows := index(table(name))
+		var rows := default_masters() if name=="masters" else index(table(name))
 		tables[name] = rows
 		if not FileAccess.file_exists(path):
 			continue
@@ -62,6 +66,12 @@ static func load_balance(directory: String) -> String:
 			if name=="basics":
 				if not id is int or id<1:
 					return path+" invalid basic id"
+			elif name=="masters":
+				if not id is String or not rows.has(id):
+					return "%s unknown master %s" % [path,id]
+				for field: String in change:
+					if field not in ["id","class_id","creatures"]:
+						return "%s %s: unsupported field %s" % [path,id,field]
 			elif not valid_content_id(id):
 				return "%s invalid id %s" % [path,id]
 			if seen.has(id):
@@ -83,6 +93,13 @@ static func load_balance(directory: String) -> String:
 		var error := creature_error(row,tables)
 		if not error.is_empty():
 			return "%s/creatures.json %s: %s" % [directory,row.id,error]
+	for row: Dictionary in tables.masters.values():
+		if not row.class_id is String or not classes.has(row.class_id):
+			return "%s/masters.json %s: unknown class_id %s" % [directory,row.id,row.class_id]
+		var error := roster_error(row.creatures,tables.creatures)
+		if not error.is_empty():
+			return "%s/masters.json %s.creatures %s" % [directory,row.id,error]
+	masters = tables.masters
 	creatures = tables.creatures
 	spells = tables.spells
 	basics = tables.basics
@@ -93,8 +110,10 @@ static func effect_error(e: Dictionary, basic: bool) -> String:
 	for key: String in ["kind","variant","mode","range","radius","arc","handler","mp","correction"]:
 		if not e.get(key) is int or (key!="correction" and e[key]<0):
 			return "invalid "+key
-	if e.kind>5 or e.mode>5 or e.variant>2 or e.handler>3:
-		return "invalid kind, mode, variant or handler"
+	const MAXIMUM := {"kind":5,"mode":5,"variant":2,"handler":3}
+	for field: String in MAXIMUM:
+		if e[field]>MAXIMUM[field]:
+			return "%s=%d exceeds %d" % [field,e[field],MAXIMUM[field]]
 	if basic:
 		if e.has("action") or e.kind!=0 or e.variant!=0 or e.mp!=0 or e.radius!=0 or e.mode>=4:
 			return "expected a single-target physical basic attack at zero MP"
@@ -108,8 +127,10 @@ static func effect_error(e: Dictionary, basic: bool) -> String:
 		return "self-centered attacks need radius 1 or 2 and zero range"
 	if e.mode!=4 and e.radius>1:
 		return "targeted attacks support radius 0 or 1"
-	if (e.kind>=4)!=(e.mode==5) or (e.kind!=0 and e.radius>0):
-		return "incompatible kind, mode or radius"
+	if (e.kind>=4)!=(e.mode==5):
+		return "kind=%d mode=%d: mode 5 requires kind 4 or 5 and vice versa" % [e.kind,e.mode]
+	if e.kind!=0 and e.radius>0:
+		return "kind=%d requires radius 0, got %d" % [e.kind,e.radius]
 	if e.kind==2 and (not e.get("mask") is int or e.mask not in [1,2,4]):
 		return "invalid status mask"
 	if e.kind==3 and (not e.get("mask",0) is int or e.get("mask",0)!=0):
@@ -156,12 +177,12 @@ static func creature_error(row: Dictionary, tables: Dictionary) -> String:
 					return "status correction outside duration table"
 	return ""
 
-static func roster_error(values: Variant) -> String:
+static func roster_error(values: Variant, available: Dictionary = creatures) -> String:
 	if not values is Array:
 		return "must be an array"
 	var seen := {}
 	for id: Variant in values:
-		if not id is String or not creatures.has(id):
+		if not id is String or not available.has(id):
 			return "contains unknown creature %s" % [id]
 		if seen.has(id):
 			return "contains duplicate creature %s" % [id]
@@ -186,3 +207,8 @@ static func adjustment(value: int, direct: bool = true) -> int:
 static func curve(i: int) -> int:
 	# D-8
 	return damage[clampi(i, tuning.curve_min, tuning.curve_max)]
+
+static func fingerprint() -> String:
+	# Roster and spell order affect legal commands and CPU ties.
+	return JSON.stringify([tuning,terrain,creatures.values(),classes.values(),spells.values(),
+		basics.values(),masters.values(),cycle,elements,facing,sat,minutes,damage],"",true,true).sha256_text()

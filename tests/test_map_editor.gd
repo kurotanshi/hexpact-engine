@@ -96,7 +96,7 @@ func test_editor_validation() -> bool:
 	var start := Model.point(m.data.starts[0])
 	m.stamp(Tool.LEVEL,start,9)
 	var errors := check.check(m)
-	if not found(errors,start,"only flyers") or not found(errors,start,"任何水晶"):
+	if not found(errors,start,"only flyers") or not found(errors,start,"任何"+Validation.Style.terms.crystal.zh):
 		return false
 	m.undo()
 	m.data.crystals.append([0,0,-1])
@@ -104,7 +104,7 @@ func test_editor_validation() -> bool:
 	m.stamp(Tool.PAINT,Vector2i(4,4),"terrain_depth3")
 	m.stamp(Tool.UNIT,Vector2i(4,4),{"creature":"fire_1","side":1,"facing":2})
 	errors = check.check(m)
-	return found(errors,Vector2i.ZERO,"水晶地形") and found(errors,Vector2i.RIGHT,"高度") and found(errors,Vector2i(4,4),"fire_1")
+	return found(errors,Vector2i.ZERO,Validation.Style.terms.crystal.zh) and found(errors,Vector2i.RIGHT,"高度") and found(errors,Vector2i(4,4),"fire_1")
 
 func make_editor() -> Control:
 	var scene: PackedScene = preload("res://tools/map_editor/editor.tscn")
@@ -135,7 +135,7 @@ func test_skirmish_facing() -> bool:
 		var board := Board.new()
 		board.read(path)
 		var formal := State.new()
-		var valid := formal.setup_skirmish(board,1,"class_04","class_24")
+		var valid := formal.setup_skirmish(board,1,"class_04","class_24",editor.canvas.Style.Pack.skirmish_adjustment)
 		var trial: State = editor.canvas.play_state(m)
 		if sample.size()==1:
 			assert(not valid and not trial)
@@ -143,6 +143,7 @@ func test_skirmish_facing() -> bool:
 			continue
 		assert(valid and trial and Snapshot.encode(formal)==Snapshot.encode(trial))
 		for state: State in [formal,trial]:
+			state.units[0].adjustment = 0 # D-8 damage examples use index 0.
 			var target := state.units[2]
 			assert(target.facing==sample[1])
 			var hp := target.hp
@@ -206,3 +207,32 @@ func test_save_requires_confirmation_and_keeps_extras() -> bool:
 	ok = ok and copy.open(path) == OK and copy.data == m.data
 	editor.free()
 	return ok
+
+func test_mirror_map() -> bool:
+	var editor := make_editor()
+	var m: Model = editor.model
+	m.stamp(Tool.START,Vector2i(2,3),0)
+	m.stamp(Tool.CRYSTAL,Vector2i(2,2))
+	m.data.crystals[-1][2] = 0
+	m.stamp(Tool.LEVEL,Vector2i(2,2),1)
+	m.stamp(Tool.UNIT,Vector2i(6,2),{"side":0,"creature":"earth_1","facing":5})
+	m.stamp(Tool.UNIT,Vector2i(8,1),{"side":1,"creature":"fire_1"})
+	var original := m.data.duplicate(true)
+	editor.ui.actions.mirror.pressed.emit()
+	var dialog := editor.get_child(-1) as ConfirmationDialog
+	assert(dialog and dialog.visible and m.data == original)
+	dialog.get_ok_button().pressed.emit()
+	assert(m.data.starts == [[2,3],[10,5]] and m.data.heights[6][10] == 1)
+	assert(m.data.terrain[6][10] == "terrain_crystal1" and [10,6,1] in m.data.crystals)
+	assert(m.data.crystals.size() == 3 and [6,4,-1] in m.data.crystals)
+	assert(m.data.units.size() == 2 and m.data.units[1] == {"side":1,"creature":"earth_1","x":6,"y":6,"facing":2})
+	assert(Validation.new().check(m).is_empty())
+	m.undo()
+	assert(m.data == original)
+	m.stamp(Tool.START,Vector2i(6,4),0)
+	assert(not m.mirror())
+	m.properties({"width":12,"height":8})
+	assert(m.mirror())
+	var mirrored := m.unit_at(Vector2i(3,6))
+	editor.free()
+	return mirrored.side == 0 and not mirrored.has("facing") and m.data.starts[1] == [5,3]

@@ -50,16 +50,16 @@ class RosterCheckTest(unittest.TestCase):
     def test_tiers_and_cost(self):
         player = {"earth_2", "earth_5"}
         self.assertEqual(check.summary(player, {"earth_5"}),
-                         "n=2 2/0/0/0 tier=5 mean_mp=44.00 | earth_2 earth_5 | only: earth_2")
+                         "n=2 2/0/0/0 tier=4 mean_mp=44.00 | earth_2 earth_5 | only: earth_2")
         self.assertEqual(list(check.flags({"water_1"}, {"fire_3"})), [])
-        self.assertEqual(list(check.flags({"water_1"}, {"fire_4"})), ["tier gap +3"])
+        self.assertEqual(list(check.flags({"water_1"}, {"fire_2"})), ["tier gap +3"])
 
     def test_element_threshold_and_direction(self):
         self.assertEqual(list(check.flags({"sky_1"}, {"fire_1", "earth_1", "water_1"})), [])
         for attack, defense in [("sky", "earth"), ("earth", "water"), ("water", "fire"), ("fire", "sky")]:
             opponent = {defense + "_1", defense + "_2", attack + "_1", attack + "_2"}
             self.assertIn(f"{defense} 2/4, no {attack} counter", check.flags(set(), opponent))
-            self.assertEqual(list(check.flags({attack + "_1"}, {defense + "_2"})), [])
+            self.assertEqual(list(check.flags({attack + "_6"}, {defense + "_2"})), [])
 
     def test_duplicate_roster(self):
         stage = {"opponent_id": "master_01", "opponent_creatures": ["earth_1", "earth_1", "fire_1"]}
@@ -85,9 +85,10 @@ class RosterCheckTest(unittest.TestCase):
         self.assertEqual(rows["earth_1"]["move"], 4)
         self.assertEqual(list(rows), [*check.CREATURES, "earth_7"])
         self.assertEqual(check.theme_pack.names(pack, "creatures.json")["earth_7"]["en"], "Stonebud")
-        self.assertEqual(check.highest(["earth_7", "stonebud"]), 7)
+        self.assertEqual(check.highest(["earth_7"], rows), 1)
+        self.assertEqual(check.highest(["stonebud"], {"stonebud": {"summon_mp": 17}}), 2)
         output = io.StringIO()
         with patch.object(check.theme_pack, "selected", return_value=(pack, [])), redirect_stdout(output):
             check.main()
-        self.assertIn("O n=1 1/0/0/0 tier=7 mean_mp=16.00 | earth_7", output.getvalue())
+        self.assertIn("O n=1 1/0/0/0 tier=1 mean_mp=16.00 | earth_7", output.getvalue())
         self.assertNotIn("unknown creature", output.getvalue())

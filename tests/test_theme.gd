@@ -5,9 +5,22 @@ const Pack = preload("../game/theme_pack.gd")
 func test_selection() -> bool:
 	assert(Pack.select(Pack.default_id,[])==Pack.default_id)
 	assert(Pack.select("missing",["--theme=demo"])=="demo")
+	var original := Pack.theme_error
 	assert(Pack.select(Pack.default_id,["--theme=../data"])==Pack.default_id)
+	assert(Pack.theme_error.contains("../data"))
+	Pack.theme_error = original
 	assert(Pack.path("test","../data/balance/classes.json")=="")
 	return Pack.resolve("maps/unknown.json")==Pack.path(Pack.fallback,"maps/unknown.json")
+
+func test_skirmish_adjustment() -> bool:
+	var saved := Pack.manifest
+	Pack.manifest = {}
+	assert(Pack.load_rules().is_empty() and Pack.skirmish_adjustment==Pack.B.tuning.adjustment)
+	for bad: Variant in [0.5,-1,40,null,"14"]:
+		Pack.manifest.skirmish_adjustment = bad
+		assert(Pack.load_rules().contains("skirmish_adjustment"))
+	Pack.manifest = saved
+	return Pack.load_rules().is_empty()
 
 func test_nested_defaults() -> bool:
 	var original := {"colors":{"paper":"111111","ink":"000000"},"tiles":[1,2]}
@@ -170,7 +183,7 @@ class JobMenu extends "res://game/menu.gd":
 		zone(Rect2(x,y,w,h),click,hint)
 
 func test_selectable_jobs() -> bool:
-	var legacy := JobMenu.B.classes.keys().slice(0,18)
+	var legacy := JobMenu.B.classes.keys()
 	assert(JobMenu.selectable_jobs({"variants":[{"class_id":"class_04"}]})==legacy)
 	for ids: Variant in [[],["class_99"],["class_02","class_02"],42]:
 		assert(JobMenu.selectable_jobs({"selectable":ids})==legacy)
@@ -182,9 +195,15 @@ func test_selectable_jobs() -> bool:
 	tree.root.add_child(game)
 	var menu := game.menu
 	if Pack.id=="demo":
-		assert(menu.jobs==legacy and game.job=="class_04")
+		assert(menu.jobs==legacy.slice(0,18) and game.job=="class_04")
 		menu.job_grid()
 		assert(menu.zones.size()==18 and menu.zones[17].rect==Rect2(428,309,189,34))
+	menu.jobs = legacy
+	menu.select_job(legacy[15])
+	menu.navigate_jobs(KEY_DOWN)
+	assert(game.job==legacy[18])
+	menu.navigate_jobs(KEY_UP)
+	assert(game.job==legacy[15])
 	var config: Dictionary = Pack.json_at("res://tests/extended/protagonist.json")
 	var jobs: Array = config.selectable
 	menu.jobs = JobMenu.selectable_jobs(config)
@@ -224,3 +243,14 @@ func test_selectable_jobs() -> bool:
 		assert(game.battle.state.units[0].id=="class_04")
 	game.free()
 	return true
+
+func test_extra_language() -> bool:
+	const Saves = preload("../game/saves.gd")
+	var titles: Dictionary = Pack.terms.title
+	var old := titles.duplicate()
+	Pack.terms.title = {"zh":"甲","en":"A","fr":"B"}
+	var sample := {"label":{"zh":"字","en":"fallback"}}
+	Pack.fill_languages(sample)
+	var ok := Saves.valid_settings({"lang":"fr"}) and Pack.next_language("en")=="fr" and Pack.next_language("fr")=="zh"
+	Pack.terms.title = old
+	return ok and sample.label.fr=="fallback"

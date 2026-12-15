@@ -75,7 +75,7 @@ func setup_screen() -> void:
 		var master: Dictionary = game.names[i]
 		var y := 174+i*207
 		portrait(master.id,true,20,y,54)
-		txt("P%d    "%(i+1)+game.classes[master.class_id].name[game.lang],82,y+26,189,17,"a" if i==0 else "b")
+		txt(t("player_number")%(i+1)+"    "+game.classes[master.class_id].name[game.lang],82,y+26,189,17,"a" if i==0 else "b")
 		zone(Rect2(20,y,54,54),Callable(),master.name[game.lang])
 		button(t("computer") if game.cpu[i] else t("human"),275,y+8,112,38,game.toggle_cpu.bind(i),game.cpu[i],true,"",t("controller"))
 		var count := game.state.units[i].species.size()
@@ -247,7 +247,7 @@ func commands(y: float) -> void:
 	var title := game.unit_name(target)
 	var title_width := 152.0 if game.analysis_menu else 108.0
 	txt(title.get_slice(",",0),8,20,title_width,14,"a" if target.side==0 else "b")
-	zone(Rect2(8,8,title_width,24),Callable(),"P%d  "%(target.side+1)+title)
+	zone(Rect2(8,8,title_width,24),Callable(),t("player_number")%(target.side+1)+"  "+title)
 	if not game.analysis_menu:
 		var threat_on := game.layer.y==A.THREAT
 		button("",124,8,36,24,toggle_threat,threat_on,true,"analysis_threat",w("layers",A.THREAT)+"\n"+Style.terms.tips.analyses[game.lang][A.THREAT],Style.terms.hotkeys.layers[A.THREAT])

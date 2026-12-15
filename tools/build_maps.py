@@ -1,4 +1,4 @@
-"""Build validated odd-row maps from PLAN.md sources."""
+"""Import legacy odd-row text maps once. Existing JSON maps are authoritative."""
 import json
 import re
 
@@ -102,9 +102,9 @@ def parse(source: str, stem: str) -> dict:
     occupied = set(starts.values())
     counts = [1, 1]  # Masters count toward the creation limit.
     for token in fields.get("units", "").split():
-        match = re.fullmatch(r"([01]):(\w+)@([0-9]+),([0-9]+)", token)
+        match = re.fullmatch(r"([01]):(\w+)@([0-9]+),([0-9]+)(?:,([0-5]))?", token)
         if not match or match[2] not in CREATURES:
-            invalid("units", "expected side:creature@x,y with a known creature")
+            invalid("units", "expected side:creature@x,y[,facing 0..5] with a known creature")
         side, creature, x, y = int(match[1]), match[2], int(match[3]), int(match[4])
         if x >= w or y >= h or (x, y) in occupied:
             invalid("units", "duplicate or out-of-bounds unit " + token)
@@ -121,6 +121,8 @@ def parse(source: str, stem: str) -> dict:
             invalid("units", "creation limit exceeded")
         occupied.add((x, y))
         units.append({"side": side, "creature": creature, "x": x, "y": y})
+        if match[5] is not None:
+            units[-1]["facing"] = int(match[5])
 
     def neighbors(x, y):
         for ny in range(max(0, y - 1), min(h, y + 2)):
@@ -174,7 +176,8 @@ masters: 1@4,1 0@0,1
     assert board["starts"][0] == (0, 1) and board["crystals"] == [[2, 1, -1]]
     placed = tiny.replace("---terrain", "units: 0:earth_1@1,1 1:sky_1@3,1\n---terrain")
     assert parse(placed, "tiny")["units"][1] == {"side": 1, "creature": "sky_1", "x": 3, "y": 1}
-    for bad in ("1:sky_1@1,1", "0:fire_1@0,1", "0:sky_1@2,0", "2:earth_1@3,1", "0:unknown@3,1"):
+    assert parse(placed.replace("@3,1", "@3,1,0"), "tiny")["units"][1]["facing"] == 0
+    for bad in ("1:sky_1@3,1,6", "1:sky_1@1,1", "0:fire_1@0,1", "0:sky_1@2,0", "2:earth_1@3,1", "0:unknown@3,1"):
         try:
             parse(placed.replace("1:sky_1@3,1", bad), "tiny")
         except ValueError:
@@ -187,8 +190,6 @@ masters: 1@4,1 0@0,1
         assert "10:3: Walk2" in str(exc)
     else:
         raise AssertionError("unreachable crystal")
-    ids = [f"skirmish_{i:02}" for i in range(1, 5)]
-    assert skirmish_list(ids) == ids and skirmish_list(ids[:-1]) == ["fold", "delta", "crown"]
     for old, new, error in [
         ("5x3", "33x3", "dimensions"), ("..C..", "..C.", "columns"),
         ("..C..", "..?..", "character"), ("00100", "00a00", "character"),
@@ -205,34 +206,33 @@ masters: 1@4,1 0@0,1
             raise AssertionError(new)
 
 
-def skirmish_list(valid):
-    required = [f"skirmish_{i:02}" for i in range(1, 5)]
-    if all(key in valid for key in required):
-        return required
-    return ["fold", "delta", "crown"]
+def import_maps(maps):
+    failed = False
+    for path in sorted((maps / "src").glob("*.txt")):
+        target = maps / (path.stem + ".json")
+        if target.exists():
+            print(f"{target.name} exists, skipping legacy source")
+            continue
+        try:
+            board = parse(path.read_text(encoding="utf-8-sig"), path.stem)
+            output = target.open("x", encoding="utf-8")
+            try:
+                with output:
+                    json.dump(board, output, ensure_ascii=False, indent=2)
+                    output.write("\n")
+            except (ValueError, OSError):
+                target.unlink(missing_ok=True)
+                raise
+        except (ValueError, OSError) as exc:
+            print(f"{path}:{exc}")
+            failed = True
+            continue
+        print(f"{path.name} OK {board['width']}x{board['height']} {len(board['crystals'])} crystals")
+    return int(failed)
 
 
 if __name__ == "__main__":
     self_check()
     pack, _ = theme_pack.selected()
     CREATURES = theme_pack.balance(pack, "creatures.json")
-    maps = pack / "maps"
-    failed = False
-    valid = set()
-    for path in sorted((maps / "src").glob("*.txt")):
-        try:
-            board = parse(path.read_text(encoding="utf-8-sig"), path.stem)
-        except ValueError as exc:
-            print(f"{path}:{exc}")
-            failed = True
-            continue
-        (maps / (path.stem + ".json")).write_text(
-            json.dumps(board, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        valid.add(path.stem)
-        print(f"{path.name} OK {board['width']}x{board['height']} {len(board['crystals'])} crystals")
-    # Select only this run's validated set, even if old JSON files still exist.
-    selected = skirmish_list(valid)
-    if pack == theme_pack.DEFAULT and set(selected).issubset(valid):
-        (pack / "skirmish.json").write_text(json.dumps(selected) + "\n", encoding="utf-8")
-        print("Skirmish:", ", ".join(selected))
-    raise SystemExit(int(failed))
+    raise SystemExit(import_maps(pack / "maps"))

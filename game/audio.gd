@@ -28,7 +28,7 @@ func _ready() -> void:
 func player(bus: String) -> AudioStreamPlayer:
 	var voice := AudioStreamPlayer.new()
 	voice.bus = bus
-	voice.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
+	voice.playback_type = AudioServer.PLAYBACK_TYPE_SAMPLE if OS.has_feature("web") and bus=="Sfx" else AudioServer.PLAYBACK_TYPE_STREAM
 	add_child(voice)
 	return voice
 

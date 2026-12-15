@@ -30,6 +30,10 @@ func _initialize() -> void:
 	quit()
 ```
 
+`setup_skirmish` 第五個參數是雙方共用的能力索引（整數 0–39）。省略時沿用引擎預設 0。若要與遊戲及編輯器試玩一致，傳入 `preload("res://game/theme_pack.gd").skirmish_adjustment`，demo 使用 14。
+
+`setup()` 和 `setup_skirmish()` 失敗仍回傳 `false`，可從 `state.setup_error` 取得失敗欄位、座標或原因。下一次初始化會清除訊息。
+
 ## 指令與事件
 
 每筆指令的 `actor` 是 `advance()` 回傳的單位序號。座標使用 `Vector2i`。可在一般指令中指定 `facing`（0–5），省略或填 -1 時自動決定朝向。

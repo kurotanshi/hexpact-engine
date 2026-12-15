@@ -781,6 +781,7 @@
     "zh": "戰役",
     "en": "Campaign"
   },
+  "album": {"zh": "收藏冊", "en": "Collection"},
   "cleared": {
     "zh": "戰役完成",
     "en": "Campaign complete"
@@ -845,6 +846,9 @@
     "zh": "空白",
     "en": "Empty"
   },
+  "player_number": {"zh": "P%d", "en": "P%d"},
+  "tile_healing": {"zh": "+1 HP", "en": "+1 HP"},
+  "balance_mismatch": {"zh": "存檔的數值版本不同", "en": "Different balance version"},
   "invalid_save": {
     "zh": "存檔損壞",
     "en": "Corrupt save"

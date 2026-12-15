@@ -218,7 +218,9 @@ func summons() -> void:
 		txt(game.tip("summon"),15,501,350,13,"mist",true)
 
 func earlier(a: String,b: String) -> bool:
-	return B.creatures[a].summon_mp<B.creatures[b].summon_mp
+	var cost: int = B.creatures[a].summon_mp
+	var other: int = B.creatures[b].summon_mp
+	return a < b if cost == other else cost < other
 
 func preview_summon(id: String) -> void:
 	var f := game.field

@@ -64,17 +64,33 @@ def content(pack, file):
 
 def balance(pack, table):
     """Apply only the selected pack's row overrides, preserving engine order."""
-    rows = {row["id"]: row for row in read(ROOT / "data/balance" / table)}
+    folder = "data/rules" if table == "masters.json" else "data/balance"
+    rows = {row["id"]: row for row in read(ROOT / folder / table)}
     path = pack / "balance" / table
-    if path.is_file() and table in ("creatures.json", "spells.json", "basics.json"):
+    if path.is_file() and table in ("creatures.json", "spells.json", "basics.json", "masters.json"):
         changes = read(path)
         if not isinstance(changes, list):
             raise ValueError(f"{path}: expected an array")
         classes = {row["id"] for row in read(ROOT / "data/balance/classes.json")} if table != "basics.json" else set()
+        if table == "masters.json":
+            creatures = balance(pack, "creatures.json")
         seen = set()
         for index, change in enumerate(changes):
             key = change.get("id") if isinstance(change, dict) else None
-            if table == "basics.json":
+            if table == "masters.json":
+                valid = isinstance(key, str) and key in rows
+                if valid:
+                    if change.keys() - {"id", "class_id", "creatures"}:
+                        raise ValueError(f"{path}[{index}]: unsupported master field")
+                    job = change.get("class_id", rows[key]["class_id"])
+                    if not isinstance(job, str) or job not in classes:
+                        raise ValueError(f"{path}[{index}]: invalid class_id")
+                    roster = change.get("creatures", rows[key]["creatures"])
+                    if (not isinstance(roster, list)
+                            or any(not isinstance(c, str) or c not in creatures for c in roster)
+                            or len(set(roster)) != len(roster)):
+                        raise ValueError(f"{path}[{index}]: invalid creatures")
+            elif table == "basics.json":
                 # Godot parses JSON numbers as floats and normalizes integral values.
                 if isinstance(key, float) and key.is_integer():
                     key = change["id"] = int(key)
@@ -91,8 +107,7 @@ def balance(pack, table):
 
 
 def names(pack, table):
-    ids = ([row["id"] for row in read(ROOT / "data/rules" / table)] if table == "masters.json"
-           else balance(pack, table))
+    ids = balance(pack, table)
     result = {key: dict.fromkeys(("zh", "en"), key) for key in ids}
     for source in dict.fromkeys((fallback(pack), pack)):
         if (source / table).is_file():
