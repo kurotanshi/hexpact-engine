@@ -38,17 +38,17 @@ def checked(ids, field, warnings, creatures):
     return valid
 
 
-def rosters(stages, creatures=CREATURES):
-    unlocked = set(MASTERS["master_00"])
+def rosters(stages, creatures=CREATURES, masters=MASTERS):
+    unlocked = set(masters["master_00"])
     for stage in stages:
         warnings = []
         leader = stage.get("player_master", "hero")
-        player = unlocked.copy() if leader == "hero" else set(MASTERS[leader])
+        player = unlocked.copy() if leader == "hero" else set(masters[leader])
         if "player_creatures" in stage:
             override = checked(stage["player_creatures"], "player_creatures", warnings, creatures)
             if leader != "hero":
                 player = override
-        opponent_ids = stage.get("opponent_creatures", MASTERS[stage["opponent_id"]])
+        opponent_ids = stage.get("opponent_creatures", masters[stage["opponent_id"]])
         opponent = checked(opponent_ids, "opponent_creatures", warnings, creatures)
         # Campaign.complete awards these after victory, including ally-led stages.
         rewards = checked(stage.get("unlock_creatures", []), "unlock_creatures", warnings, creatures)
@@ -56,8 +56,9 @@ def rosters(stages, creatures=CREATURES):
         unlocked.update(rewards)
 
 
-def highest(ids):
-    return max((int(tier) for key in ids if (tier := key.rpartition("_")[2]).isdecimal()), default=0)
+def highest(ids, creatures=CREATURES):
+    cost = max((creatures[key]["summon_mp"] for key in ids), default=0)
+    return (cost + 15) // 16
 
 
 def counts(ids, creatures):
@@ -65,7 +66,7 @@ def counts(ids, creatures):
 
 
 def flags(player, opponent, creatures=CREATURES):
-    gap = highest(opponent) - highest(player)
+    gap = highest(opponent, creatures) - highest(player, creatures)
     if gap > MAX_TIER_GAP:
         yield f"tier gap +{gap}"
     ours, theirs = counts(player, creatures), counts(opponent, creatures)
@@ -88,7 +89,7 @@ def summary(ids, other, creatures=CREATURES):
     split = "/".join(str(by_element[name]) for name in ELEMENTS)
     mean = sum(creatures[key]["summon_mp"] for key in ids) / len(ids) if ids else None
     mp = f"{mean:.2f}" if mean is not None else "-"
-    return (f"n={len(ids)} {split} tier={highest(ids)} mean_mp={mp}"
+    return (f"n={len(ids)} {split} tier={highest(ids, creatures)} mean_mp={mp}"
             f" | {names(ids, creatures)} | only: {names(ids - other, creatures)}")
 
 
@@ -97,9 +98,10 @@ def main(args=None):
     if rest:
         raise SystemExit("Usage: roster_check.py [--theme=<id>]")
     creatures = theme_pack.balance(pack, "creatures.json")
+    masters = {key: row["creatures"] for key, row in theme_pack.balance(pack, "masters.json").items()}
     stages = theme_pack.content(pack, "campaign.json")
     print(f"Counts: {'/'.join(ELEMENTS)} | tier gap > {MAX_TIER_GAP} | lean >= {LEAN_SHARE:.0%}")
-    for stage, player, opponent, warnings in rosters(stages, creatures):
+    for stage, player, opponent, warnings in rosters(stages, creatures, masters):
         warnings.extend(flags(player, opponent, creatures))
         note = "  ! " + "; ".join(warnings) if warnings else ""
         print(f"{stage['id']}  {stage.get('player_master', 'hero')} vs {stage['opponent_id']}{note}")

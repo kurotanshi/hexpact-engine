@@ -1,53 +1,167 @@
 extends RefCounted
 
+const B = preload("../core/balance.gd")
 const Board = preload("../core/battle_map.gd")
 const Style = preload("battle/skin.gd")
 static var maps: Array = Style.Pack.array("skirmish.json")
-static var stages: Array = Style.Pack.array("campaign.json")
+static var stages: Array = read_stages()
 static var masters: Dictionary = Style.Pack.records("masters")
 static var defaults: Dictionary = Style.Pack.dictionary("protagonist.json").get("default_name",{})
 
 var progress: Dictionary = {}
 var selected: int = 0
 
+static func read_stages() -> Array:
+	var data: Variant = Style.Pack.json_at(Style.Pack.resolve("campaign.json"))
+	Style.Pack.fill_languages(data)
+	return B.integers(data) if data is Array else []
+
+static func adjustment_error(stage: Dictionary) -> String:
+	for key: String in ["player_adjustment","opponent_adjustment"]:
+		if stage.has(key):
+			var value: Variant = B.integers(stage[key])
+			if not value is int or B.adjustment(value)<0:
+				return "%s.%s must be an integer from 0 to 39" % [stage.id,key]
+	return ""
+
+static func translated(value: Variant) -> bool:
+	for lang: String in ["zh","en"]:
+		if not value is Dictionary or not value.get(lang) is String or value[lang].strip_edges().is_empty():
+			return false
+	return true
+
+static func validation_error() -> String:
+	if stages.is_empty():
+		return "campaign.json must be a nonempty array of stages"
+	var seen := {}
+	var items := {}
+	for i: int in stages.size():
+		var stage: Variant = stages[i]
+		var path := "campaign.json[%d]" % i
+		if not stage is Dictionary or not stage.get("id") is String or stage.id.strip_edges().is_empty() or seen.has(stage.id) or Style.Pack.path(Style.Pack.id,stage.id).is_empty():
+			return path+".id missing, invalid or duplicated"
+		seen[stage.id] = true
+		path += " "+stage.id+"."
+		for key: String in ["name","victory_condition"]:
+			if not translated(stage.get(key)):
+				return path+key+" requires zh and en text"
+		if not masters.has(stage.get("opponent_id")):
+			return path+"opponent_id unknown"
+		if stage.get("player_master","hero")!="hero" and not masters.has(stage.player_master):
+			return path+"player_master unknown"
+		for key: String in ["unlock_creatures","player_creatures","opponent_creatures"]:
+			if key=="unlock_creatures" or stage.has(key):
+				var error := B.roster_error(stage.get(key))
+				if not error.is_empty():
+					return path+key+" "+error
+		var problem := adjustment_error(stage)
+		if not problem.is_empty():
+			return "campaign.json "+problem
+		for key: String in ["reinforcements","collectibles","endings"]:
+			if not stage.get(key,[]) is Array:
+				return path+key+" must be an array"
+		for group: Variant in stage.get("reinforcements",[]):
+			if not group is Dictionary or not B.creatures.has(group.get("creature")):
+				return path+"reinforcements requires a known creature"
+			if not group.get("count") is int or group.count<1:
+				return path+"reinforcements count must be a positive integer"
+		var features: Variant = stage.get("map_features",{})
+		if not features is Dictionary or not features.get("lighting","") is String or not features.get("start_time","") is String or not features.get("day_cycle_hours",24) is int:
+			return path+"map_features invalid lighting, start_time or day_cycle_hours"
+		for item: Variant in stage.get("collectibles",[]):
+			if not item is Dictionary or not B.creatures.has(item.get("creature")) or items.has(item.creature):
+				return path+"collectibles requires a unique creature ID"
+			if not translated(item.get("name")) or not translated(item.get("description")):
+				return path+"collectibles requires translated name and description"
+			if not item.get("image") is String or item.image.ends_with(".json") or Style.Pack.asset("ui",item.image).is_empty():
+				return path+"collectibles image missing"
+			items[item.creature] = true
+		var choices := {}
+		for ending: Variant in stage.get("endings",[]):
+			if i!=stages.size()-1:
+				return path+"endings must be on the final stage"
+			if not ending is Dictionary or not ending.get("id") is String or ending.id.strip_edges().is_empty() or choices.has(ending.id):
+				return path+"endings requires a unique ID"
+			choices[ending.id] = true
+			if not translated(ending.get("name")) or not ending.get("lines") is Array or ending.lines.is_empty():
+				return path+"endings requires a translated name and dialogue lines"
+			for entry: Variant in ending.lines:
+				if not entry is Dictionary or not translated(entry.get("text")) or (entry.get("speaker") not in ["hero","advisor","narrator"] and not masters.has(entry.get("speaker"))):
+					return path+"endings has an invalid speaker or text"
+	return ""
+
+static func stage_index(id: String) -> int:
+	if id=="":
+		return stages.size()
+	for i: int in stages.size():
+		if stages[i].id==id:
+			return i
+	return -1
+
+static func next_id(cleared_ids: Array) -> String:
+	for stage: Dictionary in stages:
+		if stage.id not in cleared_ids:
+			return stage.id
+	return ""
+
 static func default_name(gender: String, lang: String) -> String:
-	return defaults.get(gender,masters.master_00.name)[lang]
+	var names: Dictionary = defaults.get(gender,masters.master_00.name)
+	return names.get(lang,names.en)
 
 func start(gender: String, hero_name: String, job: String) -> void:
 	selected = 0
 	progress = {"gender":gender,"name":hero_name,"class_id":job,"cleared":0,
-		"unlocked":masters.master_00.creatures.duplicate()}
+		"cleared_ids":[],"next_id":stages[0].id,"unlocked":masters.master_00.creatures.duplicate()}
 
 func art_id() -> String:
 	return Style.hero_id(progress.gender,progress.class_id)
 
 func hero() -> Dictionary:
 	var record: Dictionary = masters.master_00.duplicate(true)
-	record.name = {"zh":progress.name,"en":progress.name}
+	for lang: String in Style.terms.title:
+		record.name[lang] = progress.name
 	record.class_id = progress.class_id
 	record.art_id = art_id()
 	record.creatures = progress.unlocked.duplicate()
 	return record
 
+func available(index: int) -> bool:
+	return index>=0 and index<stages.size() and (stages[index].id==progress.next_id or stages[index].id in progress.cleared_ids)
+
 func select(index: int) -> bool:
-	if index<0 or index>progress.cleared or index>=stages.size():
+	if not available(index):
 		return false
 	selected = index
 	return true
 
 func complete(index: int) -> Array:
 	var added: Array = []
-	if index != progress.cleared or index >= stages.size():
+	if index<0 or index>=stages.size() or stages[index].id!=progress.next_id:
 		return added
 	for id: String in stages[index].unlock_creatures:
 		if id not in progress.unlocked:
 			progress.unlocked.append(id)
 			added.append(id)
-	progress.cleared += 1
-	selected = progress.cleared
+	progress.cleared_ids.append(stages[index].id)
+	progress.cleared = progress.cleared_ids.size()
+	progress.next_id = next_id(progress.cleared_ids)
+	selected = stage_index(progress.next_id)
 	return added
 
-func speaker_name(id: String, lang: String) -> String:
+func collection() -> Array[Dictionary]:
+	var items: Array[Dictionary] = []
+	for id: String in progress.cleared_ids:
+		var stage: Dictionary = stages[stage_index(id)]
+		for item: Dictionary in stage.get("collectibles",[]):
+			items.append(item.merged({"stage":stage.name},true))
+	return items
+
+static func endings() -> Array:
+	return stages[-1].get("endings",[])
+
+func speaker_name(id: String, lang: String, alias: Variant = {}) -> String:
+	if alias is Dictionary and alias.get(lang) is String and not alias[lang].is_empty():
+		return alias[lang]
 	if id=="hero":
 		return progress.name
 	if masters.has(id):
@@ -72,9 +186,12 @@ func localized(entries: Array, lang: String) -> Array[Dictionary]:
 	for entry: Variant in entries:
 		if not entry is Dictionary or not entry.get("speaker") is String or not entry.get("text") is Dictionary:
 			continue
-		var line: Variant = entry.text.get(lang)
+		var line: Variant = entry.text.get(lang,entry.text.get("en"))
 		if line is String and not line.is_empty():
-			result.append({"speaker":entry.speaker,"text":substitute(line)})
+			var row := {"speaker":entry.speaker,"text":substitute(line)}
+			if entry.has("speaker_alias"):
+				row.speaker_alias = entry.speaker_alias
+			result.append(row)
 	return result
 
 func lines(index: int, phase: String, lang: String) -> Array[Dictionary]:

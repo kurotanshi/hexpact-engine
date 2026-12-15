@@ -220,6 +220,7 @@ func build_tools(parent: Control) -> void:
 	var units := row_in(parent)
 	tool_button(units,"放置單位",Tool.UNIT)
 	tool_button(units,"移除單位",Tool.ERASE)
+	action(parent,"mirror","180° 點對稱鏡像","將陣營 0 起點所在的半張地圖複製到另一半")
 
 func choose_tile(i: int) -> void:
 	tile = i

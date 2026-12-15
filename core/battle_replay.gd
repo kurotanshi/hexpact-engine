@@ -15,7 +15,7 @@ func _init(battle: Session) -> void:
 	if battle.state.pending_resolution:
 		data = {}
 		return
-	data = {"version":VERSION, "rules_version":RULES_VERSION, "seed":battle.state.rng,
+	data = {"balance_hash":B.fingerprint(), "version":VERSION, "rules_version":RULES_VERSION, "seed":battle.state.rng,
 		"initial":Snapshot.encode(battle.state), "steps":[]}
 
 static func state_hash(battle: Session) -> String:
@@ -54,6 +54,8 @@ static func play(record: Variant) -> Dictionary:
 		return failure(0, "replay", "invalid header")
 	if not matches_number(record.get("version"), VERSION) or not matches_number(record.get("rules_version"), RULES_VERSION):
 		return failure(0, [VERSION, RULES_VERSION], [record.get("version"), record.get("rules_version")])
+	if record.has("balance_hash") and (not record.balance_hash is String or record.balance_hash != B.fingerprint()):
+		return failure(0, "matching balance_hash", "different balance version")
 	var state := Snapshot.decode(record.initial)
 	if state == null or not matches_number(record.get("seed"), state.rng):
 		return failure(0, "initial state matching seed", "invalid snapshot")

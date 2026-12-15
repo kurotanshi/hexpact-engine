@@ -463,6 +463,8 @@ func say(beat: Dictionary) -> void:
 	var words: Dictionary = entry.text
 	var speaker := str(entry.speaker)
 	line = {"speaker":speaker,"text":story.substitute(str(words.get(lang,words.get("zh",""))))}
+	if entry.has("speaker_alias"):
+		line.speaker_alias = entry.speaker_alias
 	history.append(line)
 	scroll = 0
 	shown = 0.0
@@ -748,7 +750,7 @@ func draw_log() -> void:
 		var id: String = entry.speaker
 		var current := i==history.size()-1
 		if id!="narrator":
-			txt(story.speaker_name(id,lang),28,y+12,width-56,17,"accent" if current else "brass",false,"display")
+			txt(story.speaker_name(id,lang,entry.get("speaker_alias")),28,y+12,width-56,17,"accent" if current else "brass",false,"display")
 		paragraph(entry.text,28,y+28,width-56,2,18,"mist" if id=="narrator" else "paper")
 		if i<last-1:
 			rect(28,y+row-8,width-56,1,Color(c("brass"),0.35))

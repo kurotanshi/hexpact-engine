@@ -79,6 +79,10 @@ func stage_rosters(stage: Dictionary) -> Array:
 	ui._ready()
 	Campaign.stages[0] = original
 	assert_opening_round_trip(ui.state)
+	for side: int in 2:
+		var unit := ui.state.units[side]
+		var index: int = stage.get(["player_adjustment","opponent_adjustment"][side],B.tuning.adjustment)
+		assert(unit.adjustment==index and ui.state.mp[side]==B.classes[unit.id].adjustments[index].max_mp)
 	var rosters := [ui.state.units[0].species,ui.state.units[1].species]
 	ui.free()
 	return rosters
@@ -86,6 +90,9 @@ func stage_rosters(stage: Dictionary) -> Array:
 func test_stage_rosters() -> bool:
 	var stage := {"id":"ford","player_master":"master_01","opponent_id":"master_02"}
 	var defaults := [Campaign.masters.master_01.creatures.duplicate(),Campaign.masters.master_02.creatures.duplicate()]
+	stage_rosters(stage)
+	stage.player_adjustment = 14.0
+	stage.opponent_adjustment = 39
 	stage.player_creatures = ["water_6"]
 	stage.opponent_creatures = ["sky_6","earth_1"]
 	assert(stage_rosters(stage)==[stage.player_creatures,stage.opponent_creatures])
@@ -107,6 +114,22 @@ func test_invalid_stage_roster() -> bool:
 	stage.player_creatures = "earth_1"
 	return Battle.roster_error(stage).contains("player_creatures")
 
+func test_invalid_adjustment() -> bool:
+	for bad: Variant in [-1,40,0.5,"3",null]:
+		assert(Battle.roster_error({"id":"ford","player_adjustment":bad}).contains("player_adjustment"))
+		assert(Battle.roster_error({"id":"ford","opponent_adjustment":bad}).contains("opponent_adjustment"))
+		assert(not State.new().setup(battle().board,1,[{"id":"class_00","adjustment":bad},{"id":"class_01"}]))
+	return true
+
+func test_demo_summon_costs() -> bool:
+	var state := battle()
+	var config: Dictionary = Battle.Style.Pack.json_at("res://themes/demo/pack.json")
+	assert(state.setup_skirmish(state.board,1,"class_04","class_24",int(config.skirmish_adjustment)))
+	var master := state.units[0]
+	for id: String in master.species:
+		assert(A.can_summon(state,master,id,Vector2i.ONE) or A.can_summon(state,master,id,Vector2i(1,2)),id)
+	return true
+
 func test_skirmish_rosters() -> bool:
 	var ui := Battle.new()
 	ui.size = Vector2(1280,720)
@@ -115,6 +138,9 @@ func test_skirmish_rosters() -> bool:
 	for side: int in 2:
 		var master := ui.state.units[side]
 		assert(master.species.size()==24 and master.species==B.creatures.keys())
+		assert(master.adjustment==Battle.Style.Pack.skirmish_adjustment)
+		for id: String in master.species:
+			assert(ui.state.mp[side]>=B.creatures[id].summon_mp)
 		master.species = ["earth_1"]
 	ui.resume_data = Save.encode(ui.state)
 	assert(ui.setup())
@@ -302,3 +328,91 @@ func test_invalid_write_keeps_save() -> bool:
 		assert(not Saves.write_file(path,"slot1",bad))
 		assert(FileAccess.get_file_as_string(path)==original and not FileAccess.file_exists(path+".tmp"))
 	return true
+
+func test_stage_ids() -> bool:
+	const Saves = preload("../game/saves.gd")
+	var original := Campaign.stages
+	Campaign.stages = [{"id":"first","unlock_creatures":[]},{"id":"last","unlock_creatures":[]}]
+	var story := Campaign.new()
+	story.start("female","Rin","class_00")
+	story.complete(0)
+	var data := {"progress":story.progress,"stage":story.selected}
+	var legacy := data.duplicate(true)
+	legacy.progress.erase("cleared_ids")
+	legacy.progress.erase("next_id")
+	assert(Saves.unpack("auto",JSON.stringify({"version":1,"payload":legacy}))==data)
+	var encoded := Saves.pack(data)
+	assert(JSON.parse_string(encoded).payload.stage_id=="last")
+	Campaign.stages.reverse()
+	Campaign.stages.insert(0,{"id":"new","unlock_creatures":[]})
+	var loaded := Saves.unpack("auto",encoded)
+	story.progress = loaded.progress
+	assert(loaded.stage==1 and story.select(2) and not story.select(0))
+	story.complete(1)
+	assert(story.selected==0 and story.progress.cleared_ids==["first","last"])
+	story.complete(0)
+	var complete := Saves.pack({"progress":story.progress,"stage":story.selected})
+	Campaign.stages.append({"id":"extra"})
+	assert(Saves.unpack("auto",complete).progress.next_id=="extra")
+	Campaign.stages.remove_at(2)
+	assert(Saves.unpack("auto",encoded).is_empty())
+	Campaign.stages = original
+	return true
+
+class StoryGame extends "res://game/main.gd":
+	var saved: String
+
+	func configure_window() -> void:
+		pass
+
+	func autosave() -> void:
+		saved = Saves.pack(payload())
+
+func test_rewards_and_endings() -> bool:
+	var original := Campaign.stages
+	Campaign.stages = Battle.Style.Pack.json_at("res://tests/extended/campaign.json")
+	Campaign.stages[0].erase("opponent_creatures")
+	Campaign.stages[0].collectibles[0].creature = "earth_1"
+	assert(Campaign.validation_error()=="")
+	var game := StoryGame.new()
+	var tree := Engine.get_main_loop() as SceneTree
+	tree.root.add_child(game)
+	game.prefs.lang = "en"
+	game.new_game()
+	game.start()
+	assert(game.story.collection().is_empty())
+	game.phase = "post"
+	game.next_phase()
+	assert(game.acquired.size()==1 and game.story.collection()[0].stage.en=="Reedwater Ford")
+	game.show_page("album")
+	assert(game.menu.album_index==0 and Battle.Style.art(game.acquired[0].image)!=null)
+	game.back()
+	game.choose_ending(Campaign.endings()[0])
+	assert(game.phase=="ending" and game.menu.speaker(game.lines[0])=="Ferryman")
+	assert(game.story.progress.name in game.lines[0].text)
+	game.advance(true)
+	game.slots.test = game.Saves.unpack("auto",game.saved)
+	game.slot("test")
+	assert(game.story.progress.ending=="stay" and game.story.collection().size()==1)
+	game.choose_ending(Campaign.endings()[1])
+	assert(game.page=="stages" and game.story.progress.ending=="stay")
+	game.select_stage(0)
+	game.phase = "post"
+	game.next_phase()
+	assert(game.acquired.is_empty() and game.story.collection().size()==1)
+	game.free()
+	Campaign.stages = original
+	return true
+
+func test_campaign_validation() -> bool:
+	var original := Campaign.stages
+	var stage: Dictionary = original[0]
+	Campaign.stages = [stage,stage]
+	assert("id" in Campaign.validation_error())
+	for change: Dictionary in [{"name":{}},{"opponent_id":"unknown"},{"player_master":null},{"player_adjustment":1.5},
+			{"reinforcements":[{"creature":"missing","count":1}]},{"reinforcements":[{"creature":"earth_1","count":0}]},
+			{"map_features":{"lighting":42}},{"opponent_adjustment":40},{"unlock_creatures":["unknown"]},{"collectibles":[{}]},{"endings":[{}]}]:
+		Campaign.stages = [stage.merged(change,true)]
+		assert(change.keys()[0] in Campaign.validation_error())
+	Campaign.stages = original
+	return Campaign.validation_error().is_empty()

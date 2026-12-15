@@ -4,15 +4,48 @@ const B = preload("../core/balance.gd")
 
 # Chosen once, before any of the UI's static tables or textures are cached.
 static var default_id: String = default_theme()
+static var theme_error := ""
 static var id: String = select(ProjectSettings.get_setting("themes/active",default_id),OS.get_cmdline_user_args())
 static var manifest: Dictionary = json_at(path(id,"pack.json"))
 static var fallback: String = id if manifest.get("standalone",false) else default_id
 static var base: Dictionary = json_at(path(fallback,"theme.json"))
 static var config: Dictionary = base if id==fallback else dictionary("theme.json")
 
-static var balance_error: String = B.load_balance(path(id,"balance"))
+static var skirmish_adjustment: int = B.tuning.adjustment
+static var balance_error: String = load_rules()
+
+static func load_rules() -> String:
+	var value: Variant = B.integers(manifest.get("skirmish_adjustment",B.tuning.adjustment))
+	if not value is int or B.adjustment(value)<0:
+		return path(id,"pack.json")+" skirmish_adjustment must be an integer from 0 to 39"
+	skirmish_adjustment = value
+	return B.load_balance(path(id,"balance"))
+
+static var terms: Dictionary = dictionary("terms.json")
+
+static func next_language(lang: String) -> String:
+	var languages := terms.title.keys() as Array
+	return languages[(languages.find(lang)+1)%languages.size()]
+
+static func fill_languages(value: Variant) -> void:
+	if value is Dictionary:
+		if value.has("en") and value.has("zh"):
+			for lang: String in terms.title:
+				value.get_or_add(lang,value.en)
+		else:
+			for key: Variant in value:
+				fill_languages(value[key])
+	elif value is Array:
+		for row: Variant in value:
+			fill_languages(row)
 
 static func _static_init() -> void:
+	# Standalone packs predating these labels have no demo dictionary to inherit.
+	terms.get_or_add("player_number",{"zh":"P%d","en":"P%d"})
+	terms.get_or_add("tile_healing",{"zh":"+1 HP","en":"+1 HP"})
+	terms.get_or_add("balance_mismatch",{"zh":"存檔的數值版本不同","en":"Different balance version"})
+	terms.get_or_add("album",{"zh":"收藏冊","en":"Collection"})
+	fill_languages(terms)
 	if not balance_error.is_empty():
 		push_error(balance_error)
 	# Older standalone packs have no separate UI accent.
@@ -32,7 +65,8 @@ static func select(setting: String, args: PackedStringArray) -> String:
 		var candidate: Variant = json_at(path(setting,"pack.json"))
 		if candidate is Dictionary and candidate.get("id")==setting:
 			return setting
-	push_warning("Unknown theme, using "+default_id)
+	theme_error = "Unknown theme '%s', using %s" % [setting,default_id]
+	push_warning(theme_error)
 	return default_id
 
 static func path(pack: String, file: String) -> String:
@@ -115,10 +149,10 @@ static func records(table: String) -> Dictionary:
 		"creatures": roster = B.creatures.values()
 		"spells": roster = B.spells.values()
 		"classes": roster = B.classes.values()
-		"masters": roster = json_at("res://data/rules/masters.json")
+		"masters": roster = B.masters.values()
 		_: return {}
 	for row: Dictionary in roster:
-		var record: Dictionary = row if table=="masters" else {"id":row.id}
+		var record: Dictionary = row.duplicate(true) if table=="masters" else {"id":row.id}
 		# Keep every rule ID addressable, including units outside the demo.
 		for field: String in ["name","attack_name","skill_name","weapon","description"]:
 			record[field] = {"zh":row.id,"en":row.id}
@@ -127,4 +161,5 @@ static func records(table: String) -> Dictionary:
 		var rows: Variant = json_at(path(pack,file))
 		if rows is Array:
 			apply_text(result,rows)
+	fill_languages(result)
 	return result

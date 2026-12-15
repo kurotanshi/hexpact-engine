@@ -11,6 +11,30 @@
       "en": "Defeat the opposing strategist"
     },
     "unlock_creatures": [],
+    "collectibles": [
+      {
+        "creature": "earth_7",
+        "image": "icon_earth",
+        "name": {"zh": "渡口印記", "en": "Ford Seal"},
+        "description": {"zh": "渡口岸邊拾得的石印。", "en": "A stone seal found on the riverbank."}
+      }
+    ],
+    "endings": [
+      {
+        "id": "stay",
+        "name": {"zh": "守住渡口", "en": "Guard the ford"},
+        "lines": [
+          {"speaker": "master_01", "speaker_alias": {"zh": "渡船人", "en": "Ferryman"}, "text": {"zh": "{hero}，一起守住渡口吧。", "en": "{hero}, let us guard the ford."}}
+        ]
+      },
+      {
+        "id": "leave",
+        "name": {"zh": "繼續遠行", "en": "Travel on"},
+        "lines": [
+          {"speaker": "hero", "text": {"zh": "我要繼續前行。", "en": "My journey continues."}}
+        ]
+      }
+    ],
     "opponent_creatures": [
       "earth_7"
     ]

@@ -4,7 +4,7 @@
 
 ## 建立關卡
 
-在主題根目錄的 [campaign.json](../tests/extended/campaign.json) 依序列出關卡。`id` 對應地圖、對話和過場檔名，`opponent_id` 指定對手，`unlock_creatures` 列出過關解鎖的陣獸。以下範例沿用 demo 的 `ford` 地圖，並使用 [extended 的三張數值表](../tests/extended/balance)。若只使用預設數值，請把 `earth_7` 換成 `earth_1`。
+在主題根目錄的 [campaign.json](../tests/extended/campaign.json) 依序列出關卡。`id` 對應地圖、對話和過場檔名，`opponent_id` 指定對手，`unlock_creatures` 列出過關解鎖的陣獸。以下範例沿用 demo 的 `ford` 地圖，並使用 [extended 的數值表](../tests/extended/balance)。若只使用預設數值，請把 `earth_7` 換成 `earth_1`。
 
 ```json
 [
@@ -15,6 +15,8 @@
       "en": "Reedwater Ford"
     },
     "opponent_id": "master_01",
+    "player_adjustment": 14,
+    "opponent_adjustment": 8,
     "victory_condition": {
       "zh": "擊倒對方陣師",
       "en": "Defeat the opposing strategist"
@@ -28,6 +30,8 @@
 ```
 
 `campaign.json` 的每一關可用 `opponent_creatures` 指定對手的召喚清單。由其他角色帶隊時（`player_master` 不是 `hero`），可用 `player_creatures` 指定我方清單。兩欄都只接受合併後的陣獸 ID 陣列，同一清單內不得重複。省略時沿用角色的起始清單，空陣列代表不能召喚。主角帶隊時一律使用已解鎖的清單。遭遇戰雙方皆可召喚合併後的全部陣獸，預設為 24 種。
+
+每關可用 `player_adjustment` 和 `opponent_adjustment` 分別指定雙方陣師的能力索引，含由其他角色帶隊的關卡。限整數 0–39，省略的一方沿用 `tuning.adjustment`（預設 0）。索引同時決定職業能力、移動力和 MP 上限。讀取戰鬥存檔沿用開局時的索引。
 
 ## 戰役中的對話
 
@@ -90,3 +94,17 @@
 ### 試玩時如何判斷順序
 
 讓主角移動到敵方陣師身旁並近戰攻擊。若移動後符合 `duel`，先播放交手對話再扣血。對手若剩 1–3 HP，且兩人相鄰，依範例陣列順序先播 `hp_low` 再播 `meet`。若對手直接陣亡，則略過這兩段，播放 `farewell` 後進入戰役結果。以上假設各段尚未播放，且本次未佔領指定水晶。
+
+## 收藏冊與結局
+
+[extended 範例](../tests/extended/campaign.json) 示範通過青蘆渡後取得石印，以及留下或遠行兩種結局。以下欄位皆可省略。
+
+- 關卡的 `collectibles` 陣列列出首次過關獎勵。每件填入 `creature`（全戰役唯一的陣獸 ID）、`name`、`description`（中英文）與 `image`（主題 UI 圖片名，不含副檔名）。收藏品與召喚清單分開設定。取得時會在選關畫面提示，點「收藏冊」可翻閱圖片、說明與取得關卡。獨立主題請在 `terms.json` 提供 `album` 按鈕文字。
+- 最後一關可加入 `endings` 陣列。各選項提供唯一 `id`、中英文 `name` 和非空的 `lines`。全部通關後，選項會出現在通關畫面。選定時自動存檔並播放對話，讀回後可重看選定的結局。
+- 每行對話可加 `"speaker_alias": {"zh":"渡船人","en":"Ferryman"}`，只替換該行和紀錄中的顯示名稱。立繪、場上演出及觸發條件仍使用 `speaker`。
+
+## 關卡 ID 與舊存檔
+
+啟動時會檢查關卡 ID 是否唯一、角色與陣獸是否存在、文字與獎勵設定是否完整。發佈後請保留關卡與結局 ID。新版存檔用 `stage_id` 記錄選取的關卡，`progress.cleared_ids` 和 `progress.next_id` 記錄已完成與下一關，`progress.ending` 記錄結局。調整順序後會保留原先選擇，下一次過關再依新順序找第一個未完成的關卡。已通關存檔也能接著挑戰新增關卡。已記錄的 ID 不存在時拒絕載入。
+
+只有索引的早期 v1 存檔會依目前順序轉換，無法推回先前的排序。建議在調整關卡順序前，先用新版引擎讀取並另存。

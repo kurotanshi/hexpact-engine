@@ -31,18 +31,69 @@ static func unpack(slot: String, source: String, errors: Dictionary = {}) -> Dic
 		return {}
 	if not data.get("payload") is Dictionary:
 		return {}
+	if slot != "settings" and data.has("balance_hash") and (not data.balance_hash is String or data.balance_hash != B.fingerprint()):
+		errors[slot] = "balance_mismatch"
+		return {}
 	var payload: Dictionary = data.payload
+	if slot!="settings" and payload.get("progress") is Dictionary and not payload.progress.is_empty():
+		if not restore_stage(payload):
+			return {}
 	if not valid_payload(payload,slot):
 		return {}
 	errors.erase(slot)
 	return payload
+
+static func restore_stage(payload: Dictionary) -> bool:
+	var progress: Dictionary = payload.progress
+	if not payload.has("stage_id"):
+		# Version 1 originally only stored offsets in the active campaign.
+		if progress.has("cleared_ids") or progress.has("next_id") or not Snapshot.between(progress.get("cleared"),0,Campaign.stages.size()):
+			return false
+		if not Snapshot.between(payload.get("stage"),0,progress.cleared):
+			return false
+		progress.cleared_ids = []
+		for i: int in progress.cleared:
+			progress.cleared_ids.append(Campaign.stages[i].id)
+		progress.next_id = Campaign.next_id(progress.cleared_ids)
+		return true
+	if not payload.stage_id is String or not progress.get("cleared_ids") is Array or not progress.get("next_id") is String:
+		return false
+	# A completed campaign may have acquired more stages since the last save.
+	if progress.next_id=="" and progress.cleared_ids.size()<Campaign.stages.size():
+		progress.next_id = Campaign.next_id(progress.cleared_ids)
+		if payload.stage_id=="" and not payload.has("battle"):
+			payload.stage_id = progress.next_id
+	payload.stage = Campaign.stage_index(payload.stage_id)
+	payload.erase("stage_id")
+	return true
+
+static func valid_stage(payload: Dictionary) -> bool:
+	var progress: Dictionary = payload.progress
+	if not progress.get("cleared_ids") is Array or not progress.get("cleared") is int or progress.cleared_ids.size()!=progress.cleared:
+		return false
+	var seen := {}
+	for id: Variant in progress.cleared_ids:
+		if not id is String or id=="" or seen.has(id) or Campaign.stage_index(id)<0:
+			return false
+		seen[id] = true
+	if not progress.get("next_id") is String or seen.has(progress.next_id) or Campaign.stage_index(progress.next_id)<0:
+		return false
+	var done: bool = progress.cleared==Campaign.stages.size()
+	if done!=(progress.next_id=="") or not Snapshot.between(payload.get("stage"),0,Campaign.stages.size()):
+		return false
+	if progress.has("ending") and not Campaign.endings().any(func(choice: Dictionary) -> bool: return choice.id==progress.ending):
+		return false
+	if payload.stage==Campaign.stages.size():
+		return done and not payload.has("battle")
+	var selected: String = Campaign.stages[payload.stage].id
+	return selected==progress.next_id or seen.has(selected)
 
 static func valid_settings(payload: Dictionary) -> bool:
 	for key: String in payload:
 		var value: Variant = payload[key]
 		if not OPTIONS.has(key) or typeof(value) != typeof(OPTIONS[key]):
 			return false
-		if key == "lang" and value not in ["zh","en"]:
+		if key == "lang" and value not in Pack.terms.title:
 			return false
 		if key == "speed" and value not in [1,2,4]:
 			return false
@@ -61,10 +112,7 @@ static func valid_payload(payload: Dictionary, slot: String = "") -> bool:
 			return false
 		if not B.classes.has(progress.get("class_id")) or not B.roster_error(progress.get("unlocked")).is_empty():
 			return false
-		if not Snapshot.between(progress.get("cleared"),0,Campaign.stages.size()) or not Snapshot.between(payload.get("stage"),0,progress.cleared):
-			return false
-		# Completing the last stage leaves the stage picker one past the last index.
-		if payload.has("battle") and payload.stage >= Campaign.stages.size():
+		if not valid_stage(payload):
 			return false
 	if not payload.has("battle"):
 		return not progress.is_empty()
@@ -88,7 +136,14 @@ static func valid_payload(payload: Dictionary, slot: String = "") -> bool:
 	return state != null and state.winner == Snapshot.State.ONGOING
 
 static func pack(payload: Dictionary) -> String:
-	return JSON.stringify({"version":1,"payload":payload})
+	var record := {"version":1,"payload":payload}
+	if payload.has("progress"):
+		record.balance_hash = B.fingerprint()
+		if payload.progress is Dictionary and payload.progress.has("cleared_ids") and Snapshot.between(payload.get("stage"),0,Campaign.stages.size()):
+			record.payload = payload.duplicate()
+			record.payload.stage_id = "" if payload.stage==Campaign.stages.size() else Campaign.stages[payload.stage].id
+			record.payload.erase("stage")
+	return JSON.stringify(record)
 
 static func write(slot: String, payload: Dictionary) -> bool:
 	return write_file(slot_path(slot),slot,payload)

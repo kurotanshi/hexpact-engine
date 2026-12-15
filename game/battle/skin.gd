@@ -2,7 +2,7 @@ extends RefCounted
 
 const Pack = preload("../theme_pack.gd")
 static var config: Dictionary = Pack.config
-static var terms: Dictionary = Pack.dictionary("terms.json")
+static var terms: Dictionary = Pack.terms
 static var margins: Dictionary = frame_margins()
 static var textures: Dictionary = {}
 static var fonts: Dictionary = {}
@@ -126,3 +126,13 @@ static func box(kind: String, edge: String = "brass") -> StyleBox:
 
 static func hero_id(gender: String, job: String) -> String:
 	return config.get("hero_art",{}).get(gender,"hero_%s_%s" % [gender,job])
+
+static func show_problem(parent: Control, problem: String) -> void:
+	push_error(problem)
+	var label := Label.new()
+	label.text = problem
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	parent.add_child(label)
+	label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

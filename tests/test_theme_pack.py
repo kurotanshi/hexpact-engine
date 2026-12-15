@@ -71,6 +71,20 @@ class ThemeToolsTest(unittest.TestCase):
                         with self.assertRaisesRegex(ValueError, "invalid id"):
                             packs.balance(pack, table)
 
+    def test_master_overrides(self):
+        pack = packs.ROOT / "tests/extended"
+        row = packs.balance(pack, "masters.json")["master_02"]
+        self.assertEqual((row["class_id"], row["creatures"]), ("class_03", ["earth_7"]))
+        with tempfile.TemporaryDirectory() as tmp:
+            pack = Path(tmp)
+            (pack / "balance").mkdir()
+            path = pack / "balance/masters.json"
+            for change in ({"id": "new"}, {"extra": 1}, {"class_id": "bad"},
+                           {"creatures": ["bad"]}, {"creatures": ["fire_1", "fire_1"]}):
+                path.write_text(json.dumps([{"id": "master_02", **change}]))
+                with self.assertRaisesRegex(ValueError, "masters.json"):
+                    packs.balance(pack, "masters.json")
+
     def test_integral_basic_id(self):
         with tempfile.TemporaryDirectory() as tmp:
             pack = Path(tmp)

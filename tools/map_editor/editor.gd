@@ -99,6 +99,11 @@ func action(id: String) -> void:
 			else:
 				model.redo()
 			refresh(dim != model.size())
+		"mirror":
+			var prompt := "以陣營 0 起點所在的左半或右半為準，覆寫另一半？\n中央欄上半歸左，下半歸右。中心格不變。"
+			if model.size().y%2:
+				prompt += "\n奇數列地圖只能依格號翻轉，鄰接關係可能改變。幾何對稱請使用偶數列。"
+			confirm(prompt,"鏡像",mirror_map)
 		"validate": validate()
 		"play": playtest()
 		"fit": canvas.frame_board()
@@ -106,6 +111,12 @@ func action(id: String) -> void:
 		"top":
 			canvas.toggle_top()
 			ui.actions.top.set_pressed_no_signal(canvas.top_down)
+
+func mirror_map() -> void:
+	if model.mirror():
+		refresh(false)
+	else:
+		ui.notice.text = "請先將陣營 0 起點放在地圖內、中心格以外的位置"
 
 func new_map() -> void:
 	model = Model.new()
@@ -221,7 +232,7 @@ func status(p: Vector2i) -> void:
 	ui.status.text = "X %02d    Y %02d    高度 %d    ·    %s" % [p.x,p.y,model.data.heights[p.y][p.x],ui.terrain_name(tile)]
 	var unit := model.unit_at(p)
 	if unit:
-		ui.status.text += "    ·    P%d  %s" % [unit.side,unit.creature]
+		ui.status.text += "    ·    陣營 %d  %s" % [unit.side,unit.creature]
 
 func playtest() -> void:
 	if validate() != 0:

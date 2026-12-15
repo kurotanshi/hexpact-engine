@@ -8,6 +8,7 @@ const Movement = preload("movement.gd")
 const Hex = preload("hex.gd")
 const ONGOING := -1
 
+var setup_error := ""
 var board: Board
 var units: Array[Unit] = []
 var mp: Array[int] = []
@@ -20,21 +21,33 @@ var pending_resolution: bool = false
 var multiplier: Variant = B.tuning.event_multiplier # D-8
 
 # Skirmishes use the complete roster on both sides.
-func setup_skirmish(map: Board, seed_value: int, first: String, second: String) -> bool:
-	return setup(map, seed_value, [{"id":first}, {"id":second}])
+func setup_skirmish(map: Board, seed_value: int, first: String, second: String, index: int = B.tuning.adjustment) -> bool:
+	return setup(map, seed_value, [{"id":first,"adjustment":index}, {"id":second,"adjustment":index}])
+
+func reject_setup(reason: String) -> bool:
+	setup_error = reason
+	return false
 
 # Pass two loadouts in creation order. Optional skills/species restrict availability.
 func setup(map: Board, seed_value: int, players: Array, reinforcements: Array = []) -> bool:
+	setup_error = ""
 	if pending_resolution or players.size() != 2 or map.starts.size() != 2:
-		return false
+		return reject_setup("Expected two players and two starts, with no pending action")
+	if map.starts[0]==map.starts[1] or not map.contains(map.starts[0]) or not map.contains(map.starts[1]):
+		return reject_setup("Invalid or overlapping starts %s" % str(map.starts))
 	var indices: Array[int] = []
-	for player: Dictionary in players:
+	for player: Variant in players:
+		if not player is Dictionary or not player.get("direct",true) is bool:
+			return reject_setup("Invalid player %d" % indices.size())
 		# D-6
-		var idx: int = B.adjustment(player.get("adjustment", B.tuning.adjustment), player.get("direct", true))
+		var value: Variant = player.get("adjustment", B.tuning.adjustment)
+		if not value is int:
+			return reject_setup("Player %d adjustment must be an integer" % indices.size())
+		var idx: int = B.adjustment(value, player.get("direct", true))
 		if idx < 0 or not B.classes.has(player.get("id")):
-			return false
+			return reject_setup("Player %d invalid class or adjustment %s" % [indices.size(),str(player)])
 		if not B.roster_error(player.get("species",[])).is_empty() or not B.valid_master_skills(player.get("skills",[])):
-			return false
+			return reject_setup("Player %d invalid species or skills" % indices.size())
 		indices.append(idx)
 	units.clear()
 	mp.clear()
@@ -55,28 +68,34 @@ func setup(map: Board, seed_value: int, players: Array, reinforcements: Array = 
 		if board.crystal(u.pos):
 			board.owners[u.pos] = side
 	var placed: Array[String] = []
-	for entry: Dictionary in board.placements:
+	for entry: Variant in board.placements:
+		if not entry is Dictionary or not entry.get("x") is int or not entry.get("y") is int or not entry.get("side") is int or not entry.get("creature") is String:
+			return reject_setup("Invalid placement %s" % str(entry))
 		var pos := Vector2i(entry.x, entry.y)
 		var facing: Variant = entry.get("facing", 0)
 		if not facing is int or facing < 0 or facing >= 6:
-			return false
+			return reject_setup("Invalid facing at %s (expected 0–5)" % pos)
 		if not place(entry.side, entry.creature, pos):
-			return false
+			return reject_setup("Cannot place %s at %s for side %d" % [entry.creature,pos,entry.side])
 		if entry.has("facing"):
 			units[-1].facing = facing
 		if entry.side == 0:
 			placed.append(entry.creature)
 	# Consume explicit matches once, even when several allies send the same species.
-	for group: Dictionary in reinforcements:
+	for group: Variant in reinforcements:
+		if not group is Dictionary or not group.get("creature") is String or not group.get("count") is int or group.count<1:
+			return reject_setup("Invalid reinforcement %s" % str(group))
 		var id: String = group.creature
 		if not B.creatures.has(id):
-			return false
+			return reject_setup("Unknown reinforcement %s" % id)
 		for i: int in int(group.count):
 			if id in placed:
 				placed.erase(id)
 			elif not place(0, id, nearest_free(id)):
-				return false
-	return Board.valid_owners(board.terrain,board.owners)
+				return reject_setup("No free tile for reinforcement %s" % id)
+	if not Board.valid_owners(board.terrain,board.owners):
+		return reject_setup("Invalid crystal positions or owners")
+	return true
 
 func place(side: int, id: String, pos: Vector2i) -> bool:
 	if side not in [0, 1] or not board.contains(pos) or at(pos):

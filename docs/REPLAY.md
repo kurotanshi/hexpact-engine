@@ -10,7 +10,7 @@
 | 還原單一戰局 | [BattleSave](../core/battle_save.gd) | 地圖、水晶、單位、時間、MP、亂數與勝負等核心狀態 |
 | 重現操作與定位分歧 | [BattleReplay](../core/battle_replay.gd) | 初始快照、指令及每步狀態雜湊 |
 
-先完成待結算的指令再保存。期間 `BattleSave.encode(state)` 和新建的錄製資料會回傳空字典，`Replay.state_hash(session)` 回傳空字串。請使用相同的主題與數值版本，現有檔案未記錄合併後的數值指紋。
+先完成待結算的指令再保存。期間 `BattleSave.encode(state)` 和新建的錄製資料會回傳空字典，`Replay.state_hash(session)` 回傳空字串。新版玩家存檔與重播在外層記錄合併後數值的 SHA-256 指紋 `balance_hash`。版本不符時，存檔顯示數值版本不同，重播在第 0 步停止。舊版缺少指紋仍可載入，請自行確認主題與數值版本。設定檔與獨立戰局快照不做此檢查。
 
 ## 錄製並播放一次 CPU 行動
 
@@ -60,4 +60,4 @@ func _initialize() -> void:
 
 ## 回歸測試
 
-- `tests/test_ai.gd` 固定以種子 1 跑 demo 第一張遭遇戰地圖。每行記錄時鐘、亂數狀態和指令，最後一行資料是終局快照。起始名單（4 對 6）比對 `tests/golden/demo.json`，正式遭遇戰（24 對 24）比對 `tests/golden/demo_skirmish.json`。兩種對局都會重跑 AI，另由指令檔重播，核對事件與狀態。
+- `tests/test_ai.gd` 固定以種子 1 跑 demo 第一張遭遇戰地圖。每行記錄時鐘、亂數狀態和指令，最後一行資料是終局快照。起始名單（4 對 6）比對 `tests/golden/demo.json`，完整遭遇戰名單（24 對 24，固定使用原始索引 0）比對 `tests/golden/demo_skirmish.json`。兩種對局都會重跑 AI，另由指令檔重播，核對事件與狀態。

@@ -936,7 +936,10 @@ func test_summon_order() -> bool:
 		assert(ui.scroll==0 and ids.size()==(24 if tab==0 else 6))
 		for i: int in ids.size():
 			assert(tab==0 or B.creatures[ids[i]].element==Battle.Style.ELEMENTS[tab])
-			assert(i==0 or B.creatures[ids[i-1]].summon_mp<=B.creatures[ids[i]].summon_mp)
+			if i>0:
+				var prev: int = B.creatures[ids[i-1]].summon_mp
+				var cost: int = B.creatures[ids[i]].summon_mp
+				assert(prev<cost or (prev==cost and ids[i-1]<ids[i]))
 			hud._gui_input(wheel)
 		assert(ui.scroll==ids.size()-hud.VISIBLE_ROWS and hud.preview_id==ids.back())
 	ui.free()

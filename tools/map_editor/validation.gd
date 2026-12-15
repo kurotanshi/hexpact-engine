@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Model = preload("model.gd")
+const Style = preload("res://game/battle/skin.gd")
 const B = Model.B
 const Movement = preload("res://core/movement.gd")
 const Hex = Model.Hex
@@ -39,6 +40,8 @@ func check(model: Model) -> Array[Dictionary]:
 	errors = []
 	board = model.board()
 	var d := model.data
+	var crystal: String = Style.terms.crystal.zh
+	var master: String = Style.terms.master.zh
 	if d.name_zh.strip_edges().is_empty() or d.name_en.strip_edges().is_empty():
 		issue("請填寫中英文地圖名稱")
 	if d.lighting not in Model.LIGHTS:
@@ -52,9 +55,9 @@ func check(model: Model) -> Array[Dictionary]:
 	for entry: Array in d.crystals:
 		var p := Model.point(entry)
 		if not board.contains(p) or not board.crystal(p):
-			issue("水晶不在水晶地形上",p)
+			issue("%s 不在對應地形上" % crystal,p)
 		elif gems.has(p) or entry[2] not in [-1,0,1]:
-			issue("水晶重複或陣營錯誤",p)
+			issue("%s 重複或陣營錯誤" % crystal,p)
 		else:
 			gems[p] = true
 	for y: int in board.size.y:
@@ -63,35 +66,35 @@ func check(model: Model) -> Array[Dictionary]:
 			if board.elevation(p) < 0 or board.elevation(p) > 9:
 				issue("高度超出 0–9",p)
 			if board.crystal(p) and not board.owners.has(p):
-				issue("水晶地形缺少水晶",p)
+				issue("%s 地形缺少記錄" % crystal,p)
 	var occupied := {}
 	for side: int in 2:
 		var start := board.starts[side]
 		var enemy := board.starts[1-side]
 		occupied[start] = true
 		if not standing(start) or start == enemy:
-			issue("主角 %d 起點無法站立或重疊" % side,start)
+			issue("%s %d 起點無法站立或重疊" % [master,side],start)
 			continue
 		var adjacent := neighbors(start)
 		adjacent.erase(enemy)
 		if adjacent.size() < 3:
-			issue("主角 %d 可召喚的鄰格少於三格" % side,start)
+			issue("%s %d 可召喚的鄰格少於三格" % [master,side],start)
 		var seen := reachable(start,enemy)
 		if not seen.has(enemy) and standing(enemy):
-			issue("主角 %d 無地面路線通往對方（only flyers）" % side,start)
+			issue("%s %d 無地面路線通往對方（only flyers）" % [master,side],start)
 		var found := false
 		for p: Vector2i in gems:
 			if seen.has(p):
 				found = true
 			else:
-				issue("主角 %d 走不到這顆水晶" % side,p)
+				issue("%s %d 走不到這個%s" % [master,side,crystal],p)
 		if not gems.is_empty() and not found:
-			issue("主角 %d 無法到達任何水晶" % side,start)
+			issue("%s %d 無法到達任何%s" % [master,side,crystal],start)
 	var counts := [1,1]
 	for u: Dictionary in board.placements:
 		var p := Vector2i(u.x,u.y)
 		if u.side not in [0,1] or not B.creatures.has(u.creature):
-			issue("未知的陣營或生物",p)
+			issue("未知的陣營或%s" % Style.terms.creature.zh,p)
 			continue
 		if occupied.has(p) or not board.contains(p) or Movement.cost(board.tile(p),B.creatures[u.creature],true) < 0:
 			issue("%s 無法站立或位置重疊" % u.creature,p)

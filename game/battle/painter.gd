@@ -188,7 +188,7 @@ func dialogue_box(story: Story, lang: String, line: Dictionary, shown: int, wait
 	var text: String = line.text
 	if id!="narrator":
 		plate(Rect2(left-10,-24,300,44),"panel")
-		txt(story.speaker_name(id,lang),left+4,-2,276,20,"accent",false,"display")
+		txt(story.speaker_name(id,lang,line.get("speaker_alias")),left+4,-2,276,20,"accent",false,"display")
 	paragraph(text.substr(0,shown),left,34,width-left-40,4,22,"mist" if id=="narrator" else "paper")
 	if waiting and shown>=text.length():
 		var tip := offset+Vector2(width-34,BOX-24+3*sin(elapsed*6))

@@ -29,6 +29,7 @@ godot --path .
   "id": "harbor",
   "name": "港灣演習",
   "version": "1.0.0",
+  "skirmish_adjustment": 14,
   "skirmish_masters": ["master_00", "master_01"],
   "provides": ["terms.json"]
 }
@@ -60,14 +61,18 @@ godot --path . res://tools/map_editor/editor.tscn -- --theme=demo --map=res://th
 
 示範地圖青蘆渡有 8 顆陣眼，長風峽有 14 顆，均含雙方起點。自訂地圖可用「切換陣眼」自由增減，包含完全不放置。若有放置，雙方都必須能從起點經地面路線抵達每顆陣眼。
 
-試玩與正式戰鬥都使用地圖 JSON 中預置單位的 `facing`（整數 0–5）。省略時朝向敵方主角。`build_maps.py` 不輸出此欄位。編輯器直接修改 JSON，重新從 `maps/src` 產生同名地圖會覆蓋編輯結果。
+製圖工具每方最多放置 25 個單位，含 1 位陣師。試玩與正式戰鬥都使用預置單位的 `facing`（整數 0–5），省略時朝向敵方陣師。
+
+「180° 點對稱鏡像」以陣營 0 起點所在的左半或右半覆寫另一半，可復原。中央欄上半歸左，下半歸右，中心格保留且不能當鏡像起點。地形、高度、陣眼、起點和單位依格號 `(寬−1−x, 高−1−y)` 複製，交換陣營並反轉指定朝向。六角格採奇數列錯位，需幾何對稱時請使用偶數高度。
+
+地圖以 `themes/<id>/maps/<地圖 ID>.json` 為準。`python3 tools/build_maps.py --theme=demo` 僅匯入 `maps/src/*.txt` 中尚無同名 JSON 的舊圖，支援 `units: 0:earth_1@1,2,5`（最後一欄朝向可省略）。之後直接編輯 JSON，另在 `skirmish.json` 登記遭遇戰地圖。
 
 ## 預設規則與主題擴充
 
 主題能選地形、開局配置、對手、援軍與解鎖順序。在 `themes/<id>/balance/` 放入 `creatures.json`、`spells.json` 或 `basics.json` 就能新增或覆寫陣獸、技能及基本攻擊。遭遇戰開放合併後的全部陣獸。詳見[主題包規格](docs/THEME_PACK.md)。
 
 - `data/balance/` 預設定義 24 種生物、27 種職業、能力與成長、攻擊與法術、元素相剋、移動成本、地形效果和日夜週期。
-- `data/rules/masters.json` 定義 17 位角色的職業與起始召喚清單。戰役主角可依既有創角流程選職業。
+- `data/rules/masters.json` 提供預設職業與起始召喚清單，主題可在 `balance/masters.json` 覆寫既有角色。戰役主角可依既有創角流程選職業。
 - `core/` 處理時間與行動順序、MP 收支、傷害、異常狀態、勝負與 AI 評分。公式見[戰鬥規則](docs/RULES.md)。
 
 ## 開發文件

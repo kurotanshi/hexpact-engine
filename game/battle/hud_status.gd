@@ -99,9 +99,9 @@ func meter(i: int) -> void:
 	zone(Rect2(4,4,46,46),game.focus.bind(i),t("focus")+" "+game.unit_name(u)+("\n"+hint if deficit else ""))
 	zone(Rect2(166,4,40,18),Callable(),t("crystal")+" "+str(gems)+"\n"+hint)
 	var title := game.unit_name(u)
-	if Style.font("body").get_string_size("P%d  "%(i+1)+title,HORIZONTAL_ALIGNMENT_LEFT,-1,11).x>110:
+	if Style.font("body").get_string_size(t("player_number")%(i+1)+"  "+title,HORIZONTAL_ALIGNMENT_LEFT,-1,11).x>110:
 		title = title.get_slice(",",0).split("・")[-1]
-	txt("P%d  "%(i+1)+title,56,13,110,14,"a" if i==0 else "b")
+	txt(t("player_number")%(i+1)+"  "+title,56,13,110,14,"a" if i==0 else "b")
 	icon("crystal",168,5,16)
 	txt(str(gems),187,13,22)
 	txt(t("hourly_net")%net,296,27,88,16,"b" if net<0 else ("gain" if net>0 else "mist"),true)
@@ -401,8 +401,8 @@ func quick(y: float) -> void:
 	var hint := name_text+"   "+damage
 	if s.board.crystal(p):
 		var owner: int = s.board.owners.get(p,-1)
-		var tag := "+1 HP  "+(t("neutral") if owner<0 else "P%d"%(owner+1))
-		txt("+1 HP" if owner<0 else tag,128,16,64,12,"gain")
+		var tag := t("tile_healing")+"  "+(t("neutral") if owner<0 else t("player_number")%(owner+1))
+		txt(t("tile_healing") if owner<0 else tag,128,16,64,12,"gain")
 		hint += "\n"+tag+"   "+game.tip("crystal")
 	elif tile==5 or (u and A.stranded(s,u)):
 		icon("warning",128,8,16)
@@ -429,7 +429,7 @@ func quick(y: float) -> void:
 	txt(title,56,64,192,16,"a" if u.side==0 else "b")
 	var level: String = game.classes[u.id].name[game.lang] if u.master() else level_text(u)
 	txt(level,56,88,192,12,"mist")
-	zone(Rect2(8,56,240,40),Callable(),"P%d  "%(u.side+1)+title+" · "+level+"\n"+Style.trajectory(u.basic(),game.lang))
+	zone(Rect2(8,56,240,40),Callable(),t("player_number")%(u.side+1)+"  "+title+" · "+level+"\n"+Style.trajectory(u.basic(),game.lang))
 	var loss: int = f.losses.get(u.serial,0) if game.phase==Phase.ACTION else 0
 	hp_bar(8,104,160,u,u.hp-loss)
 	right_text("HP %d → %d"%[u.hp,u.hp-loss] if loss>0 else "HP %d/10"%u.hp,248,108,14)

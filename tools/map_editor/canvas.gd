@@ -28,7 +28,7 @@ func _ready() -> void:
 
 func play_state(model: Model) -> State:
 	var battle := State.new()
-	if not battle.setup_skirmish(model.board(),1,roster[0].class_id,roster[1].class_id):
+	if not battle.setup_skirmish(model.board(),1,roster[0].class_id,roster[1].class_id,Style.Pack.skirmish_adjustment):
 		return null
 	return battle
 
@@ -44,7 +44,7 @@ func display(model: Model, reset_view: bool) -> void:
 			row[x] = clampi(row[x],0,9)
 	var placements := b.placements
 	b.placements = []
-	s.setup_skirmish(b,1,roster[0].class_id,roster[1].class_id)
+	s.setup_skirmish(b,1,roster[0].class_id,roster[1].class_id,Style.Pack.skirmish_adjustment)
 	for entry: Dictionary in placements:
 		var p := Vector2i(entry.x,entry.y)
 		if b.contains(p) and entry.side in [0,1] and Model.B.creatures.has(entry.creature):

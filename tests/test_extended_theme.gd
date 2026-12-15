@@ -16,6 +16,9 @@ func test_extended_theme() -> bool:
 	return ok and restored.is_empty()
 
 func exercise_theme() -> bool:
+	var master: Dictionary = Battle.Style.Pack.records("masters").master_02
+	assert(master.class_id=="class_03" and master.creatures==["earth_7"])
+	assert(not B.masters.master_02.has("name"))
 	var ui := Battle.new()
 	ui.size = Vector2(1280,720)
 	ui._ready()
