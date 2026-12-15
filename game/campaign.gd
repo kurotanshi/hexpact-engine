@@ -49,6 +49,9 @@ static func validation_error() -> String:
 			return path+"opponent_id unknown"
 		if stage.get("player_master","hero")!="hero" and not masters.has(stage.player_master):
 			return path+"player_master unknown"
+		var advisor: Variant = stage.get("advisor")
+		if advisor!=null and advisor not in ["hero","advisor","narrator"] and not masters.has(advisor):
+			return path+"advisor unknown"
 		for key: String in ["unlock_creatures","player_creatures","opponent_creatures"]:
 			if key=="unlock_creatures" or stage.has(key):
 				var error := B.roster_error(stage.get(key))
@@ -168,12 +171,16 @@ func speaker_name(id: String, lang: String, alias: Variant = {}) -> String:
 		return masters[id].name[lang]
 	return Style.terms["advisor" if id=="advisor" else "narrator"][lang]
 
-func face_art(id: String) -> Texture2D:
+func face_art(id: String, portrait: Variant = null) -> Texture2D:
+	if id=="narrator":
+		return null
+	if portrait is String and portrait.is_valid_identifier():
+		var variant := Style.art(id+"_"+portrait,"portraits")
+		if variant!=Style.blank_portrait(false):
+			return variant
 	match id:
-		"narrator":
-			return null
 		"advisor":
-			return Style.art(Style.config.advisor+"tip")
+			return Style.art(Style.Pack.advisor_prefix()+"tip")
 		"hero":
 			return Style.art(art_id(),"portraits")
 	return Style.art(id,"portraits")
@@ -191,6 +198,8 @@ func localized(entries: Array, lang: String) -> Array[Dictionary]:
 			var row := {"speaker":entry.speaker,"text":substitute(line)}
 			if entry.has("speaker_alias"):
 				row.speaker_alias = entry.speaker_alias
+			if entry.has("portrait"):
+				row.portrait = entry.portrait
 			result.append(row)
 	return result
 

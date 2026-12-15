@@ -96,6 +96,13 @@ MATERIAL_TYPES = (".tres", ".res", ".material", ".gdshader")
 
 def check_presentation(path, data):
     """Companion sprite, per-terrain styles and other optional looks."""
+    advisor = data.get("advisor", {})
+    if isinstance(advisor, dict):
+        if advisor.get("presence", "float") not in ("float", "actor"):
+            raise ValueError(f"{path}: advisor.presence must be float or actor")
+        advisor = advisor.get("prefix", "advisor_")
+    if not isinstance(advisor, str) or not advisor:
+        raise ValueError(f"{path}: advisor must specify a nonempty sprite prefix")
     companion = data.get("companion", {})
     if not isinstance(companion, dict):
         raise ValueError(f"{path}: companion must be an object")

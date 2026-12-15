@@ -170,9 +170,9 @@ static func art(id: String, group: String = "ui") -> Texture2D:
 		var file := Pack.asset(group,id)
 		textures[key] = load(file) if not file.is_empty() else null
 		if not textures[key]:
-			if group in ["portraits","avatars"] or (group=="ui" and id.begins_with(config.advisor)):
+			if group in ["portraits","avatars"] or (group=="ui" and id.begins_with(Pack.advisor_prefix())):
 				textures[key] = blank_portrait(group!="portraits")
-			elif group=="sprites" and id.begins_with(config.advisor):
+			elif group=="sprites" and id.begins_with(Pack.advisor_prefix()):
 				textures[key] = token(0)
 			elif group=="ui" and id.begins_with("glyph_"):
 				textures[key] = token(-1)

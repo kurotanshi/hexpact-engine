@@ -62,6 +62,18 @@ static func _static_init() -> void:
 	# Third parties default to yellow, apart from both side colors in every period.
 	config.colors.get_or_add("third","F2C230")
 
+static func advisor_actor() -> bool:
+	var setting: Variant = config.get("advisor")
+	return setting is Dictionary and setting.get("presence")=="actor"
+
+static func advisor_prefix() -> String:
+	var setting: Variant = config.get("advisor")
+	if setting is String:
+		return setting
+	if setting is Dictionary and setting.get("prefix") is String:
+		return setting.prefix
+	return base.advisor if base.get("advisor") is String else "advisor_"
+
 static func read_pixel_size(value: Variant, fallback_size: float, source: String) -> float:
 	if (value is int or value is float) and is_finite(value) and value>0:
 		return value

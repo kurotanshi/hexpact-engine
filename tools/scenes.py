@@ -28,13 +28,16 @@ STAGES = theme_pack.content(PACK, "campaign.json")
 TERMS = theme_pack.content(PACK, "terms.json")
 HERO = theme_pack.content(PACK, "protagonist.json")["default_name"]["male"]["zh"]
 ADVISOR = TERMS["advisor"]["zh"].split("·")[0].strip()
+ADVISOR_SETTING = theme_pack.content(PACK, "theme.json").get("advisor")
+ADVISOR_ACTOR = isinstance(ADVISOR_SETTING, dict) and ADVISOR_SETTING.get("presence") == "actor"
 CRYSTAL = TERMS["crystal"]["zh"]
 
 STEPS = [(-2, 0), (-1, -1), (1, -1), (2, 0), (1, 1), (-1, 1)]
 EMOTES = {"exclaim": "！", "question": "？", "dots": "……", "note": "♪", "sweat": "汗", "anger": "怒", "spark": "靈光"}
 MOTIONS = {"attack": "出手", "cast": "施法", "hit": "踉蹌"}
 COMMANDS = {
-    "fade": [], "camera": [], "enter": ["who", "at"], "walk": ["who", "to"], "leave": ["who", "to"],
+    "fade": [], "camera": [], "place": ["who", "at"], "enter": ["who", "at"],
+    "move": ["who", "to"], "walk": ["who", "to"], "leave": ["who", "to"],
     "face": ["who", "to"], "act": ["who", "motion"], "emote": ["who", "icon"],
     "summon": ["who", "by", "at"], "dismiss": ["who"], "sparkle": ["at"], "shake": [],
     "wait": ["time"], "say": ["line"], "tide": ["level"], "wither": ["at"],
@@ -214,17 +217,20 @@ def check_battle(entries, board):
 
 def floats(here, actor):
     # The advisor floats beside the hero while the hero is on stage.
-    return actor == "advisor" and "hero" in here
+    return not ADVISOR_ACTOR and actor == "advisor" and "hero" in here
 
 
 def check(scene, lines, board):
     errors = []
     here = {}
     for actor, entry in scene.get("cast", {}).items():
+        if actor == "advisor" and not ADVISOR_ACTOR:
+            errors.append("cast advisor: requires advisor.presence actor")
         p = cell(entry.get("at"))
         if p is None or not stands(board, actor, p):
             errors.append(f"cast {actor}: bad position {entry.get('at')}")
-        here[actor] = p
+        else:
+            here[actor] = p
 
     def place(tag, value):
         if isinstance(value, str):
@@ -246,7 +252,7 @@ def check(scene, lines, board):
             errors.append(f"{tag}: missing {', '.join(missing)}")
             continue
         who = beat.get("who")
-        if kind in ("walk", "leave", "face", "act", "emote", "dismiss") and who not in here \
+        if kind in ("move", "walk", "leave", "face", "act", "emote", "dismiss") and who not in here \
                 and not (kind == "emote" and floats(here, who)):
             errors.append(f"{tag}: {who} is not on stage")
             continue
@@ -265,15 +271,16 @@ def check(scene, lines, board):
                 speaker_id = lines[beat["line"]]["speaker"]
                 if speaker_id not in here and not floats(here, speaker_id):
                     errors.append(f"{tag}: emote needs the speaker on stage")
-        elif kind == "enter":
+        elif kind in ("place", "enter"):
             p = cell(beat["at"])
             if who in here:
                 errors.append(f"{tag}: {who} is already on stage")
-            elif who != "hero" and who not in MASTERS:
+            elif who != "hero" and who not in MASTERS and not (ADVISOR_ACTOR and who == "advisor"):
                 errors.append(f"{tag}: {who} is not a character")
             elif p is None or not stands(board, who, p):
                 errors.append(f"{tag}: {who} cannot stand on {beat['at']}")
-            here[who] = p
+            else:
+                here[who] = p
             if "face" in beat:
                 place(tag, beat["face"])
         elif kind == "summon":
@@ -284,14 +291,15 @@ def check(scene, lines, board):
                 errors.append(f"{tag}: summoner {beat['by']} is not on stage")
             elif p is None or not stands(board, who, p):
                 errors.append(f"{tag}: {who} cannot stand on {beat['at']}")
-            here[who] = p
-        elif kind in ("walk", "leave"):
+            else:
+                here[who] = p
+        elif kind in ("move", "walk", "leave"):
             goal = cell(beat["to"])
             if goal is None or not stands(board, who, goal):
                 errors.append(f"{tag}: {who} cannot stand on {beat['to']}")
             elif route(board, who, here[who], goal) is None:
                 errors.append(f"{tag}: no route for {who} to {beat['to']}")
-            if kind == "leave":
+            elif kind == "leave":
                 here.pop(who)
             else:
                 here[who] = goal
@@ -365,9 +373,9 @@ def direction(beat, board):
     who = display(beat.get("who", ""))
     if beat.get("note"):
         return beat["note"]
-    if kind == "enter":
+    if kind in ("place", "enter"):
         return f"{who}登場。"
-    if kind == "walk":
+    if kind in ("move", "walk"):
         return f"{who}{'跑' if beat.get('run') else '走'}到{target(beat['to'], board)}。"
     if kind == "leave":
         return f"{who}{'跑' if beat.get('run') else '走'}出畫面。"
@@ -398,6 +406,7 @@ def direction(beat, board):
 
 
 def render(scripts):
+    presence = "可獨立站位與移動" if ADVISOR_ACTOR else "沒有自己的站位，主角在場時跟在主角肩旁"
     out = [
         "# 關卡間過場演出劇本",
         "",
@@ -406,9 +415,9 @@ def render(scripts):
         "",
         f"腳本格式：每關一個 `themes/{PACK.name}/scenes/stage_XX.json`，內含 `pre`（戰前）與 `post`（戰後）。"
         "每段有 `clock`（光線時刻）、`cast`（開場站位與朝向）與依序執行的 `beats`。"
-        "指令有 fade、camera、enter、walk、leave、face、act（attack／cast／hit）、emote、summon、dismiss、"
+        "指令有 fade、camera、place、enter、move、walk、leave、face、act（attack／cast／hit）、emote、summon、dismiss、"
         "sparkle、shake、wait、say、tide、wither；`say` 以 `line` 序號引用對話檔，每句恰好用一次且照順序；"
-        f"加上 `nowait` 的指令和下一步同時進行。畫面轉暗時台詞照樣顯示在黑幕上，可用來交代換場。{ADVISOR}沒有自己的站位，主角在場時跟在主角肩旁。座標是地圖格位 [x, y]。",
+        f"加上 `nowait` 的指令和下一步同時進行。畫面轉暗時台詞照樣顯示在黑幕上，可用來交代換場。{ADVISOR}{presence}。座標是地圖格位 [x, y]。",
         "",
     ]
     for index, (stage_id, script, board) in enumerate(scripts, 1):
@@ -463,6 +472,10 @@ def main():
             problems.append(f"{local.name}: unknown stage")
     for index, stage in enumerate(STAGES):
         stage_id = stage["id"]
+        speaker_id = stage.get("advisor")
+        if speaker_id is not None and (not isinstance(speaker_id, str) or (
+                speaker_id not in ("hero", "advisor", "narrator") and speaker_id not in MASTERS)):
+            problems.append(f"campaign.json {stage_id}: unknown advisor {speaker_id!r}")
         file = f"dialogue/{stage_id}.json"
         dialogue = theme_pack.content(PACK, file) if theme_pack.resolve(PACK, file).is_file() else {}
         if not isinstance(dialogue, dict):

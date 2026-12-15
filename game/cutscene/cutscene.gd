@@ -119,7 +119,8 @@ func _ready() -> void:
 	lens.light(light)
 	resized.connect(resize_view)
 	resize_view()
-	make_advisor_sprite()
+	if not Style.Pack.advisor_actor():
+		make_advisor_sprite()
 	var cast: Dictionary = scene.get("cast",{})
 	for id: String in cast:
 		var entry: Dictionary = cast[id]
@@ -182,9 +183,9 @@ func perform(beat: Dictionary) -> void:
 			await fade(1.0 if beat.get("to","black")=="black" else 0.0,float(beat.get("time",0.6)))
 		"camera":
 			await camera(beat)
-		"enter":
+		"place","enter":
 			await enter(beat)
-		"walk","leave":
+		"move","walk","leave":
 			await walk(beat)
 		"face":
 			turn(str(beat.who),beat.to)
@@ -267,7 +268,10 @@ func spawn(id: String, at: Vector2i) -> Dictionary:
 	u.pos = at
 	u.hp = 10
 	var art := id
-	if SceneScript.creature(id):
+	if id=="advisor":
+		# Reuse the default walking profile without creating a battle unit.
+		u.id = Campaign.masters.master_00.class_id
+	elif SceneScript.creature(id):
 		u.id = id
 		u.flags = Unit.CREATURE
 		u.level = 1
@@ -313,7 +317,8 @@ func make_advisor_sprite() -> void:
 	mood("calm")
 
 func mood(kind: String) -> void:
-	advisor_sprite.texture = Style.art(Style.config.advisor+kind,"sprites")
+	if advisor_sprite:
+		advisor_sprite.texture = Style.art(Style.Pack.advisor_prefix()+kind,"sprites")
 
 # Hovers at the hero's shoulder on the camera's left, bobbing a little.
 func float_advisor_sprite(delta: float) -> void:
@@ -333,7 +338,7 @@ func float_advisor_sprite(delta: float) -> void:
 	advisor_sprite_shown = true
 
 func present(id: String) -> bool:
-	return actors.has(id) or id=="advisor" and advisor_sprite.visible
+	return actors.has(id) or (id=="advisor" and advisor_sprite!=null and advisor_sprite.visible)
 
 func cell_of(value: Variant) -> Vector2i:
 	if value is String:
@@ -359,6 +364,8 @@ func enter(beat: Dictionary) -> void:
 	var actor := spawn(str(beat.who),SceneScript.cell(beat.at))
 	if beat.has("face"):
 		turn(actor.id,beat.face)
+	if beat.do=="place":
+		return
 	var piece: Piece = actor.piece
 	piece.filter.a = 0.0
 	var tween := clip()
@@ -487,6 +494,8 @@ func say(beat: Dictionary) -> void:
 	line = {"speaker":speaker,"text":story.substitute(str(words.get(lang,words.get("zh",""))))}
 	if entry.has("speaker_alias"):
 		line.speaker_alias = entry.speaker_alias
+	if entry.has("portrait"):
+		line.portrait = entry.portrait
 	history.append(line)
 	scroll = 0
 	shown = 0.0
@@ -611,7 +620,8 @@ func _process(delta: float) -> void:
 		piece.animate(clock,actor.t)
 	for piece: Piece in ghosts:
 		piece.animate(clock,1.0)
-	float_advisor_sprite(delta)
+	if advisor_sprite:
+		float_advisor_sprite(delta)
 	sort_pieces()
 	if reading:
 		queue_redraw()
@@ -637,10 +647,10 @@ func _process(delta: float) -> void:
 		lens.h_offset = 0.0
 		lens.v_offset = 0.0
 	var focus_at := lens.target
-	if spotlight=="advisor" and advisor_sprite.visible:
+	if spotlight=="advisor" and advisor_sprite and advisor_sprite.visible:
 		focus_at = advisor_sprite.position
 	var height := 0.0
-	if spotlight!="advisor" and actors.has(spotlight):
+	if actors.has(spotlight):
 		var piece: Piece = actors[spotlight].piece
 		focus_at = piece.position
 		if piece.grounded:
@@ -665,7 +675,7 @@ func head(piece: Piece) -> Vector2:
 	return lens.screen(sprite.global_position+Vector3.UP*piece.world_height())
 
 func top_of(id: String) -> Vector2:
-	if id=="advisor":
+	if id=="advisor" and advisor_sprite:
 		return lens.screen(advisor_sprite.global_position+Vector3.UP*advisor_sprite.texture.get_height()*0.5*advisor_sprite.pixel_size*Piece.upright())
 	return head(actors[id].piece)
 

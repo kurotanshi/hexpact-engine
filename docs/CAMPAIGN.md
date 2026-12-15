@@ -156,3 +156,22 @@
 啟動時會檢查關卡 ID 是否唯一、角色與陣獸是否存在、文字與獎勵設定是否完整。發佈後請保留關卡與結局 ID。新版存檔用 `stage_id` 記錄選取的關卡，`progress.cleared_ids` 和 `progress.next_id` 記錄已完成與下一關，`progress.ending` 記錄結局。調整順序後會保留原先選擇，下一次過關再依新順序找第一個未完成的關卡。已通關存檔也能接著挑戰新增關卡。已記錄的 ID 不存在時拒絕載入。
 
 只有索引的早期 v1 存檔會依目前順序轉換，無法推回先前的排序。建議在調整關卡順序前，先用新版引擎讀取並另存。
+
+## 解說角色的走位與立繪
+
+`theme.json` 的 `"advisor": "guide_"` 會沿用浮在主角肩旁的演出，等同 `"advisor": {"presence":"float","prefix":"guide_"}`。若要獨立走位，改用 `"advisor": {"presence":"actor","prefix":"guide_"}`，並依陣師圖集格式提供 `art/sprites/advisor_motion.png`。`prefix` 指定提示圖的檔名前綴，省略時沿用基底主題的字串設定，沒有基底設定時使用 `advisor_`。
+
+獨立走位時，解說角色只在過場登台，不會加入戰鬥。可在 `cast` 指定開場站位，或在 `beats` 依序放置、移動、轉向和離場。請依地圖選擇可走的格子。`enter` 可取代 `place` 加入淡入效果，`walk` 與 `move` 相同。
+
+```json
+[
+  {"do":"place","who":"advisor","at":[0,3]},
+  {"do":"move","who":"advisor","to":[1,3]},
+  {"do":"face","who":"advisor","to":[0,3]},
+  {"do":"leave","who":"advisor","to":[2,3]}
+]
+```
+
+在 `campaign.json` 的單一關卡加上 `"advisor": null` 可隱藏戰鬥左下提示欄，填 `"advisor": "master_01"` 可改用該角色的名稱和立繪。省略時沿用預設解說角色。此設定不改動過場站位或台詞的說話者。
+
+對話可逐行指定 `portrait`，例如 `{"speaker":"advisor","portrait":"worried","text":{"zh":"小心！","en":"Careful!"}}`。引擎會找 `art/portraits/advisor_worried.png`，缺圖時沿用該角色的預設立繪，下一句也會回到預設。旁白不顯示立繪。

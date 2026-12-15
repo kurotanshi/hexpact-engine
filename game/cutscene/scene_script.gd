@@ -14,12 +14,12 @@ const Pack = preload("../theme_pack.gd")
 const EMOTES: Array[String] = ["exclaim","question","dots","note","sweat","anger","spark"]
 const MOTIONS: Array[String] = ["attack","cast","hit"]
 const COMMANDS := {
-	"fade":[], "camera":[], "enter":["who","at"], "walk":["who","to"], "leave":["who","to"],
+	"fade":[], "camera":[], "place":["who","at"], "enter":["who","at"], "move":["who","to"], "walk":["who","to"], "leave":["who","to"],
 	"face":["who","to"], "act":["who","motion"], "emote":["who","icon"],
 	"summon":["who","by","at"], "dismiss":["who"], "sparkle":["at"], "shake":[],
 	"wait":["time"], "say":["line"], "tide":["level"], "wither":["at"],
 }
-const ON_STAGE: Array[String] = ["walk","leave","face","act","emote","dismiss"]
+const ON_STAGE: Array[String] = ["move","walk","leave","face","act","emote","dismiss"]
 const NONE := Vector2i(-1,-1)
 
 static func read(stage_id: String, phase: String) -> Dictionary:
@@ -74,9 +74,9 @@ static func route(board: Board, id: String, a: Vector2i, b: Vector2i) -> Array[V
 			queue.append(next)
 	return path
 
-# The advisor has no place of its own: it floats beside the hero while the hero is on stage.
+# Only the floating advisor shares the hero’s stage presence.
 static func floats(here: Dictionary, who: String) -> bool:
-	return who=="advisor" and here.has("hero")
+	return who=="advisor" and not Pack.advisor_actor() and here.has("hero")
 
 # Readable problems. An empty result means the scene can play.
 static func check(scene: Dictionary, lines: Array, board: Board, characters: Dictionary) -> PackedStringArray:
@@ -85,6 +85,8 @@ static func check(scene: Dictionary, lines: Array, board: Board, characters: Dic
 	var cast: Dictionary = scene.get("cast",{})
 	for id: String in cast:
 		var p := cell(cast[id].get("at"))
+		if id=="advisor" and not Pack.advisor_actor():
+			errors.append("cast advisor: requires advisor.presence actor")
 		if not stands(board,id,p):
 			errors.append("cast %s: bad position" % id)
 		here[id] = p
@@ -118,9 +120,10 @@ static func check(scene: Dictionary, lines: Array, board: Board, characters: Dic
 				expected = n+1
 				if beat.has("emote") and (str(beat.emote) not in EMOTES or not (here.has(lines[n].speaker) or floats(here,str(lines[n].speaker)))):
 					errors.append(tag+": bad emote")
-			"enter":
+			"place","enter":
 				var p := cell(beat.at)
-				if here.has(who) or not (who=="hero" or characters.has(who)) or not stands(board,who,p):
+				var known := who=="hero" or characters.has(who) or (who=="advisor" and Pack.advisor_actor())
+				if here.has(who) or not known or not stands(board,who,p):
 					errors.append(tag+": %s cannot enter there" % who)
 				here[who] = p
 			"summon":
@@ -128,7 +131,7 @@ static func check(scene: Dictionary, lines: Array, board: Board, characters: Dic
 				if here.has(who) or not creature(who) or not here.has(str(beat.by)) or not stands(board,who,p):
 					errors.append(tag+": %s cannot be summoned there" % who)
 				here[who] = p
-			"walk","leave":
+			"move","walk","leave":
 				var goal := cell(beat.to)
 				if not stands(board,who,goal) or (goal!=here[who] and route(board,who,here[who],goal).is_empty()):
 					errors.append(tag+": %s cannot reach the cell" % who)
