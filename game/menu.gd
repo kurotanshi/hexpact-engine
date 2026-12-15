@@ -392,10 +392,11 @@ func speaker(line: Dictionary) -> String:
 func dialogue() -> void:
 	var line: Dictionary = game.lines[game.index]
 	var id: String = line.speaker
+	var art := game.story.face_art(id,line.get("portrait"))
 	if id=="advisor":
-		image(Style.art(Style.config.advisor+"tip"),144,75,386)
-	elif id!="narrator":
-		illustration(game.story.art_id() if id=="hero" else id,98,24,640)
+		image(art,144,75,386)
+	elif art:
+		draw_texture_rect(art,Rect2(98,24,512,640),false)
 	var stage_index := Campaign.stages.size()-1 if game.phase=="ending" else game.story.selected
 	var stage: Dictionary = Campaign.stages[stage_index]
 	txt("%02d   /   "%(stage_index+1)+stage.name[game.prefs.lang],642,131,544,29,"accent",true,"display")

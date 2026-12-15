@@ -128,6 +128,18 @@ class DialogueCheckTest(unittest.TestCase):
         entry = dict(self.hp, lines=[line])
         self.assertTrue(any("portrait" in e for e in scenes.check_battle([entry], self.board)))
 
+    @patch.object(scenes, "ADVISOR_ACTS", True)
+    def test_invalid_positions_before_walk(self):
+        enter = {"do": "enter", "who": "advisor", "at": [1, 1]}
+        walk = {"do": "walk", "who": "advisor", "to": [2, 1]}
+        for scene in ({"cast": {"advisor": {"at": [0]}}, "beats": [walk]},
+                      {"beats": [enter | {"at": [0]}, walk]},
+                      {"beats": [enter, walk | {"to": [0]}, walk]}):
+            with self.subTest(scene=scene):
+                errors = scenes.check(scene, [], self.board)
+                self.assertTrue(errors)
+                self.assertIn("[0]", errors[0])
+
     def test_acting_advisor(self):
         walks = {"cast": {"hero": {"at": [0, 1]}}, "beats": [
             {"do": "enter", "who": "advisor", "at": [1, 1]},

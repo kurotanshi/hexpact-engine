@@ -242,7 +242,8 @@ def check(scene, lines, board):
             errors.append("cast advisor: the advisor floats unless companion.presence is \"actor\"")
         elif p is None or not stands(board, actor, p):
             errors.append(f"cast {actor}: bad position {entry.get('at')}")
-        here[actor] = p
+        else:
+            here[actor] = p
 
     def place(tag, value):
         if isinstance(value, str):
@@ -291,7 +292,8 @@ def check(scene, lines, board):
                 errors.append(f"{tag}: {who} is not a character")
             elif p is None or not stands(board, who, p):
                 errors.append(f"{tag}: {who} cannot stand on {beat['at']}")
-            here[who] = p
+            else:
+                here[who] = p
             if "face" in beat:
                 place(tag, beat["face"])
         elif kind == "summon":
@@ -302,14 +304,15 @@ def check(scene, lines, board):
                 errors.append(f"{tag}: summoner {beat['by']} is not on stage")
             elif p is None or not stands(board, who, p):
                 errors.append(f"{tag}: {who} cannot stand on {beat['at']}")
-            here[who] = p
+            else:
+                here[who] = p
         elif kind in ("walk", "leave"):
             goal = cell(beat["to"])
             if goal is None or not stands(board, who, goal):
                 errors.append(f"{tag}: {who} cannot stand on {beat['to']}")
             elif route(board, who, here[who], goal) is None:
                 errors.append(f"{tag}: no route for {who} to {beat['to']}")
-            if kind == "leave":
+            elif kind == "leave":
                 here.pop(who)
             else:
                 here[who] = goal
@@ -416,6 +419,7 @@ def direction(beat, board):
 
 
 def render(scripts):
+    presence = "有自己的站位，可以進場、走動和離場。" if ADVISOR_ACTS else "沒有自己的站位，主角在場時跟在主角肩旁。"
     out = [
         "# 關卡間過場演出劇本",
         "",
@@ -426,7 +430,7 @@ def render(scripts):
         "每段有 `clock`（光線時刻）、`cast`（開場站位與朝向）與依序執行的 `beats`。"
         "指令有 fade、camera、enter、walk、leave、face、act（attack／cast／hit）、emote、summon、dismiss、"
         "sparkle、shake、wait、say、tide、wither；`say` 以 `line` 序號引用對話檔，每句恰好用一次且照順序；"
-        f"加上 `nowait` 的指令和下一步同時進行。畫面轉暗時台詞照樣顯示在黑幕上，可用來交代換場。{ADVISOR}沒有自己的站位，主角在場時跟在主角肩旁。座標是地圖格位 [x, y]。",
+        f"加上 `nowait` 的指令和下一步同時進行。畫面轉暗時台詞照樣顯示在黑幕上，可用來交代換場。{ADVISOR}{presence}座標是地圖格位 [x, y]。",
         "",
     ]
     for index, (stage_id, script, board) in enumerate(scripts, 1):
