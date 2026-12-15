@@ -64,6 +64,26 @@ func clone() -> PactMap:
 	copy.remaining = remaining
 	return copy
 
+# A placement may carry an "id" so dialogue and cameras can name that unit.
+# Placements become units right after the two masters, in order.
+func placed_serial(id: Variant) -> int:
+	for i: int in placements.size():
+		var entry: Variant = placements[i]
+		if entry is Dictionary and entry.has("id") and entry.id==id:
+			return 2+i
+	return -1
+
+func placed_ids() -> Array:
+	var ids := []
+	for entry: Variant in placements:
+		if entry is Dictionary and entry.get("id") is String:
+			ids.append(entry.id)
+	return ids
+
+# Names a placement may not take, because speakers and masters already use them.
+static func valid_placed_id(id: Variant, taken: Dictionary) -> bool:
+	return id is String and not id.strip_edges().is_empty() and not taken.has(id) and id not in ["hero","advisor","narrator"] and not B.masters.has(id)
+
 func contains(p: Vector2i) -> bool:
 	return Rect2i(Vector2i.ZERO, size).has_point(p)
 

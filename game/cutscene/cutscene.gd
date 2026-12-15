@@ -55,9 +55,16 @@ var done := false
 var veil := 1.0
 var shaking := 0.0
 var spotlight := ""
+# Shared with the battle settings. Reduced motion holds figures, the ground and
+# the camera still; speed plays every timed step and each frame clock faster.
+var instant := false
+var speed := 1:
+	set(value):
+		speed = clampi(value,1,4)
 # The advisor floats beside the hero.
 var advisor_sprite: Sprite3D
 var advisor_sprite_shown := false
+var companion: Dictionary
 var clips: Array[Tween] = []
 var history: Array[Dictionary] = []
 var reading := false
@@ -109,6 +116,7 @@ func _ready() -> void:
 	land = Terrain.new()
 	view.add_child(land)
 	land.build(board,Grid.cells(board))
+	land.instant = instant
 	lens.light(light)
 	resized.connect(resize_view)
 	resize_view()
@@ -194,7 +202,7 @@ func perform(beat: Dictionary) -> void:
 			sparkle(spot(beat.at))
 			await pause(0.3)
 		"shake":
-			shaking = float(beat.get("time",0.4))
+			shaking = 0.0 if instant else float(beat.get("time",0.4))
 			await pause(shaking)
 		"wait":
 			await pause(float(beat.time))
@@ -209,7 +217,7 @@ func perform(beat: Dictionary) -> void:
 
 # Every timed step goes through here so the log can hold the scene still.
 func clip() -> Tween:
-	var tween := create_tween()
+	var tween := create_tween().set_speed_scale(speed)
 	clips.append(tween)
 	tween.finished.connect(func() -> void: clips.erase(tween))
 	return tween
@@ -270,6 +278,7 @@ func spawn(id: String, at: Vector2i) -> Dictionary:
 		art = record.get("art_id",id)
 	var piece := Piece.new()
 	piece.bare = true
+	piece.calm = instant
 	land.add_child(piece)
 	piece.build(u,art,Style.side(0))
 	# Keep the figure, its shadows and its water ring. Rings, tiles and arrows belong to the battle.
@@ -293,7 +302,8 @@ func ground(piece: Piece, cell: Vector2i) -> void:
 func make_advisor_sprite() -> void:
 	advisor_sprite = Sprite3D.new()
 	advisor_sprite.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
-	advisor_sprite.pixel_size = Piece.theme_pixel_size()
+	companion = Style.Pack.companion()
+	advisor_sprite.pixel_size = companion.pixel_size
 	advisor_sprite.scale.y = Piece.upright()
 	advisor_sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	advisor_sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
@@ -315,7 +325,10 @@ func float_advisor_sprite(delta: float) -> void:
 		return
 	var piece: Piece = hero.piece
 	var side := lens.global_basis.x
-	var goal := piece.position-side*advisor_sprite.pixel_size*23.0+lens.global_basis.z*0.4+Vector3.UP*(piece.idle_height*piece.sprite.pixel_size*Piece.upright()*0.8+0.09*sin(elapsed*2.6))
+	# Without an offset the companion keeps its original place, which scales with its pixel size.
+	var place: Vector2 = companion.get("offset",Vector2(advisor_sprite.pixel_size*23.0,piece.idle_height*piece.sprite.pixel_size*Piece.upright()*0.8))
+	var bob := 0.0 if instant else 0.09*sin(elapsed*2.6)
+	var goal := piece.position-side*place.x+lens.global_basis.z*0.4+Vector3.UP*(place.y+bob)
 	advisor_sprite.position = advisor_sprite.position.lerp(goal,1.0-exp(-delta*7.0)) if advisor_sprite_shown else goal
 	advisor_sprite.modulate.a = piece.filter.a
 	advisor_sprite_shown = true
@@ -591,11 +604,13 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	elapsed += delta
+	# The battle's frame clock: still with reduced motion, faster with speed.
+	var clock := 0.0 if instant else delta*speed
 	for actor: Dictionary in actors.values():
 		var piece: Piece = actor.piece
-		piece.animate(delta,actor.t)
+		piece.animate(clock,actor.t)
 	for piece: Piece in ghosts:
-		piece.animate(delta,1.0)
+		piece.animate(clock,1.0)
 	float_advisor_sprite(delta)
 	sort_pieces()
 	if reading:
@@ -661,7 +676,7 @@ func _draw() -> void:
 	for entry: Dictionary in emotes:
 		draw_emote(entry)
 	if not line.is_empty() and present(line.speaker) and not emotes.any(func(e: Dictionary) -> bool: return e.who==line.speaker):
-		var tip := top_of(line.speaker)+Vector2(0,-12-3*sin(elapsed*5))
+		var tip := top_of(line.speaker)+Vector2(0,-12-(0.0 if instant else 3*sin(elapsed*5)))
 		draw_colored_polygon(PackedVector2Array([tip,tip+Vector2(-7,-10),tip+Vector2(7,-10)]),c("accent"))
 		draw_polyline(PackedVector2Array([tip,tip+Vector2(-7,-10),tip+Vector2(7,-10),tip]),c("ink"),1.5,true)
 	# The veil hides the field but not the words, so a line can be read over black.

@@ -164,6 +164,8 @@ func perform() -> bool:
 	if not player.prepare(story,story.selected,phase,prefs.lang,bool(prefs.get("depth",true))):
 		player.free()
 		return false
+	player.instant = prefs.instant
+	player.speed = prefs.speed
 	scene = player
 	player.finished.connect(end_scene)
 	player.advanced.connect(audio.play.bind("dialogue_advance"))

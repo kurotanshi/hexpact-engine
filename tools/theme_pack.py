@@ -91,6 +91,34 @@ def check_camera_and_grounding(path, data):
             raise ValueError(f"{path}: grounding.{key} must be a number from 0 to {GROUNDING_LIMITS[key]:g}")
 
 
+MATERIAL_TYPES = (".tres", ".res", ".material", ".gdshader")
+
+
+def check_presentation(path, data):
+    """Companion sprite, per-terrain styles and other optional looks."""
+    companion = data.get("companion", {})
+    if not isinstance(companion, dict):
+        raise ValueError(f"{path}: companion must be an object")
+    if "pixel_size" in companion:
+        check_pixel_size(path, companion, "pixel_size")
+    offset = companion.get("offset")
+    if offset is not None and (not isinstance(offset, list) or len(offset) != 2
+                               or not all(finite(v, -4, 4) for v in offset)):
+        raise ValueError(f"{path}: companion.offset must be [left, up] from -4 to 4")
+    styles = data.get("tile_styles", {})
+    if not isinstance(styles, dict):
+        raise ValueError(f"{path}: tile_styles must be an object")
+    terrain = {row["id"] for row in read(ROOT / "data/balance/terrain.json")}
+    for key, style in styles.items():
+        if key not in terrain or not isinstance(style, dict):
+            raise ValueError(f"{path}: tile_styles.{key} must be a terrain ID with an object")
+        if "surface" in style and not finite(style["surface"], -0.2, 0.2):
+            raise ValueError(f"{path}: tile_styles.{key}.surface must be from -0.2 to 0.2")
+        material = style.get("material")
+        if material is not None and (not isinstance(material, str) or not material.endswith(MATERIAL_TYPES)):
+            raise ValueError(f"{path}: tile_styles.{key}.material must be a material or shader file")
+
+
 def content(pack, file):
     """Merge dictionaries by key. Lists such as campaigns are replaced."""
     path = resolve(pack, file)
@@ -103,6 +131,7 @@ def content(pack, file):
         if value.get("piece_outline", "side") not in ("ink", "side"):
             raise ValueError(f"{path}: piece_outline must be 'ink' or 'side'")
         check_camera_and_grounding(path, value)
+        check_presentation(path, value)
     return value
 
 

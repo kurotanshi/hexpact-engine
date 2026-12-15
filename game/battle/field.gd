@@ -83,6 +83,8 @@ var pulses: Array[Vector2i]
 var dirty: bool
 var drawing_marks: bool
 var focus_unit: int = -1
+# Playback speed of CPU turns. Figures' frame clocks run this much faster too.
+var rate := 1.0
 # 0 off, 1 background only, 2 full depth of field.
 var depth_mode := 1:
 	set(value):
@@ -341,7 +343,7 @@ func _process(delta: float) -> void:
 		marker_age += delta
 		queue_redraw()
 	for piece: Piece in pieces.values():
-		piece.animate(0 if instant else delta,progress)
+		piece.animate(0 if instant else delta*rate,progress)
 		if piece.halo.visible:
 			piece.halo.scale.x = 1+0.045*sin(elapsed*TAU/1.8)
 			piece.halo.scale.z = piece.halo.scale.x

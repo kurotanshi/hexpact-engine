@@ -49,7 +49,7 @@ func drawer_panel(kind: int) -> void:
 			txt(game.spells[id].name[game.lang],56,y+12,124,13,"paper" if ok else "muted")
 			txt(spell_info(B.spells[id]),180,y+12,144,11,"paper" if ok else "muted")
 			var description: String = game.spells[id].description[game.lang]
-			paragraph(description,55,y+22,267,2,11,"mist" if ok else "muted")
+			paragraph(game.spells[id].summary[game.lang],55,y+22,267,2,11,"mist" if ok else "muted")
 			zone(row,game.choose.bind("cast",id) if ok else Callable(),(t("picker_spell") if ok else t("unavailable"))+"\n"+Style.trajectory(B.spells[id],game.lang)+"   "+spell_info(B.spells[id])+"\n"+description,"spell",id,Style.terms.hotkeys.numbers[i])
 	else:
 		panel(right-540,size.y-624,540,536,"drawer")

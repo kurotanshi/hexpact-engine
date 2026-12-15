@@ -130,6 +130,22 @@ class ThemeToolsTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "grounding"):
                     packs.content(pack, "theme.json")
 
+    def test_companion_and_tile_styles(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            pack = Path(tmp)
+            theme = pack / "theme.json"
+            good = {"companion": {"pixel_size": 0.044, "offset": [0.5, 1.2]},
+                    "tile_styles": {"terrain_crystal1": {"surface": 0.04, "material": "art/terrain/gem.tres"}}}
+            theme.write_text(json.dumps(good))
+            self.assertEqual(packs.content(pack, "theme.json")["companion"]["offset"], [0.5, 1.2])
+            for bad in ({"companion": []}, {"companion": {"pixel_size": 0}}, {"companion": {"offset": [1]}},
+                        {"companion": {"offset": [9, 0]}}, {"tile_styles": []},
+                        {"tile_styles": {"terrain_lava": {}}}, {"tile_styles": {"terrain_plain": {"surface": 0.5}}},
+                        {"tile_styles": {"terrain_plain": {"material": "gem.png"}}}):
+                theme.write_text(json.dumps(bad))
+                with self.assertRaises(ValueError):
+                    packs.content(pack, "theme.json")
+
     def test_balance_ids(self):
         cases = packs.read(packs.ROOT / "tests/balance_ids.json")
         with tempfile.TemporaryDirectory() as tmp:

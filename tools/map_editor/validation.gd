@@ -5,6 +5,7 @@ const Style = preload("res://game/battle/skin.gd")
 const B = Model.B
 const Movement = preload("res://core/movement.gd")
 const Hex = Model.Hex
+const Board = Model.Board
 const NONE := Vector2i(-1,-1)
 
 var board: Model.Board
@@ -91,8 +92,13 @@ func check(model: Model) -> Array[Dictionary]:
 		if not gems.is_empty() and not found:
 			issue("%s %d 無法到達任何%s" % [master,side,crystal],start)
 	var counts := [1,1]
+	var named := {}
 	for u: Dictionary in board.placements:
 		var p := Vector2i(u.x,u.y)
+		if u.has("id"):
+			if not Board.valid_placed_id(u.id,named):
+				issue("單位 ID 無效或重複：%s" % str(u.id),p)
+			named[u.id] = true
 		if u.side not in [0,1] or not B.creatures.has(u.creature):
 			issue("未知的陣營或%s" % Style.terms.creature.zh,p)
 			continue

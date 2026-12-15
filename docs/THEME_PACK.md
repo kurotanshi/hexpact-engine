@@ -155,6 +155,21 @@ godot --script res://tools/capture_lighting.gd -- "$PWD/baseline.png" "$PWD/comp
 
 主題有 `grounding` 時，設定頁會多一列「場景裝飾」（完整、減量、關閉）。減量時草叢較少、漣漪和塵土較淡，關閉時不顯示漣漪和草叢，改回腳下圓形陰影。開啟「減少動態效果」或角色陣亡時，呼吸、跳步、轉身動畫與塵土都會停止，漣漪靜止不動。
 
+### 嚮導、特殊格與介面版面
+
+以下欄位都可省略，省略時畫面與舊版相同。
+
+- 過場中浮在主角身旁的嚮導可以在 `theme.json` 的 `companion` 設定自己的 `pixel_size`，以及 `offset: [左移, 上移]`（世界單位，從主角腳下算起，範圍 -4 到 4）。沒有 `pixel_size` 時沿用 `piece_pixel_size`，沒有 `offset` 時位置跟著嚮導的像素尺寸縮放。例如角色改用 0.022 時，可填 `"companion": {"pixel_size": 0.044}` 讓嚮導維持原本大小。
+- `tile_styles` 以地形 ID 為鍵，替特定地形設定 `surface`（表面高度偏移，-0.2 到 0.2）和 `material`（主題內的 `.tres`、`.res`、`.material` 或 `.gdshader` 檔）。繪製、單位站立的位置和點選都使用同一個偏移。晶石格的材質必須是著色器，引擎會照常傳入 `base_color`、`side_color`、`tip_color`、`capture` 和 `owned` 表示佔領方。
+
+```json
+"tile_styles": {"terrain_crystal1": {"surface": 0.04, "material": "art/terrain/crystal_gem.tres"}}
+```
+
+- `protagonist.json` 的 `columns`（1 到 4）指定職業選擇格的欄數，每頁六列。省略時依職業數量自動決定。
+- 法術在 `spells.json` 可另外提供 `summary` 作為簡短說明，顯示在法術清單裡。完整的 `description` 仍用在滑鼠提示和詳細資訊。沒有 `summary` 時兩處都用 `description`。
+- 教學和提示文字請描述元件本身，例如「橘色的維持費條」，不要寫它在畫面的哪個位置。主題調整版面後，寫死的位置會變成錯的說明。
+
 ## 介面語言
 
 `terms.json` 的 `title` 語言鍵決定設定與戰鬥介面的切換順序。保留 `zh`、`en`，另外加入如 `"fr": "Le gué"`，再補上同一語言的名詞、角色與劇情。缺少額外語言的雙語欄位會沿用英文。請同步調整 `language` 和 `switch_lang` 以顯示下一個語言。

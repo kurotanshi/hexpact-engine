@@ -69,6 +69,8 @@ class Board:
         self.starts = [tuple(p) for p in data["starts"]]
         self.name = data.get("name_zh", stage_id)
         self.start_time = data.get("start_time", "")
+        # Placed units that dialogue conditions and cameras can name.
+        self.placed = [u["id"] for u in data.get("units", []) if isinstance(u, dict) and isinstance(u.get("id"), str)]
 
     def contains(self, p):
         return 0 <= p[0] < self.width and 0 <= p[1] < self.height
@@ -121,15 +123,17 @@ def cell(value):
     return None
 
 
-def check_masters(when: dict, stage: dict, tag: str) -> list[str]:
+def check_masters(when: dict, stage: dict, tag: str, placed=()) -> list[str]:
     errors = []
     player = stage.get("player_master", "hero")
     present = ("master_00" if player == "hero" else player, stage.get("opponent_id"))
-    if present[0] == present[1]:
-        return [f"{tag}: both sides use {present[0]}, master ID is ambiguous"]
     fields = {"attack": ("by", "target"), "adjacent": ("a", "b")}.get(when["type"], ("target",))
     actors = [when.get(field) for field in fields]
+    if present[0] == present[1] and not all(actor in placed for actor in actors):
+        return [f"{tag}: both sides use {present[0]}, master ID is ambiguous"]
     for field, actor in zip(fields, actors):
+        if isinstance(actor, str) and actor in placed:
+            continue
         if actor == "hero":
             if player != "hero":
                 print(f"{stage['id']} {tag}: warning: {field} uses hero but player_master is {player}",
@@ -166,7 +170,7 @@ def check_battle(entries, board):
             if ("side" in when) == ("target" in when):
                 errors.append(f"{tag}: master_hp requires exactly one of side or target")
             elif "target" in when:
-                errors.extend(check_masters(when, board.stage, tag))
+                errors.extend(check_masters(when, board.stage, tag, board.placed))
             elif type(when["side"]) is not int or when["side"] not in (0, 1):
                 errors.append(f"{tag}: side must be 0 or 1")
             hp = when.get("at_most")
@@ -181,9 +185,14 @@ def check_battle(entries, board):
         elif kind in ("attack", "adjacent", "death"):
             if kind == "death" and "side" in when:
                 errors.append(f"{tag}: death requires target and does not accept side")
-            errors.extend(check_masters(when, board.stage, tag))
+            errors.extend(check_masters(when, board.stage, tag, board.placed))
         else:
             errors.append(f"{tag}: unknown when.type {kind!r}")
+        if "camera" in entry:
+            camera = entry["camera"]
+            if not isinstance(camera, str) or (camera not in board.placed and check_masters(
+                    {"type": "death", "target": camera}, board.stage, tag, board.placed)):
+                errors.append(f"{tag}: camera must name a master, hero or placed unit")
         lines = entry.get("lines")
         if not isinstance(lines, list) or not lines:
             errors.append(f"{tag}: expected nonempty lines array")

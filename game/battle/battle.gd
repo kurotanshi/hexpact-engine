@@ -779,12 +779,15 @@ func play_dialogue(events: Array, before_strike: bool = false) -> void:
 		exchange = lines
 		line_index = 0
 		dialogue_focus = pos
-		dialogue_other = Grid.NONE
+		dialogue_other = dialogue.partner(state,entry.when)
 		if lens:
 			lens.distance = distance
-		if entry.when.type in ["attack","adjacent"]:
-			dialogue_other = state.units[1-state.at(pos).side].pos
-		var unit := state.at(pos)
+		# An entry's camera names the unit to look at instead of the trigger.
+		var aimed := dialogue.camera_target(state,entry)
+		if aimed!=Grid.NONE:
+			dialogue_focus = aimed
+			dialogue_other = Grid.NONE
+		var unit := state.at(dialogue_focus)
 		field.focus_unit = unit.serial if unit else -1
 		field.stop_camera()
 		hud.zones.clear()
@@ -819,6 +822,7 @@ func animate_move(e: Dictionary) -> void:
 	var rate := speed if cpu[actor.side] else 1
 	field.refresh()
 	var motion: Tween = create_tween().set_speed_scale(rate)
+	field.rate = rate
 	var previous: Vector2i = e.from
 	var movement: int = B.creatures.get(actor.id,{}).get("movement",B.tuning.master_movement)
 	for p: Vector2i in e.path:
@@ -826,6 +830,7 @@ func animate_move(e: Dictionary) -> void:
 		motion.tween_method(field.hop.bind(e.unit,previous,p),0.0,1.0,0.16)
 		previous = p
 	await motion.finished
+	field.rate = 1.0
 
 func animate(old: State, events: Array, spell_area: Array[Vector2i] = []) -> void:
 	var rate := speed if actor and cpu[actor.side] else 1
@@ -833,8 +838,10 @@ func animate(old: State, events: Array, spell_area: Array[Vector2i] = []) -> voi
 	layout()
 	message = "   ·   ".join(messages)
 	var tween: Tween = create_tween().set_speed_scale(rate)
+	field.rate = rate
 	tween.tween_method(redraw_effects,0.0,1.0,0.72 if not field.pulses.is_empty() or not field.effects.is_empty() or messages.size()>1 else 0.32)
 	await tween.finished
+	field.rate = 1.0
 	field.finish()
 
 func play_events(old: State, events: Array, spell_area: Array[Vector2i] = []) -> PackedStringArray:

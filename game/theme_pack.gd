@@ -80,6 +80,70 @@ static func camera_pitch() -> float:
 	push_warning("theme.json camera.pitch must be from %d to %d degrees, using %d"%[PITCH_RANGE.x,PITCH_RANGE.y,DEFAULT_PITCH])
 	return DEFAULT_PITCH
 
+# Optional per-terrain look, keyed by terrain ID such as terrain_crystal1:
+# "surface" lifts the top by a small amount (drawing, standing and picking all
+# use it), "material" names a material or shader in the pack for the top.
+const SURFACE_LIMIT := 0.2
+const MATERIAL_TYPES := ["tres","res","material","gdshader"]
+
+static func tile_styles() -> Dictionary:
+	var source: Variant = config.get("tile_styles",{})
+	var result := {}
+	if not source is Dictionary:
+		push_warning("theme.json tile_styles must be an object, ignoring it")
+		return result
+	for key: Variant in source:
+		var index := -1
+		for i: int in B.terrain.size():
+			if B.terrain[i].id==key:
+				index = i
+		var style: Variant = source[key]
+		if index<0 or not style is Dictionary:
+			push_warning("theme.json tile_styles.%s is not a terrain ID with an object, ignoring it"%str(key))
+			continue
+		var entry := {"surface":0.0,"material":""}
+		if style.has("surface"):
+			if number(style.surface,-SURFACE_LIMIT,SURFACE_LIMIT):
+				entry.surface = float(style.surface)
+			else:
+				push_warning("theme.json tile_styles.%s.surface must be from -%s to %s, using 0"%[key,SURFACE_LIMIT,SURFACE_LIMIT])
+		if style.has("material"):
+			var file: Variant = style.material
+			if file is String and file.get_extension() in MATERIAL_TYPES and FileAccess.file_exists(resolve(file)):
+				entry.material = resolve(file)
+			else:
+				push_warning("theme.json tile_styles.%s.material must be a material or shader file in the pack, ignoring it"%key)
+		result[index] = entry
+	return result
+
+static func tile_material(file: String) -> Material:
+	if file.is_empty():
+		return null
+	var resource: Resource = load(file)
+	if resource is Shader:
+		var shaded := ShaderMaterial.new()
+		shaded.shader = resource
+		return shaded
+	return resource as Material
+
+# The figure that floats beside the hero in cutscenes. It keeps its own pixel
+# size, and an optional offset [left, up] in world units from the hero's feet.
+static func companion() -> Dictionary:
+	var source: Variant = config.get("companion",{})
+	if not source is Dictionary:
+		push_warning("theme.json companion must be an object, ignoring it")
+		source = {}
+	var size := read_pixel_size(config.get("piece_pixel_size",0.044),0.044,"theme.json")
+	var result := {"pixel_size":size}
+	if source.has("pixel_size"):
+		result.pixel_size = read_pixel_size(source.pixel_size,size,"theme.json companion")
+	var offset: Variant = source.get("offset")
+	if offset is Array and offset.size()==2 and number(offset[0],-4.0,4.0) and number(offset[1],-4.0,4.0):
+		result.offset = Vector2(offset[0],offset[1])
+	elif offset!=null:
+		push_warning("theme.json companion.offset must be [left, up] from -4 to 4, ignoring it")
+	return result
+
 # Empty when the theme has no grounding block. Missing or invalid keys turn
 # only their own part off, so a theme can adopt one effect at a time.
 static func grounding() -> Dictionary:
@@ -185,7 +249,7 @@ static func asset(group: String, name: String = "") -> String:
 	return ""
 
 # Display rows can translate existing entries but cannot change battle rules.
-const DISPLAY_FIELDS := ["name","description","weapon","oath_line","attack_name","skill_name","faction","arc","personality"]
+const DISPLAY_FIELDS := ["name","description","summary","weapon","oath_line","attack_name","skill_name","faction","arc","personality"]
 
 static func apply_text(records: Dictionary, rows: Array) -> void:
 	for row: Dictionary in rows:
@@ -230,5 +294,12 @@ static func records(table: String) -> Dictionary:
 		var rows: Variant = json_at(path(pack,file))
 		if rows is Array:
 			apply_text(result,rows)
+	if table=="spells":
+		# Lists show the short summary, tooltips the full description.
+		for record: Dictionary in result.values():
+			var summary: Dictionary = record.get("summary",{})
+			for lang: String in record.description:
+				summary.get_or_add(lang,record.description[lang])
+			record.summary = summary
 	fill_languages(result)
 	return result

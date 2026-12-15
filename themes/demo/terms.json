@@ -399,8 +399,8 @@
     "en": "No space"
   },
   "tray_hint": {
-    "zh": "快捷列沒有空位。請用下方指令，或按 1–4。",
-    "en": "No room for the quick bar. Use the bottom bar or keys 1–4."
+    "zh": "快捷列沒有空位。請用指令列，或按 1–4。",
+    "en": "No room for the quick bar. Use the command bar or keys 1–4."
   },
   "refund": {
     "zh": "遣散後不退還召喚 MP。",
@@ -448,7 +448,7 @@
       "en": "Choose an ally. Dismissal costs no time and refunds no MP."
     },
     "first": {
-      "zh": "第一隻陣獸到場了！每個整點都要支付維持費，留意右欄橘條。",
+      "zh": "第一隻陣獸到場了！每個整點都要支付維持費，留意橘色的維持費條。",
       "en": "First summon! Watch the orange upkeep bar. Payment is due on the hour."
     },
     "deficit": {

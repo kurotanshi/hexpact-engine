@@ -76,6 +76,10 @@ static func top(index: int) -> Texture2D:
 func surface(index: int) -> Material:
 	if materials.has(index):
 		return materials[index]
+	var styled := Style.Pack.tile_material(Grid.STYLES.get(index,{}).get("material",""))
+	if styled:
+		materials[index] = styled
+		return styled
 	var tex := top(index)
 	var tint := Color(TILES[index])
 	if index in [6,7,8,9]:
@@ -98,6 +102,18 @@ func surface(index: int) -> Material:
 		materials[index] = mat
 	return materials[index]
 
+# A theme's crystal material must be a shader: owners recolour it through the
+# same base_color, side_color, tip_color, capture and owned parameters.
+static func crystal_material(tile: int) -> ShaderMaterial:
+	var styled := Style.Pack.tile_material(Grid.STYLES.get(tile,{}).get("material",""))
+	if styled is ShaderMaterial:
+		return styled.duplicate() as ShaderMaterial
+	if styled:
+		push_warning("tile_styles material for crystals must be a shader, using the default")
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("crystal.gdshader")
+	return mat
+
 static func crystal_palette(side: int) -> PackedColorArray:
 	var ends: Array = Style.config.crystals[["a","b","neutral"][side]]
 	return PackedColorArray([Color(ends[0]),GEMS[side],Color(ends[1])])
@@ -114,8 +130,7 @@ func build(board: Board, tiles: Array[Vector2i]) -> void:
 		if tile == 11:
 			continue
 		if board.crystal(p):
-			var mat := ShaderMaterial.new()
-			mat.shader = preload("crystal.gdshader")
+			var mat := crystal_material(tile)
 			mat.set_shader_parameter("animate",not instant)
 			var gem := instance(self,column,mat)
 			gem.transform = column_transform(Grid.center(board,p))

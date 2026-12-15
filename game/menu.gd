@@ -14,6 +14,7 @@ const SETTING_KEYS := ["lang","compact","speed","fullscreen","instant","click_at
 const DECOR_ROW := 7
 const DECOR_STEP := 37
 var jobs := selectable_jobs(Style.Pack.dictionary("protagonist.json"))
+var columns_setting := configured_columns(Style.Pack.dictionary("protagonist.json"))
 var items: Array[Dictionary] = []
 var album_index := 0
 var ending_index := 0
@@ -201,19 +202,33 @@ static func selectable_jobs(config: Dictionary) -> Array:
 func default_job() -> String:
 	return "class_04" if "class_04" in jobs else jobs[0]
 
+# protagonist.json "columns" (1–4) sets the class grid; otherwise up to six rows.
+static func configured_columns(config: Dictionary) -> int:
+	var value: Variant = config.get("columns")
+	if value==null:
+		return 0
+	if (value is int or value is float) and value==roundf(value) and value>=1 and value<=4:
+		return int(value)
+	push_warning("protagonist.json columns must be a whole number from 1 to 4")
+	return 0
+
 func job_columns() -> int:
+	if columns_setting>0:
+		return columns_setting
 	return mini(3,ceili(jobs.size()/6.0))
 
 func job_grid() -> void:
 	var columns := job_columns()
 	var step := 585.0/columns
-	var page := jobs.find(game.job)/18
-	if jobs.size()>18:
-		button("‹",449,12,48,38,select_job.bind(jobs[maxi(0,page*18-18)]),false,page>0)
-		txt("%d / %d"%[page+1,ceili(jobs.size()/18.0)],499,31,66,16,"accent",true)
-		button("›",567,12,48,38,select_job.bind(jobs[mini(jobs.size()-1,page*18+18)]),false,(page+1)*18<jobs.size())
-	for i: int in mini(18,jobs.size()-18*page):
-		var id: String = jobs[18*page+i]
+	# Six rows a page, as many columns as the theme or the class count asks for.
+	var per_page := columns*6
+	var page := jobs.find(game.job)/per_page
+	if jobs.size()>per_page:
+		button("‹",449,12,48,38,select_job.bind(jobs[maxi(0,page*per_page-per_page)]),false,page>0)
+		txt("%d / %d"%[page+1,ceili(jobs.size()/float(per_page))],499,31,66,16,"accent",true)
+		button("›",567,12,48,38,select_job.bind(jobs[mini(jobs.size()-1,page*per_page+per_page)]),false,(page+1)*per_page<jobs.size())
+	for i: int in mini(per_page,jobs.size()-per_page*page):
+		var id: String = jobs[per_page*page+i]
 		var label: String = classes[id].name[game.prefs.lang]
 		button(label,38+i%columns*step,119+i/columns*38,step-6,34,select_job.bind(id),id==game.job,true,"",t("choose_class")+" · "+label)
 

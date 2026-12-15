@@ -74,9 +74,14 @@ static func valid_board(map: Dictionary) -> bool:
 		owners[pos] = entry[2]
 	if not Board.valid_owners(map.terrain,owners):
 		return false
+	var named := {}
 	for u: Variant in map.placements:
 		if not u is Dictionary or not between(u.get("side"),0,1) or not B.creatures.has(u.get("creature")):
 			return false
+		if u.has("id"):
+			if not Board.valid_placed_id(u.id,named):
+				return false
+			named[u.id] = true
 		var pos := [u.get("x"),u.get("y")]
 		if not point(pos,size) or occupied.has(pos) or not between(u.get("facing",0),0,5):
 			return false

@@ -2,13 +2,20 @@ extends RefCounted
 
 const Board = preload("res://core/battle_map.gd")
 const Hex = preload("res://core/hex.gd")
+const Pack = preload("res://game/theme_pack.gd")
 const NONE := Vector2i(-1,-1)
 const HALF := 0.8660254
 const STEP := 0.42
 const BASE := -0.93
+# Small per-terrain lifts from the theme's tile_styles, by terrain index.
+static var STYLES: Dictionary = Pack.tile_styles()
 
+static func surface(tile: int) -> float:
+	return STYLES[tile].surface if STYLES.has(tile) else 0.0
+
+# Top centre of a cell. Drawing, standing and picking all start from here.
 static func center(board: Board, p: Vector2i) -> Vector3:
-	return Vector3(Hex.doubled(p).x * HALF, board.elevation(p) * STEP, p.y * 1.5)
+	return Vector3(Hex.doubled(p).x * HALF, board.elevation(p) * STEP + surface(board.tile(p)), p.y * 1.5)
 
 static func cells(board: Board) -> Array[Vector2i]:
 	var result: Array[Vector2i] = []

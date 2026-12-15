@@ -601,5 +601,5 @@ func move_map(point: Vector2) -> void:
 	var row := clampi(roundi(world.y/1.5),0,game.state.board.size.y-1)
 	var col := clampi(roundi((world.x/Grid.HALF-(row&1))/2),0,game.state.board.size.x-1)
 	game.field.lens.jump(world)
-	game.field.lens.target.y = game.state.board.elevation(Vector2i(col,row))*Grid.STEP
+	game.field.lens.target.y = Grid.center(game.state.board,Vector2i(col,row)).y
 	game.field.lens.update_pose()
