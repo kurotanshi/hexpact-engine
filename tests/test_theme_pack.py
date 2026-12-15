@@ -50,6 +50,17 @@ class ThemeToolsTest(unittest.TestCase):
                     contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
                 packs.selected([])
 
+    def test_save_namespace(self):
+        with tempfile.TemporaryDirectory(dir=packs.ROOT) as tmp, tempfile.TemporaryDirectory() as output:
+            pack = Path(tmp)
+            for good in ("harbor", "harbor-2", "h_1"):
+                (pack / "pack.json").write_text(json.dumps({"id": pack.name, "save_namespace": good}))
+                self.assertEqual(packs.check_manifest(pack)["save_namespace"], good)
+            for bad in ("", "Harbor", "-x", "a/b", "x" * 33, 3):
+                (pack / "pack.json").write_text(json.dumps({"id": pack.name, "save_namespace": bad}))
+                with self.subTest(bad=bad), self.assertRaisesRegex(ValueError, "save_namespace"):
+                    packs.stage_export(pack, Path(output))
+
     def test_demo_export(self):
         pack, _ = packs.selected(["--theme=demo"])
         with tempfile.TemporaryDirectory() as tmp:

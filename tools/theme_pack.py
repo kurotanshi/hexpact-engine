@@ -379,7 +379,20 @@ def audio_dir(pack):
     return pack / root
 
 
+SAVE_NAMESPACE = re.compile(r"[a-z0-9][a-z0-9_-]{0,31}")
+
+
+def check_manifest(pack):
+    path = pack / "pack.json"
+    manifest = read(path) if path.is_file() else {}
+    name = manifest.get("save_namespace")
+    if name is not None and (not isinstance(name, str) or not SAVE_NAMESPACE.fullmatch(name)):
+        raise ValueError(f"{pack / 'pack.json'}: save_namespace must be 1 to 32 lower-case letters, digits, _ or -")
+    return manifest
+
+
 def stage_export(pack, target):
+    check_manifest(pack)
     # Import only the engine, the selected pack and its fallback resources.
     for directory in ("core", "game", "data"):
         shutil.copytree(ROOT / directory, target / directory,

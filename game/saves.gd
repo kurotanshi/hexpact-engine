@@ -7,8 +7,22 @@ const Pack = preload("theme_pack.gd")
 const OPTIONS := {"lang":"zh","compact":false,"speed":1,"fullscreen":false,"master_volume":100,"ui_volume":80,"mute":false,"music":80,"effects":80,"instant":false,"click_attack":false,"depth":true,"decor":2}
 const SLOTS := ["auto","slot1","slot2","slot3"]
 
+# "save_namespace" in pack.json fixes a pack's save file names, whether it is
+# the base pack (an exported game) or not (development). Without it the base
+# pack keeps the plain names and other packs use their ID. Files under other
+# names are never read, moved or overwritten.
+const NAMESPACE := "^[a-z0-9][a-z0-9_-]{0,31}$"
+
+static func save_prefix(manifest: Dictionary, pack_id: String, is_base: bool) -> String:
+	var chosen: Variant = manifest.get("save_namespace")
+	if chosen is String and RegEx.create_from_string(NAMESPACE).search(chosen):
+		return chosen+"-"
+	if chosen!=null:
+		push_warning("pack.json save_namespace must be 1 to 32 lower-case letters, digits, _ or -, ignoring it")
+	return "" if is_base else pack_id+"-"
+
 static func slot_path(slot: String) -> String:
-	var prefix := "" if slot=="settings" or Pack.id==Pack.default_id else Pack.id+"-"
+	var prefix := "" if slot=="settings" else save_prefix(Pack.manifest,Pack.id,Pack.id==Pack.default_id)
 	return "user://%s%s.json" % [prefix,slot]
 
 static func read(slot: String, errors: Dictionary = {}) -> Dictionary:
