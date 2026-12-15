@@ -393,7 +393,7 @@ func advisor_content() -> PackedStringArray:
 	if game.phase==Phase.MOVE and game.field.located<0 and game.field.hover==Grid.NONE:
 		cell = Grid.NONE
 	var u := s.at(cell)
-	var title := t("advisor")
+	var title := game.panel_name()
 	var text := ""
 	if game.phase!=Phase.PLAY:
 		text = game.tip(Phase.keys()[game.phase].to_lower())
@@ -448,6 +448,9 @@ func advisor_content() -> PackedStringArray:
 	return [title,text]
 
 func advisor() -> void:
+	var who: Variant = game.panel_speaker()
+	if who==null:
+		return
 	var content := advisor_content()
 	var title := content[0]
 	var text := content[1]
@@ -457,7 +460,7 @@ func advisor() -> void:
 	var age := 1.0 if instant else elapsed-line_start
 	var mood := "warn" if warning!="" else ("tip" if help!="" or game.phase!=Phase.MOVE or game.tutorial!="" else "calm")
 	var shake := 2*sin(age*TAU/0.08) if age<0.16 and mood=="warn" else 0.0
-	var portrait_tex := Style.art(Style.config.advisor+mood)
+	var portrait_tex := Style.art(Style.config.advisor+mood) if who=="advisor" else game.campaign.panel_art(who,mood)
 	var start := 8 if game.phase==Phase.PLAY and not collapsed else command_width()+16
 	if collapsed:
 		panel(start,size.y-64+shake,56,56)
@@ -476,7 +479,7 @@ func advisor() -> void:
 		if portrait_tex!=Style.blank_portrait(true):
 			left = 88
 			image(portrait_tex,4+shake,4,72)
-			zone(Rect2(4,4,72,72),Callable(),t("advisor"))
+			zone(Rect2(4,4,72,72),Callable(),game.panel_name())
 		zone(Rect2(left,6,width-left-108,24),Callable(),title)
 		txt(title,left,18,width-left-108,16,"low" if mood=="warn" else "frost",false,"display")
 		alpha = minf(1,age/0.09)

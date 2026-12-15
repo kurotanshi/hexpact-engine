@@ -6,6 +6,7 @@ Usage: python3 tools/scenes.py          # check, then rewrite design/cutscenes.m
 Mirrors game/cutscene/scene_script.gd so the scripts can be checked without Godot.
 """
 import json
+import re
 import sys
 
 if __package__:
@@ -29,6 +30,9 @@ TERMS = theme_pack.content(PACK, "terms.json")
 HERO = theme_pack.content(PACK, "protagonist.json")["default_name"]["male"]["zh"]
 ADVISOR = TERMS["advisor"]["zh"].split("·")[0].strip()
 CRYSTAL = TERMS["crystal"]["zh"]
+THEME = theme_pack.content(PACK, "theme.json")
+COMPANION = THEME.get("companion", {}) if isinstance(THEME.get("companion", {}), dict) else {}
+ADVISOR_ACTS = COMPANION.get("presence", "float") == "actor"
 
 STEPS = [(-2, 0), (-1, -1), (1, -1), (2, 0), (1, 1), (-1, 1)]
 EMOTES = {"exclaim": "！", "question": "？", "dots": "……", "note": "♪", "sweat": "汗", "anger": "怒", "spark": "靈光"}
@@ -205,6 +209,8 @@ def check_battle(entries, board):
             actor = line.get("speaker")
             if not isinstance(actor, str) or (actor not in MASTERS and actor not in ("hero", "advisor", "narrator")):
                 errors.append(f"{label}: unknown speaker {actor!r}")
+            if "portrait" in line and not portrait_variant(line["portrait"]):
+                errors.append(f"{label}: portrait must be a lowercase name such as worried")
             text = line.get("text")
             for lang in ("zh", "en"):
                 if not isinstance(text, dict) or not isinstance(text.get(lang), str) or not text[lang].strip():
@@ -212,9 +218,19 @@ def check_battle(entries, board):
     return errors
 
 
+def portrait_variant(value):
+    # Mirrors Campaign.portrait_variant: the picture is <speaker>_<variant>.png.
+    return isinstance(value, str) and re.fullmatch(r"[a-z0-9_]{1,32}", value) is not None
+
+
 def floats(here, actor):
-    # The advisor floats beside the hero while the hero is on stage.
-    return actor == "advisor" and "hero" in here
+    # A floating advisor rides beside the hero while the hero is on stage.
+    return actor == "advisor" and "hero" in here and not ADVISOR_ACTS
+
+
+def cast_member(actor):
+    # An acting advisor (companion.presence "actor") enters and walks like anyone else.
+    return actor == "hero" or actor in MASTERS or (actor == "advisor" and ADVISOR_ACTS)
 
 
 def check(scene, lines, board):
@@ -222,7 +238,9 @@ def check(scene, lines, board):
     here = {}
     for actor, entry in scene.get("cast", {}).items():
         p = cell(entry.get("at"))
-        if p is None or not stands(board, actor, p):
+        if actor == "advisor" and not ADVISOR_ACTS:
+            errors.append("cast advisor: the advisor floats unless companion.presence is \"actor\"")
+        elif p is None or not stands(board, actor, p):
             errors.append(f"cast {actor}: bad position {entry.get('at')}")
         here[actor] = p
 
@@ -269,7 +287,7 @@ def check(scene, lines, board):
             p = cell(beat["at"])
             if who in here:
                 errors.append(f"{tag}: {who} is already on stage")
-            elif who != "hero" and who not in MASTERS:
+            elif not cast_member(who):
                 errors.append(f"{tag}: {who} is not a character")
             elif p is None or not stands(board, who, p):
                 errors.append(f"{tag}: {who} cannot stand on {beat['at']}")
@@ -481,6 +499,10 @@ def main():
         board = Board(map_id, stage)
         for error in check_battle(dialogue.get("battle", []), board):
             problems.append(f"{file} {error}")
+        for phase in PHASES:
+            for j, line in enumerate(dialogue.get(phase, [])):
+                if isinstance(line, dict) and "portrait" in line and not portrait_variant(line["portrait"]):
+                    problems.append(f"{file} {phase}[{j}]: portrait must be a lowercase name such as worried")
         if not path.is_file():
             continue
         script = json.loads(path.read_text(encoding="utf-8"))

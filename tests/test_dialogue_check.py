@@ -118,3 +118,24 @@ class DialogueCheckTest(unittest.TestCase):
                     redirect_stdout(output), self.assertRaises(SystemExit):
                 scenes.main()
             self.assertIn("extra: missing map and skirmish fallback", output.getvalue())
+
+    def test_portrait_variants(self):
+        for good in ("worried", "smile_2", "01"):
+            self.assertTrue(scenes.portrait_variant(good))
+        for bad in ("", "Worried", "../x", "a b", 3, "x" * 33):
+            self.assertFalse(scenes.portrait_variant(bad))
+        line = dict(self.line, portrait="Worried")
+        entry = dict(self.hp, lines=[line])
+        self.assertTrue(any("portrait" in e for e in scenes.check_battle([entry], self.board)))
+
+    def test_acting_advisor(self):
+        walks = {"cast": {"hero": {"at": [0, 1]}}, "beats": [
+            {"do": "enter", "who": "advisor", "at": [1, 1]},
+            {"do": "walk", "who": "advisor", "to": [2, 1]},
+            {"do": "leave", "who": "advisor", "to": [3, 1]}]}
+        self.assertTrue(any("advisor is not a character" in e for e in scenes.check(walks, [], self.board)))
+        self.assertTrue(scenes.check({"cast": {"advisor": {"at": [1, 1]}}}, [], self.board))
+        with patch.object(scenes, "ADVISOR_ACTS", True):
+            self.assertEqual(scenes.check(walks, [], self.board), [])
+            self.assertEqual(scenes.check({"cast": {"advisor": {"at": [1, 1]}}}, [], self.board), [])
+            self.assertFalse(scenes.floats({"hero": (0, 1)}, "advisor"))

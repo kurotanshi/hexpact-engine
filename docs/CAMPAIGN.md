@@ -33,6 +33,8 @@
 
 陣師法術由 [`balance/masters.json` 的 `skills`](THEME_PACK.md#自訂陣師法術) 決定。主角使用 `master_00` 的清單，客座陣師與對手使用各自的清單。關卡的 `player_creatures` 和 `opponent_creatures` 只改變召喚名單。
 
+戰鬥畫面左下角的提示欄預設由嚮導（`advisor`）說話。某一關可設 `"advisor": "master_03"`（陣師 ID 或 `hero`），改由那位角色顯示在提示欄，欄位顯示他的小頭像和名字。小頭像可另外準備 `<頭像名>_calm`、`_tip`、`_warn` 三種心情，缺圖時用一般小頭像。設 `"advisor": null` 則整個提示欄不出現，例如嚮導本人就是這關的對手。沒有這一欄時與舊版相同。
+
 每關可用 `player_adjustment` 和 `opponent_adjustment` 分別指定雙方陣師的能力索引，含由其他角色帶隊的關卡。限整數 0–39，省略的一方沿用 `tuning.adjustment`（預設 0）。索引同時決定職業能力、移動力和 MP 上限。讀取戰鬥存檔沿用開局時的索引。
 
 ## 第三方援軍
@@ -150,6 +152,7 @@
 - 關卡的 `collectibles` 陣列列出首次過關獎勵。每件填入 `creature`（全戰役唯一的陣獸 ID）、`name`、`description`（中英文）與 `image`（主題 UI 圖片名，不含副檔名）。收藏品與召喚清單分開設定。取得時會在選關畫面提示，點「收藏冊」可翻閱圖片、說明與取得關卡。獨立主題請在 `terms.json` 提供 `album` 按鈕文字。
 - 最後一關可加入 `endings` 陣列。各選項提供唯一 `id`、中英文 `name` 和非空的 `lines`。全部通關後，選項會出現在通關畫面。選定時自動存檔並播放對話，讀回後可重看選定的結局。
 - 每行對話可加 `"speaker_alias": {"zh":"渡船人","en":"Ferryman"}`，只替換該行和紀錄中的顯示名稱。立繪、場上演出及觸發條件仍使用 `speaker`。
+- 每行對話可加 `"portrait": "worried"`（小寫英數字和底線，最多 32 字），換成這一行的表情立繪 `portraits/<speaker>_worried.png`，主角用自己的立繪名稱。嚮導讀 `<嚮導前綴>worried`，和它的 `calm`、`tip`、`warn` 放在一起。找不到圖時用平常的立繪，不會報錯。
 
 ## 關卡 ID 與舊存檔
 

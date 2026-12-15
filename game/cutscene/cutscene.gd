@@ -273,6 +273,10 @@ func spawn(id: String, at: Vector2i) -> Dictionary:
 		u.id = id
 		u.flags = Unit.CREATURE
 		u.level = 1
+	elif id=="advisor":
+		# An acting advisor walks like the hero, with its own motion sheet.
+		u.id = story.hero().class_id
+		art = Style.Pack.advisor_art()
 	else:
 		var record: Dictionary = story.hero() if id=="hero" else Campaign.masters[id]
 		u.id = record.class_id
@@ -320,7 +324,7 @@ func mood(kind: String) -> void:
 # Hovers at the hero's shoulder on the camera's left, bobbing a little.
 func float_advisor_sprite(delta: float) -> void:
 	var hero: Dictionary = actors.get("hero",{})
-	advisor_sprite.visible = not hero.is_empty() and advisor_sprite.texture!=null
+	advisor_sprite.visible = not hero.is_empty() and advisor_sprite.texture!=null and companion.presence=="float"
 	if not advisor_sprite.visible:
 		advisor_sprite_shown = false
 		return
@@ -521,6 +525,8 @@ func say(beat: Dictionary) -> void:
 	line = {"speaker":speaker,"text":story.substitute(str(words.get(lang,words.get("zh",""))))}
 	if entry.has("speaker_alias"):
 		line.speaker_alias = entry.speaker_alias
+	if entry.has("portrait"):
+		line.portrait = entry.portrait
 	history.append(line)
 	scroll = 0
 	shown = 0.0
@@ -674,7 +680,7 @@ func _process(delta: float) -> void:
 	if spotlight=="advisor" and advisor_sprite.visible:
 		focus_at = advisor_sprite.position
 	var height := 0.0
-	if spotlight!="advisor" and actors.has(spotlight):
+	if actors.has(spotlight):
 		var piece: Piece = actors[spotlight].piece
 		focus_at = piece.position
 		if piece.grounded:
@@ -699,7 +705,7 @@ func head(piece: Piece) -> Vector2:
 	return lens.screen(sprite.global_position+Vector3.UP*piece.world_height())
 
 func top_of(id: String) -> Vector2:
-	if id=="advisor":
+	if id=="advisor" and not actors.has(id):
 		return lens.screen(advisor_sprite.global_position+Vector3.UP*advisor_sprite.texture.get_height()*0.5*advisor_sprite.pixel_size*Piece.upright())
 	return head(actors[id].piece)
 

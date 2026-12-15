@@ -47,6 +47,8 @@ static func validation_error() -> String:
 				return path+key+" requires zh and en text"
 		if not masters.has(stage.get("opponent_id")):
 			return path+"opponent_id unknown"
+		if not panel_speaker(stage_advisor(stage)):
+			return path+"advisor must be null, hero, advisor or a master ID"
 		if stage.get("player_master","hero")!="hero" and not masters.has(stage.player_master):
 			return path+"player_master unknown"
 		for key: String in ["unlock_creatures","player_creatures","opponent_creatures"]:
@@ -168,15 +170,51 @@ func speaker_name(id: String, lang: String, alias: Variant = {}) -> String:
 		return masters[id].name[lang]
 	return Style.terms["advisor" if id=="advisor" else "narrator"][lang]
 
-func face_art(id: String) -> Texture2D:
+# A line's portrait variant reads <speaker>_<variant>.png beside the usual
+# portrait (for the advisor, <advisor prefix><variant>.png beside its moods),
+# falling back to the usual portrait when the theme has no such picture.
+func face_art(id: String, variant: Variant = "") -> Texture2D:
+	var group := "portraits"
+	var name := id
 	match id:
 		"narrator":
 			return null
 		"advisor":
-			return Style.art(Style.config.advisor+"tip")
+			group = "ui"
+			name = Style.config.advisor+"tip"
 		"hero":
-			return Style.art(art_id(),"portraits")
-	return Style.art(id,"portraits")
+			name = art_id()
+	if variant is String and portrait_variant(variant):
+		var styled: String = Style.config.advisor+variant if id=="advisor" else name+"_"+variant
+		if not Style.Pack.asset(group,styled).is_empty():
+			return Style.art(styled,group)
+	return Style.art(name,group)
+
+# The advisor panel's picture for a mood (calm, tip, warn). The advisor keeps
+# its mood pictures; another speaker shows its avatar, or <avatar>_<mood>.png.
+func panel_art(id: String, mood: String) -> Texture2D:
+	if id=="advisor":
+		return Style.art(Style.config.advisor+mood)
+	var name := art_id() if id=="hero" else id
+	if not Style.Pack.asset("avatars",name+"_"+mood).is_empty():
+		return Style.art(name+"_"+mood,"avatars")
+	return Style.art(name,"avatars")
+
+static func portrait_variant(value: Variant) -> bool:
+	if not value is String or value.is_empty() or value.length()>32:
+		return false
+	for c: String in value:
+		if not (c>="a" and c<="z" or c>="0" and c<="9" or c=="_"):
+			return false
+	return true
+
+# Who fills the battle's advisor panel on this stage: "advisor" unless the
+# stage names another speaker, or null when the stage hides the panel.
+static func stage_advisor(stage: Dictionary) -> Variant:
+	return stage.get("advisor","advisor")
+
+static func panel_speaker(value: Variant) -> bool:
+	return value==null or value is String and (value in ["hero","advisor"] or masters.has(value))
 
 func dialogue(index: int) -> Dictionary:
 	return Style.Pack.dictionary("dialogue/%s.json" % stages[index].id)
@@ -191,6 +229,8 @@ func localized(entries: Array, lang: String) -> Array[Dictionary]:
 			var row := {"speaker":entry.speaker,"text":substitute(line)}
 			if entry.has("speaker_alias"):
 				row.speaker_alias = entry.speaker_alias
+			if entry.has("portrait"):
+				row.portrait = entry.portrait
 			result.append(row)
 	return result
 

@@ -74,9 +74,13 @@ static func route(board: Board, id: String, a: Vector2i, b: Vector2i) -> Array[V
 			queue.append(next)
 	return path
 
-# The advisor has no place of its own: it floats beside the hero while the hero is on stage.
+# A floating advisor has no place of its own: it rides beside the hero while the
+# hero is on stage. An acting advisor enters, walks and leaves like anyone else.
 static func floats(here: Dictionary, who: String) -> bool:
-	return who=="advisor" and here.has("hero")
+	return who=="advisor" and here.has("hero") and not Pack.advisor_acts()
+
+static func cast_member(who: String, characters: Dictionary) -> bool:
+	return who=="hero" or characters.has(who) or who=="advisor" and Pack.advisor_acts()
 
 # Readable problems. An empty result means the scene can play.
 static func check(scene: Dictionary, lines: Array, board: Board, characters: Dictionary) -> PackedStringArray:
@@ -85,7 +89,7 @@ static func check(scene: Dictionary, lines: Array, board: Board, characters: Dic
 	var cast: Dictionary = scene.get("cast",{})
 	for id: String in cast:
 		var p := cell(cast[id].get("at"))
-		if not stands(board,id,p):
+		if id=="advisor" and not Pack.advisor_acts() or not stands(board,id,p):
 			errors.append("cast %s: bad position" % id)
 		here[id] = p
 	var expected := 0
@@ -120,7 +124,7 @@ static func check(scene: Dictionary, lines: Array, board: Board, characters: Dic
 					errors.append(tag+": bad emote")
 			"enter":
 				var p := cell(beat.at)
-				if here.has(who) or not (who=="hero" or characters.has(who)) or not stands(board,who,p):
+				if here.has(who) or not cast_member(who,characters) or not stands(board,who,p):
 					errors.append(tag+": %s cannot enter there" % who)
 				here[who] = p
 			"summon":
