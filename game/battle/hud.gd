@@ -171,7 +171,7 @@ func board_actions(anchor: Vector2, safe: Rect2) -> void:
 	var occupied: Array[Rect2] = []
 	for piece: Battle.Field.Piece in field.pieces.values():
 		var foot := field.lens.screen(piece.position)/scale
-		var height := piece.idle_height*piece.sprite.pixel_size*piece.sprite.scale.y
+		var height := piece.world_height()
 		var top := field.lens.screen(piece.position+Vector3.UP*height)/scale
 		var margin := maxf(24.0,(foot.y-top.y)*0.55)
 		occupied.append(Rect2(foot.x-margin,top.y-6,2*margin,foot.y-top.y+34).abs())

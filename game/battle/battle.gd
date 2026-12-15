@@ -990,9 +990,9 @@ func play_events(old: State, events: Array, spell_area: Array[Vector2i] = []) ->
 						sound.emit(Cues.HEAL)
 					if not healed.has(unit.pos):
 						healed.append(unit.pos)
-				add_fx(unit.pos,"%+d" % e.delta,Style.c("b") if e.delta<0 else Style.c("gain"))
+				add_fx(unit.pos,"%+d" % e.delta,Style.c("b") if e.delta<0 else Style.c("gain"),e.unit)
 			"status","expiry":
-				add_fx(state.units[e.unit].pos,word("status",e.get("mask",0)),Style.c("spread"))
+				add_fx(state.units[e.unit].pos,word("status",e.get("mask",0)),Style.c("spread"),e.unit)
 			"capture":
 				add_fx(e.pos,term("claimed"),Style.side(e.side))
 			"summon":
@@ -1000,14 +1000,14 @@ func play_events(old: State, events: Array, spell_area: Array[Vector2i] = []) ->
 				if first_summon:
 					tutorial = "first"
 					first_summon = false
-				add_fx(state.units[e.unit].pos,term("summon"),Style.c("summon"))
+				add_fx(state.units[e.unit].pos,term("summon"),Style.c("summon"),e.unit)
 			"death":
 				sound.emit("master_death" if state.units[e.unit].master() else "unit_death")
-				add_fx(state.units[e.unit].pos,term("fallen"),Style.c("paper"))
+				add_fx(state.units[e.unit].pos,term("fallen"),Style.c("paper"),e.unit)
 			"sat":
 				if e.level>old.units[e.unit].level:
 					sound.emit("level_up")
-				add_fx(state.units[e.unit].pos,term("experience")+" %+d" % e.gain,Style.c("gain"))
+				add_fx(state.units[e.unit].pos,term("experience")+" %+d" % e.gain,Style.c("gain"),e.unit)
 			"hour","finish":
 				var side: int = e.side if e.type == "hour" else state.units[e.unit].side
 				if e.type=="hour":
@@ -1040,12 +1040,12 @@ func redraw_effects(t: float) -> void:
 		field.dirty = true
 	field.queue_redraw()
 
-func add_fx(p: Vector2i, value: String, color: Color) -> void:
+func add_fx(p: Vector2i, value: String, color: Color, unit: int = -1) -> void:
 	var row: int = 0
 	for fx: Dictionary in field.effects:
 		if fx.pos == p:
 			row += 1
-	var item: Dictionary = {"pos":p,"text":value,"color":color,"row":row}
+	var item: Dictionary = {"pos":p,"text":value,"color":color,"row":row,"unit":unit}
 	field.effects.append(item)
 
 func title_for(cmd: Dictionary) -> String:

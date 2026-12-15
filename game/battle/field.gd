@@ -269,7 +269,7 @@ func pick(mouse: Vector2) -> Vector2i:
 			continue
 		var anchor := obj.sprite.global_position
 		var distance := (anchor.z-eye.z)/ray.z
-		var local := (eye+ray*distance-anchor)/Piece.PIXEL
+		var local := (eye+ray*distance-anchor)/obj.sprite.pixel_size
 		var pixel := Vector2(local.x*lens.sign_x,-local.y/obj.sprite.scale.y)-obj.pixel_rect().position
 		if distance>0 and Visibility.hit(obj.mask,pixel,obj.sprite.flip_h):
 			limit = distance
@@ -647,7 +647,7 @@ func _draw() -> void:
 		var obj := pieces[active.serial]
 		var sprite := obj.sprite
 		var foot := at_screen(ghost)
-		var px := lens.screen(Grid.center(state.board,ghost)+Vector3.RIGHT*Piece.PIXEL).distance_to(foot)
+		var px := lens.screen(Grid.center(state.board,ghost)+Vector3.RIGHT*sprite.pixel_size).distance_to(foot)
 		var rect := obj.pixel_rect()
 		var destination_rect := Rect2(foot+rect.position*px,rect.size*px)
 		if sprite.flip_h:
@@ -669,7 +669,7 @@ func _draw() -> void:
 			draw_heal_motes(c,tile)
 		var far_view := tile<34
 		var width := 26.0 if far_view else clampf(tile*0.61,32,54)
-		var pos := (c+Vector2(-width/2,tile*0.32)).round()
+		var pos := (c+Vector2(-width/2,tile*0.32*pieces[id].footprint)).round()
 		var high := 4 if far_view else 5
 		var bar := Rect2(pos,Vector2(width,high))
 		draw_rect(bar.grow(1),INK)
@@ -682,7 +682,7 @@ func _draw() -> void:
 		if not far_view:
 			draw_rect(Rect2(pos+Vector2(width/2-1.5,0),Vector2(2,high)),Style.c("brass"))
 		var sprite := pieces[id].sprite
-		var top := lens.screen(sprite.global_position+Vector3.UP*pieces[id].idle_height*Piece.PIXEL*sprite.scale.y)
+		var top := lens.screen(sprite.global_position+Vector3.UP*pieces[id].world_height())
 		draw_badges(u,pos,top,tile)
 		if active==u and not preview:
 			var marker := Style.art("board_active_marker")
@@ -725,4 +725,6 @@ func _draw() -> void:
 	var rise := inverse_lerp(Piece.IMPACT,1.0,progress)
 	for fx: Dictionary in effects:
 		var c := lens.screen(Grid.center(state.board,fx.pos))
-		caption(c-Vector2(0,38+rise*33+fx.row*26),fx.text,fx.color,23)
+		var piece: Piece = pieces.get(fx.unit)
+		var lift := 38.0*piece.footprint if piece else 38.0
+		caption(c-Vector2(0,lift+rise*33+fx.row*26),fx.text,fx.color,23)

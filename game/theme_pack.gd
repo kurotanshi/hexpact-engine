@@ -54,6 +54,12 @@ static func _static_init() -> void:
 	# Older standalone packs have no separate UI accent.
 	config.colors.get_or_add("accent",config.colors.frost)
 
+static func read_pixel_size(value: Variant, fallback_size: float, source: String) -> float:
+	if (value is int or value is float) and is_finite(value) and value>0:
+		return value
+	push_warning("Expected a positive pixel size in "+source)
+	return fallback_size
+
 static func default_theme() -> String:
 	var pack: String = ProjectSettings.get_setting("themes/base","demo")
 	return pack if FileAccess.file_exists(path(pack,"pack.json")) else "demo"

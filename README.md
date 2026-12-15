@@ -33,7 +33,7 @@ godot --path .
 
 ![同一角色由左至右為原色、結凍、石化和金屬化](docs/screenshots/statuses.png)
 
-狀態材質直接套用在原圖上。想調整外觀，請參考[法術選單與狀態色](docs/THEME_PACK.md#自訂陣師法術)及[日夜光照與輪廓對照圖](docs/THEME_PACK.md#角色光照與輪廓)。
+狀態材質直接套用在原圖上。混用不同解析度的動作圖集時，可設定[角色像素尺寸](docs/THEME_PACK.md#角色像素尺寸)。想調整外觀，請參考[法術選單與狀態色](docs/THEME_PACK.md#自訂陣師法術)及[日夜光照與輪廓對照圖](docs/THEME_PACK.md#角色光照與輪廓)。
 
 ## 製作主題包
 
