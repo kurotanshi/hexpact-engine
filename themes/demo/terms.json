@@ -15,6 +15,11 @@
     "zh": "MP",
     "en": "MP"
   },
+  "timeline": {"zh":"行動順序","en":"Turn order"},
+  "transit_only": {"zh":"僅可通過","en":"Pass only"},
+  "impassable": {"zh":"禁止通行","en":"Impassable"},
+  "unreachable": {"zh":"本次無法抵達","en":"Out of reach"},
+  "route_cost": {"zh":"路徑消耗","en":"Path cost"},
   "advisor": {
     "zh": "渡口嚮導",
     "en": "Ford Guide"
@@ -394,8 +399,8 @@
     "en": "No space"
   },
   "tray_hint": {
-    "zh": "快捷列沒有空位。請用右欄，或按 1–4。",
-    "en": "No room for the quick bar. Use the right panel, or keys 1–4."
+    "zh": "快捷列沒有空位。請用下方指令，或按 1–4。",
+    "en": "No room for the quick bar. Use the bottom bar or keys 1–4."
   },
   "refund": {
     "zh": "遣散後不退還召喚 MP。",
@@ -412,7 +417,7 @@
     },
     "action": {
       "zh": "點橘色格先看傷害，再點一次或按 Enter 出手並面向對方。點別處或 Esc 取消。想自選朝向，先按「攻擊」。",
-      "en": "Click a marked foe to preview damage. Click again or press Enter to attack and face it. Click elsewhere or Esc to cancel. Use Attack to choose facing."
+      "en": "Click a foe to preview. Click again or Enter to strike. Esc cancels. Use Attack to pick facing."
     },
     "action_click": {
       "zh": "指向橘色格可看傷害，點一下就出手並面向對方。想自選朝向，先按「攻擊」。",
@@ -443,7 +448,7 @@
       "en": "Choose an ally. Dismissal costs no time and refunds no MP."
     },
     "first": {
-      "zh": "第一隻陣獸到場了！每個整點都要支付維持費，留意上方橘條。",
+      "zh": "第一隻陣獸到場了！每個整點都要支付維持費，留意右欄橘條。",
       "en": "First summon! Watch the orange upkeep bar. Payment is due on the hour."
     },
     "deficit": {

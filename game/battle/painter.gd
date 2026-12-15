@@ -34,6 +34,7 @@ var hot_since: float
 var pressed: Rect2
 var alpha := 1.0
 var interactive := true
+var minimum_text_size := 11
 var primary_style := "button_primary"
 
 func faded(color: Color) -> Color:
@@ -109,7 +110,8 @@ func rect(x: float, y: float, w: float, h: float, color: Color) -> void:
 
 func txt(value: String, x: float, y: float, width: float, px: int = 13, color: String = "paper", center: bool = false, role: String = "body") -> void:
 	var font := Style.font(role)
-	while px>11 and font.get_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x>width:
+	px = maxi(px,minimum_text_size)
+	while px>minimum_text_size and font.get_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x>width:
 		px -= 1
 	var pos := offset+Vector2(x,y+(font.get_ascent(px)-font.get_descent(px))/2)
 	draw_string(font,pos.round(),value,HORIZONTAL_ALIGNMENT_CENTER if center else HORIZONTAL_ALIGNMENT_LEFT,width,px,faded(c(color)),TextServer.JUSTIFICATION_NONE,TextServer.DIRECTION_LTR)
@@ -119,7 +121,8 @@ const WRAP := TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextSer
 
 func paragraph(value: String, x: float, y: float, width: float, rows: int, px: int = 13, color: String = "paper") -> void:
 	var f := Style.font("body")
-	while px>11 and f.get_multiline_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,width,px,-1,WRAP).y>f.get_height(px)*rows+1:
+	px = maxi(px,minimum_text_size)
+	while px>minimum_text_size and f.get_multiline_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,width,px,-1,WRAP).y>f.get_height(px)*rows+1:
 		px -= 1
 	draw_multiline_string(f,offset+Vector2(x,y+f.get_ascent(px)),value,HORIZONTAL_ALIGNMENT_LEFT,width,px,rows,faded(c(color)),WRAP)
 

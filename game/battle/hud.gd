@@ -90,6 +90,16 @@ func _process(delta: float) -> void:
 	if is_visible_in_tree():
 		queue_redraw()
 
+func board_area() -> Rect2:
+	return Rect2(8,80,size.x-368,size.y-176)
+
+func _has_point(point: Vector2) -> bool:
+	# Cover the gutters so moving between sidebar panels never picks a tile.
+	if game and game.phase not in [Phase.SETUP,Phase.END] and game.exchange.is_empty():
+		if point.x>=size.x-360 and Rect2(Vector2.ZERO,size).has_point(point):
+			return true
+	return super(point)
+
 func _draw() -> void:
 	# Rebuild hit regions in paint order so drawers and modals intercept the board.
 	zones.clear()
@@ -126,12 +136,12 @@ func _draw() -> void:
 	for i: int in 2:
 		meter(i)
 	clock_panel()
-	offset = Vector2(size.x-62,8)
+	offset = Vector2(size.x-414,8)
 	button(t("switch_lang"),0,0,54,25,game.toggle,false,true,"",t("switch_language"),keycap("language"))
 	button(t("options"),0,29,54,25,game.key.bind(KEY_F10),false,true,"",t("settings"),keycap("settings"))
 	timeline()
-	quick(190+2*column_gap())
-	commands(406+3*column_gap())
+	quick(334+column_gap())
+	commands(size.y-88)
 	minimap()
 	capsules()
 	if drawer>=0:
@@ -155,7 +165,7 @@ func menu_toggle() -> void:
 
 func board_actions(anchor: Vector2, safe: Rect2) -> void:
 	var field := game.field
-	var width := 84 if game.lang=="en" else 68
+	var width := 108 if game.lang=="en" else 68
 	var count := 4 if game.actor.master() else 3
 	var occupied: Array[Rect2] = []
 	for piece: Battle.Field.Piece in field.pieces.values():
@@ -230,18 +240,26 @@ func action_buttons(board_width: int = 0) -> void:
 						hint = t("blocked")
 						break
 		var index := i-1 if i==3 and not master else i
-		var box := Rect2(8,72+32*index,240,24)
+		var box := Rect2(264+124*(index%2),8+36*(index/2),116,28)
 		if board_width>0:
 			box = Rect2(4+index*board_width,4,board_width-2,30)
 		button(t(kind),box.position.x,box.position.y,box.size.x,box.size.y,game.action.bind(i+1),false,enabled,"act_"+kind,t(kind)+"\n"+hint,Style.terms.hotkeys.numbers[i])
 
+func command_width() -> int:
+	if game.analysis_menu:
+		return 336
+	if game.phase in [Phase.ACTION,Phase.TARGET,Phase.FACE]:
+		return 588 if game.phase==Phase.FACE else 512
+	return 256
+
 func commands(y: float) -> void:
-	panel(size.x-264,y,256,232)
+	var step := game.phase
+	var height := 232 if game.analysis_menu else 80
+	panel(8,y+80-height,command_width(),height)
 	if game.phase==Phase.PLAY:
-		paragraph(game.message,16,16,224,6,14,"paper")
+		paragraph(game.message,16,12,224,3,14,"paper")
 		return
 	var u := game.actor
-	var step := game.phase
 	var id := game.subject() if game.analysis_menu else u.serial
 	var target: Unit = game.field.state.units[id]
 	var title := game.unit_name(target)
@@ -254,23 +272,15 @@ func commands(y: float) -> void:
 	button(t("back" if game.analysis_menu else "analysis"),168,8,80,24,menu_toggle,false,true,"","",keycap("back") if game.analysis_menu else "")
 	if game.analysis_menu:
 		for i: int in 10:
-			analysis_button(i,8+i%2*124,40+i/2*32,116,24,id)
+			analysis_button(i,8+i%2*164,40+i/2*32,156,24,id)
 		pin_button(8,200)
-		button(t("clear"),132,200,116,24,game.clear_analysis,false,true,"",t("clear_tip"),keycap("clear"))
+		button(t("clear"),172,200,156,24,game.clear_analysis,false,true,"",t("clear_tip"),keycap("clear"))
 		return
 	if step==Phase.MOVE:
-		txt(t("destination"),8,52,240,14,"move")
-		button(t("stay"),8,72,240,24,game.key.bind(KEY_S),true,true,"act_move",t("move_tip"),keycap("stay"))
+		button(t("stay"),8,44,116 if u.master() else 240,26,game.key.bind(KEY_S),true,true,"act_move",t("move_tip"),keycap("stay"))
 	elif step==Phase.ACTION:
-		attack_line(game.title_for({"kind":"attack"}),u.basic())
 		action_buttons()
 	elif step==Phase.FACE:
-		var summary := game.title_for(game.pending)
-		var p: Variant = game.pending.get("target")
-		if p!=null:
-			var victim := game.draft.at(p)
-			summary += " → "+(game.unit_name(victim) if victim else str(p))
-		paragraph(summary,8,36,240,2,12,"paper")
 		var nearest: Unit
 		for enemy: Unit in game.draft.units:
 			if enemy.alive() and enemy.side!=u.side and (not nearest or Hex.distance(enemy.pos,game.field.destination)<Hex.distance(nearest.pos,game.field.destination)):
@@ -278,33 +288,22 @@ func commands(y: float) -> void:
 		var danger := Hex.direction(game.field.destination,nearest.pos) if nearest else -1
 		for i: int in 6:
 			var dir := (i+3)%6 if game.field.lens and game.field.lens.sign_x<0 else i
-			var pos: Vector2 = [Vector2(8,104),Vector2(32,72),Vector2(136,72),Vector2(160,104),Vector2(136,136),Vector2(32,136)][i]
+			var pos := Vector2(264+106*(i%3),8+34*(i/3))
 			var marker := "!" if (dir+3)%6==danger else ("+" if dir==danger else "")
-			button(w("direction",dir)+marker,pos.x,pos.y,88,24,game.commit_action.bind(dir),dir==game.field.active.facing,true,"",game.tip("front"),Style.terms.hotkeys.direction[i])
-		txt(t("lock"),8,180,240,12,"low",true)
-		button(t("auto"),8,200,152,24,game.commit_action.bind(-1),true,true,"",t("auto_tip"),keycap("auto"))
-		button(t("back"),168,200,80,24,game.back,false,true,"","",keycap("back"))
+			button(w("direction",dir)+marker,pos.x,pos.y,100,28,game.commit_action.bind(dir),dir==game.field.active.facing,true,"",game.tip("front"),Style.terms.hotkeys.direction[i])
+		button(t("auto"),8,44,152,24,game.commit_action.bind(-1),true,true,"",t("auto_tip"),keycap("auto"))
+		button(t("back"),168,44,80,24,game.back,false,true,"","",keycap("back"))
 		return
 	elif step==Phase.TARGET:
 		forecast_panel()
-	else:
-		paragraph(game.tip(Phase.keys()[step].to_lower()),16,56,224,5,14)
 	var split := step==Phase.ACTION and u.master()
 	if u.master() and step in [Phase.MOVE,Phase.ACTION]:
-		button(t("dismiss"),8,200,116 if split else 240,24,game.key.bind(KEY_X),false,not T.economy(game.state,u.side).living.is_empty(),"act_dismiss",game.tip("dismiss"),keycap("dismiss"))
+		button(t("dismiss"),8 if split else 132,height-36,116,24,game.key.bind(KEY_X),false,not T.economy(game.state,u.side).living.is_empty(),"act_dismiss",game.tip("dismiss"),keycap("dismiss"))
 	if step!=Phase.MOVE:
-		button(t("back"),132 if split else 8,200,116 if split else 240,24,game.back,false,true,"","",keycap("back"))
+		button(t("back"),132 if split else 8,height-36,116 if split else 240,24,game.back,false,true,"","",keycap("back"))
 
 func pin_button(x: float,y: float) -> void:
-	button(t("pin"),x,y,116,24,game.pin,false,true,"pin",t("pin_tip"),keycap("pin"))
-
-func attack_line(title: String,e: Dictionary) -> void:
-	var reach := t("adjacent") if e.is_empty() else Style.trajectory(e,game.lang)
-	if not e.is_empty() and e.mode<=3:
-		reach = t("reach")%e.range
-	txt(title,8,52,168,14,"paper")
-	right_text(reach,248,52,12,"mist")
-	zone(Rect2(8,40,240,24),Callable(),title+" · "+target_range(e))
+	button(t("pin"),x,y,156,24,game.pin,false,true,"pin",t("pin_tip"),keycap("pin"))
 
 func modifiers(hit_data: Dictionary,include_neutral: bool) -> PackedStringArray:
 	var labels: PackedStringArray = []
@@ -319,43 +318,30 @@ func modifiers(hit_data: Dictionary,include_neutral: bool) -> PackedStringArray:
 func forecast_panel() -> void:
 	var cmd: Dictionary = game.options.values()[0]
 	var e := game.effect
-	attack_line(game.title_for(cmd),e)
 	var cost: int = e.mp if not e.is_empty() else B.creatures[cmd.id].summon_mp
-	var meta := "%d %s"%[cost,t("mp")]
-	if e.get("radius",0)>0:
-		meta += "   ·   "+t("radius")%e.radius
-	txt(meta,8,76,160,12,"mist")
+	var meta := game.title_for(cmd)+"  ·  %d %s  ·  "%[cost,t("mp")]+target_range(e)
+	txt(game.title_for(cmd)+"  ·  %d %s"%[cost,t("mp")],264,15,240,14,"frost")
 	if game.forecast.is_empty():
-		paragraph(game.tip("target"),8,96,240,4,14)
+		paragraph(target_range(e),264,30,238,2,14)
+		zone(Rect2(260,4,248,72),Callable(),meta)
 		return
 	forecast_scroll = clampi(forecast_scroll,0,game.forecast.size()-1)
 	var result: Dictionary = game.forecast[forecast_scroll]
 	var victim: Unit = game.draft.units[result.unit]
-	var hint := game.unit_name(victim)+"\n"+" · ".join(modifiers(result,true))
+	var hint := meta+"\n"+game.unit_name(victim)+" · "+" · ".join(modifiers(result,true))
+	var name_text := game.unit_name(victim)
 	if game.forecast.size()>1:
-		right_text("↕  %d / %d"%[forecast_scroll+1,game.forecast.size()],248,76,12,"frost")
+		name_text = "↕ %d/%d "%[forecast_scroll+1,game.forecast.size()]+name_text
 		hint += "\n"+t("targets_scroll")
-	unit_icon(victim,8,96,32)
-	txt(game.unit_name(victim),48,100,152,12)
+	txt(name_text,264,39,128,14)
 	if result.type=="hp":
-		right_text("%+d"%result.delta,248,100,16,"b" if result.delta<0 else ("gain" if result.delta>0 else "mist"))
-		hp_bar(48,120,112,victim,result.hp)
-		right_text("HP %d → %d"%[victim.hp,result.hp],248,124,12)
+		right_text("HP %d → %d"%[victim.hp,result.hp],502,39,14,"attack" if result.delta<0 else "gain")
 		if result.hp==0:
 			hint += "\n"+t("defeated")
+		txt(" · ".join(modifiers(result,false)),264,62,240,13,TINTS[result.affinity])
 	else:
-		txt(w("status",result.mask)+"  "+t("minutes")%result.remaining,48,124,192,14,"low")
-	var x := 8
-	var y := 136
-	for label: String in modifiers(result,false):
-		var width := ceili(Style.font("body").get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x/8)*8+16
-		if x+width>248:
-			x = 8
-			y += 32
-		rect(x,y,width,24,c("inner"))
-		txt(label,x,y+12,width,12,TINTS[result.affinity] if x==8 and y==136 and result.affinity!="neutral" else "paper",true)
-		x += width+8
-	zone(Rect2(8,64,240,136),Callable(),hint+"\n"+(t("forecast_help") if e.kind==0 else game.tip("target")),"forecast")
+		txt(w("status",result.mask)+"  "+t("minutes")%result.remaining,264,62,240,14,"low")
+	zone(Rect2(260,4,248,72),Callable(),hint+"\n"+(t("forecast_help") if e.get("kind")==0 else game.tip("target")),"forecast")
 
 func target_range(e: Dictionary) -> String:
 	if e.is_empty():
@@ -372,7 +358,7 @@ func unpin(key: Vector2i) -> void:
 	game.update_layers()
 
 func capsules() -> void:
-	var y := 70
+	var y := 80
 	for key: Vector2i in game.visible_layers():
 		panel(8,y,396,32)
 		icon("pin" if game.pins.has(key) else ICONS[key.y],8,6,20)
@@ -387,24 +373,43 @@ func capsules() -> void:
 
 func advisor() -> void:
 	var s := game.field.state
-	var u := s.at(game.field.hover)
-	if game.field.located>=0:
-		u = s.units[game.field.located]
+	var cell := quick_cell()
+	var u := s.at(cell)
+	var title := t("advisor")
 	var text := ""
 	if game.phase!=Phase.PLAY:
 		text = game.tip(Phase.keys()[game.phase].to_lower())
+		if game.phase==Phase.FACE:
+			title = game.title_for(game.pending)
+			var p: Variant = game.pending.get("target")
+			if p!=null:
+				var victim := game.draft.at(p)
+				title += " → "+(game.unit_name(victim) if victim else str(p))
+			text = t("lock")+" · "+text
 		if game.phase==Phase.ACTION and game.click_attack:
 			text = game.tip("action_click")
+		if game.phase==Phase.MOVE and s.board.contains(cell):
+			if u:
+				title = game.unit_name(u)
+				var record: Dictionary = game.classes[u.id] if u.master() else game.names[u.id]
+				var description: String = record.description[game.lang]
+				if description!=u.id and not description.is_empty():
+					text = description
+				elif not u.master():
+					text = record.attack_name[game.lang]+"  ·  "+Style.trajectory(u.basic(),game.lang)+"   "+matchup(u.element())
+			else:
+				title = t("crystal") if s.board.crystal(cell) else w("terrain",s.board.tile(cell))
+				text = t("height_diff")+" %+d   ·   "%(s.board.elevation(cell)-s.board.elevation(game.actor.pos))+game.tip("move")
 		if game.tutorial!="" and game.phase==Phase.MOVE:
 			text = game.tip(game.tutorial)
 		if game.actor and s.units[game.actor.side].hp<=3:
 			warning = game.tip("critical")
-		if game.field.hover!=Grid.NONE:
-			if s.board.crystal(game.field.hover):
+		if s.board.contains(cell):
+			if s.board.crystal(cell) and not u:
 				text = game.tip("crystal")
-			elif s.board.tile(game.field.hover)==5:
+			elif s.board.tile(cell)==5:
 				warning = t("hazard")
-			if game.phase==Phase.MOVE and game.field.zoc_stops.has(game.field.hover):
+			if game.phase==Phase.MOVE and game.field.zoc_stops.has(cell):
 				text = game.tip("zoc")
 		if game.favorable:
 			text = game.tip("element")
@@ -429,23 +434,30 @@ func advisor() -> void:
 	var mood := "warn" if warning!="" else ("tip" if help!="" or game.phase!=Phase.MOVE or game.tutorial!="" else "calm")
 	var shake := 2*sin(age*TAU/0.08) if age<0.16 and mood=="warn" else 0.0
 	var portrait_tex := Style.art(Style.config.advisor+mood)
+	var start := command_width()+16
 	if collapsed:
-		panel(8,size.y-64+shake,56,56)
-		image(portrait_tex,0,0,56)
+		panel(start,size.y-64+shake,56,56)
+		if portrait_tex==Style.blank_portrait(true):
+			txt("?",0,28,56,24,"frost",true)
+		else:
+			image(portrait_tex,0,0,56)
 		image(Style.art("frame_portrait_ring"),0,0,56)
 		if mood=="warn":
 			draw_circle(offset+Vector2(48,8),5,c("b"))
 		zone(Rect2(0,0,56,56),game.key.bind(KEY_H),t("show_help")+"\n"+text,"",null,keycap("help"))
 	else:
-		panel(8,size.y-72,504,64)
-		image(portrait_tex,4+shake,4,56)
-		zone(Rect2(4,4,56,56),Callable(),t("advisor"))
-		txt(t("advisor"),66,14,380,13,"low" if mood=="warn" else "frost")
+		var width := size.x-start-368
+		panel(start,size.y-88,width,80)
+		var left := 14
+		if portrait_tex!=Style.blank_portrait(true):
+			left = 88
+			image(portrait_tex,4+shake,4,72)
+			zone(Rect2(4,4,72,72),Callable(),t("advisor"))
+		txt(title,left,18,width-left-108,16,"low" if mood=="warn" else "frost",false,"display")
 		alpha = minf(1,age/0.09)
-		paragraph(text,66,22,426,2,13,"paper")
+		paragraph(text,left,32,width-left-14,2,15,"paper")
 		alpha = 1.0
-
-		button(t("hide_help"),419,5,75,19,game.key.bind(KEY_H),false,true,"","",keycap("help"))
+		button(t("hide_help"),width-98,6,88,24,game.key.bind(KEY_H),false,true,"","",keycap("help"))
 
 # A real on/off switch: when a threat layer is shown, turn it off instead of
 # switching to whichever unit the pointer last rested on.
@@ -494,7 +506,6 @@ func dialog() -> void:
 		button(t("back"),34,214,372,38,game.back,false,true,"","",keycap("back"))
 
 func _ready() -> void:
-	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	mouse_exited.connect(leave)
 
 func leave() -> void:
@@ -522,7 +533,7 @@ func _gui_input(event: InputEvent) -> void:
 				if old.has_point(event.position) and old==item.get("rect"):
 					item.callback.call()
 		return
-	if game.phase==Phase.PLAY and event is InputEventMouseButton and event.pressed and Rect2(size.x-62,37,54,25).has_point(event.position):
+	if game.phase==Phase.PLAY and event is InputEventMouseButton and event.pressed and Rect2(size.x-414,37,54,25).has_point(event.position):
 		game.key(KEY_F10)
 	if game.phase==Phase.PLAY and event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT and hit(event.position).get("tag","")=="cycle":
 		toggle_cycle()

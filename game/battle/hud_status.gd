@@ -81,12 +81,12 @@ func meter(i: int) -> void:
 	var gems: int = s.board.owners.values().count(i)
 	var deficit := s.mp[i]+net<0
 	var active := game.actor!=null and game.actor.side==i
-	panel(8 if i==0 else size.x-460,8,390,54)
-	unit_icon(u,6,5,44,game.actor==u)
+	panel(size.x-352,218+column_gap()+58*i,344,52)
+	unit_icon(u,6,4,44,game.actor==u)
 	var hint: String = game.tip("flow")%[u.stat("magic"),gems,flow.income,flow.upkeep,flow.living.size()]
 	if deficit:
 		var alert := game.tip("deficit")%game.unit_name(flow.living[0])
-		if active or Rect2(offset,Vector2(390,54)).has_point(cursor):
+		if active or Rect2(offset,Vector2(344,52)).has_point(cursor):
 			warning = alert
 		hint += "\n"+alert
 		if pulse(1.2)>0.58:
@@ -95,16 +95,17 @@ func meter(i: int) -> void:
 			else:
 				txt("!",35,13,13,14,"b")
 	hint = t("gauge")+"\n"+hint+"\n"+t("net")+" %+d"%net
-	zone(Rect2(0,0,390,54),Callable(),hint)
+	zone(Rect2(0,0,344,52),Callable(),hint)
 	zone(Rect2(4,4,46,46),game.focus.bind(i),t("focus")+" "+game.unit_name(u)+("\n"+hint if deficit else ""))
-	zone(Rect2(166,4,40,18),Callable(),t("crystal")+" "+str(gems)+"\n"+hint)
+	zone(Rect2(188,4,48,18),Callable(),t("crystal")+" "+str(gems)+"\n"+hint)
 	var title := game.unit_name(u)
-	if Style.font("body").get_string_size(t("player_number")%(i+1)+"  "+title,HORIZONTAL_ALIGNMENT_LEFT,-1,11).x>110:
+	if Style.font("body").get_string_size(t("player_number")%(i+1)+"  "+title,HORIZONTAL_ALIGNMENT_LEFT,-1,11).x>128:
 		title = title.get_slice(",",0).split("・")[-1]
-	txt(t("player_number")%(i+1)+"  "+title,56,13,110,14,"a" if i==0 else "b")
-	icon("crystal",168,5,16)
-	txt(str(gems),187,13,22)
-	txt(t("hourly_net")%net,296,27,88,16,"b" if net<0 else ("gain" if net>0 else "mist"),true)
+	txt(t("player_number")%(i+1)+"  "+title,56,13,128,15,"a" if i==0 else "b")
+	icon("crystal",190,5,16)
+	txt(str(gems),210,13,26)
+	var net_label := t("hourly_net")%net
+	var net_color := "b" if net<0 else ("gain" if net>0 else "mist")
 	var maximum := u.stat("max_mp")
 	var scale_max := maxi(maximum,maxi(flow.income,flow.upkeep))
 	var current := float(s.mp[i])
@@ -113,19 +114,21 @@ func meter(i: int) -> void:
 		var f := minf(1,(elapsed-row[2])/0.28)
 		if f<1:
 			current = lerpf(row[0],row[1],f)
-			rect(56+f*158,23,2,10,c("frost"))
-			txt("%+d"%(row[1]-row[0]),264,33-16*f,52,14,"frost")
+			rect(56+f*178,20,2,3,c("frost"))
+			net_label = "%+d"%(row[1]-row[0])
+			net_color = "frost"
+	txt(net_label,242,35,92,16,net_color,true)
 	for j: int in 3:
 		var y: int = [23,35,43][j]
 		var height := 10 if j==0 else 6
 		var value: float = [current,flow.income,flow.upkeep][j]
 		var color: Color = [Style.side(i,false),c("gain"),c("upkeep") if net>=0 else Color(c("b"),pulse(1.2))][j]
-		rect(56,y,158,height,c("recess"))
-		rect(56,y,158*value/scale_max,height,color)
+		rect(56,y,178,height,c("recess"))
+		rect(56,y,178*value/scale_max,height,color)
 	for n: int in range(10,scale_max,10):
-		rect(56+158.0*n/scale_max,23,1,26,Color(c("brass"),0.55))
-	icon("mp",218,28,16)
-	txt("%d/%d"%[s.mp[i],maximum],236,36,58,13,"paper",true,"digits")
+		rect(56+178.0*n/scale_max,23,1,26,Color(c("brass"),0.55))
+	icon("mp",242,5,16)
+	txt("%d/%d"%[s.mp[i],maximum],262,13,72,14,"paper",true,"digits")
 
 func time_str(minutes: int) -> String:
 	return "%02d:%02d"%[minutes/60%24,minutes%60]
@@ -140,7 +143,7 @@ func clock_panel() -> void:
 	var s := game.state
 	var level := s.board.offset
 	var p := period_index(s.clock)
-	panel(size.x/2-180,8,344,54)
+	panel(size.x-352,158+column_gap(),344,54)
 	icon("clock",12,7,22)
 	txt(time_str(s.clock),40,18,70,17,"frost",false,"digits")
 	if s.board.day_cycle_hours!=24 and p!=4:
@@ -175,14 +178,15 @@ func minimap() -> void:
 	var f := game.field
 	if not f.lens:
 		return
-	var dim := Vector2(340,240) if expanded else Vector2(256,112+column_gap())
+	var dim := Vector2(344,240) if expanded else Vector2(344,144+column_gap())
 	# Keep the enlarged map clear of the quick card and open drawers.
 	var right := size.x-8
 	if expanded:
-		right = size.x-272
+		right = size.x-360
 		if drawer>=0:
-			right -= 586 if drawer==Phase.SUMMON else (368 if drawer==DETAIL else 348)
-	var top := 218 if expanded and drawer>=0 else 70
+			right -= 548 if drawer==Phase.SUMMON else (368 if drawer==DETAIL else 348)
+		dim.x = minf(dim.x,right-8)
+	var top := (218 if drawer>=0 else 80) if expanded else 8
 	panel(right-dim.x,top,dim.x,dim.y)
 	map_box = Rect2(offset+Vector2(8,8),dim-Vector2(16,48))
 	var extent := Vector2(f.lens.extent.x,f.lens.extent.z)
@@ -221,7 +225,7 @@ func minimap() -> void:
 	for polygon: PackedVector2Array in clipped:
 		polygon.append(polygon[0])
 		draw_polyline(polygon,c("paper"),1.5,true)
-	txt(t("north")+" ↑",16,16,48,12,"paper")
+	txt(t("north")+" ↑",16,16,80,14,"paper")
 	zone(Rect2(map_box.position-offset,map_box.size),Callable(),t("map_help"),"map")
 	var width := (dim.x-8)/4
 	var labels := ["rotate","center_actor","fit",map_size_action()]
@@ -236,7 +240,7 @@ func minimap() -> void:
 		button("",8+j*width,dim.y-32,width-8,24,actions[j],false,true,"",hint,shortcut)
 		view_icon(j,offset+Vector2(4+(j+0.5)*width,dim.y-20))
 
-# The map grows modestly. Leave the remaining height between fixed-size panels.
+# Extra minimap height on larger viewports shifts the panels below it.
 func column_gap() -> int:
 	return clampi(int((size.y-720)/24)*8,0,32)
 
@@ -267,14 +271,19 @@ static func portrait_frame_width(u: Unit) -> int:
 	return 3 if u.master() else 1
 
 func timeline_portrait(u: Unit, x: float, y: float) -> void:
-	unit_icon(u,x,y,30)
-	var border := Rect2(offset+Vector2(x,y),Vector2(30,30)).grow(-1)
+	unit_icon(u,x,y,26)
+	var border := Rect2(offset+Vector2(x,y),Vector2(26,26)).grow(-1)
 	draw_rect(border,faded(Style.side(u.side)),false,portrait_frame_width(u))
 
 func timeline() -> void:
-	var left := 72 if collapsed else 520
-	var width := size.x-left-8
-	panel(left,size.y-72,width,64)
+	var width := size.x-492
+	panel(8,8,width,64)
+	var label: String = Style.terms.get("timeline",{}).get(game.lang,"")
+	var start := 7.0
+	if not label.is_empty():
+		txt(label,8,32,88,16,"gold",true)
+		rect(101,10,1,44,c("bronze"))
+		start = 109.0
 	var order := T.upcoming(game.state)
 	var ids: Array[int] = []
 	for u: Unit in order:
@@ -283,32 +292,33 @@ func timeline() -> void:
 		completed = prior_order[0] if not prior_order.is_empty() else -1
 		order_start = elapsed if completed>=0 else -1
 		prior_order = ids
+	var slot := 98 if game.lang=="en" else 84
 	var slide := 0.0 if instant else pow(maxf(0,1-(elapsed-order_start)/0.22),4)
 	if slide>0 and completed>=0:
 		alpha = slide
-		plate(Rect2(7,5,84,54),"button")
-		timeline_portrait(game.state.units[completed],33,13)
+		plate(Rect2(start,5,slot,54),"button")
+		timeline_portrait(game.state.units[completed],start+slot/2-15,13)
 		alpha = 1.0
-	var x := 7.0+86*slide
+	var x := start+(slot+4)*slide
 	var clock := game.state.clock
 	var hour_at := clock+60-clock%60
 	for i: int in order.size():
 		var u: Unit = order[i]
 		var wait := u.wait+u.remaining
-		while hour_at<=clock+wait and x+42<width:
-			rect(x+20,5,1,52,c("brass"))
-			rect(x,20,40,22,c("panel"))
-			txt(time_str(hour_at),x,31,40,12,"frost",true)
-			zone(Rect2(x,4,40,54),Callable(),time_str(hour_at)+" · "+w("periods",period_index(hour_at))+"\n"+t("gauge"))
+		while hour_at<=clock+wait and x+52<width:
+			rect(x+25,5,1,52,c("brass"))
+			rect(x,20,50,22,c("panel"))
+			txt(time_str(hour_at),x,31,50,14,"frost",true)
+			zone(Rect2(x,4,50,54),Callable(),time_str(hour_at)+" · "+w("periods",period_index(hour_at))+"\n"+t("gauge"))
 			if period_index(hour_at)!=period_index(hour_at-1):
-				icon("night" if period_index(hour_at)==3 else "day",x+13,4,14)
+				icon("night" if period_index(hour_at)==3 else "day",x+18,4,14)
 			if game.actor:
 				var flow := T.economy(game.state,game.actor.side)
 				if game.state.mp[game.actor.side]+flow.income<flow.upkeep:
-					draw_circle(offset+Vector2(x+20,50),4,c("b"))
-			x += 42
+					draw_circle(offset+Vector2(x+25,50),4,c("b"))
+			x += 52
 			hour_at += 60
-		var d := 84 if i==0 else 76
+		var d := slot
 		if hour_at<=clock+wait or x+d>width-4:
 			break
 		var active := u==game.actor and game.phase!=Phase.PLAY
@@ -318,13 +328,13 @@ func timeline() -> void:
 			draw_rect(Rect2(offset+Vector2(x-1,3),Vector2(d+2,58)),Style.side(u.side),false,3)
 		if active:
 			draw_rect(Rect2(offset+Vector2(x+2,7),Vector2(d-4,50)),c("gold"),false,1)
-		timeline_portrait(u,x+d/2-15,10)
+		timeline_portrait(u,x+d/2-13,10)
 		if not u.master():
 			icon(Style.ELEMENTS[u.element()],x+d-19,25,14)
 		if u.remaining>0:
 			icon("status_"+Style.STATUS[u.flags&7],x+d-19,10,14)
-		rect(x+5,40,(d-10)*u.hp/10.0,3,Style.side(u.side))
-		txt(t("active") if active else t("wait_time")%wait,x+2,50,d-4,11,"gold" if active else "mist",true)
+		rect(x+5,36,(d-10)*u.hp/10.0,3,Style.side(u.side))
+		txt(t("active") if active else t("wait_time")%wait,x+2,48,d-4,14,"gold" if active else "mist",true)
 		zone(Rect2(x,5,d,54),game.focus.bind(u.serial),t("focus")+" "+game.unit_name(u)+" · "+w("elements",u.element())+" · "+w("status",u.flags&7)+" · HP %d/10 · "%u.hp+t("wait_time")%wait,"unit",u.serial)
 		x += d+4
 
@@ -347,23 +357,21 @@ func level_text(u: Unit) -> String:
 	return t("level")+" %d   "%u.level+t("experience")+" %d/100"%u.sat
 
 func right_text(value: String,end: float,y: float,px: int,color: String = "paper") -> void:
+	px = maxi(px,minimum_text_size)
 	var width := Style.font("body").get_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x
 	txt(value,end-width,y,width,px,color)
 
-func quick_stats(u: Unit) -> void:
-	# Pair long labels in the same column. Movement only needs one digit.
-	for cell: int in STAT_KEYS.size():
-		var i: int = [0,1,2,3,5,4][cell]
-		var left: int = [8,116,196][cell%3]
-		var end: int = [108,188,248][cell%3]
-		var y := 168+cell/3*24
+func quick_stats(u: Unit,top: float,row_height: float) -> void:
+	for i: int in STAT_KEYS.size():
+		var left := 16+i%2*164
+		var y := top+i/2*row_height
 		var key: String = STAT_KEYS[i]
 		var base := u.stat(key)
-		var value := u.stat(key,game.state.period())
+		var value := u.stat(key,game.field.state.period())
 		var label := w("stat_names",i)
-		txt(label,left,y,end-left-(12 if i==5 else 16),12,"mist")
-		right_text(str(value),end,y,12,"gain" if value>base else ("b" if value<base else "paper"))
-		zone(Rect2(left,y-8,end-left,16),Callable(),"%s  %d %+d = %d   "%[label,base,value-base,value]+Style.terms.tips.stats[game.lang][i])
+		txt(label,left,y,122,15,"mist")
+		right_text(str(value),left+148,y,16,"gain" if value>base else ("b" if value<base else "paper"))
+		zone(Rect2(left,y-row_height/2,148,row_height),Callable(),"%s  %d %+d = %d   "%[label,base,value-base,value]+Style.terms.tips.stats[game.lang][i])
 
 func hp_bar(x: float,y: float,width: float,u: Unit,after: int) -> void:
 	for i: int in 10:
@@ -382,82 +390,144 @@ func quick_cell() -> Vector2i:
 		return f.state.units[game.subject()].pos
 	return f.hover
 
+func movement_line(p: Vector2i) -> String:
+	var board := game.field.state.board
+	var tile := board.tile(p)
+	var profile: Dictionary = B.creatures.get(game.actor.id,{})
+	var cost := Movement.cost(tile,profile,true)
+	if cost<0:
+		var transit := Movement.cost(tile,profile,false)
+		if transit<0:
+			return t("impassable") if Style.terms.has("impassable") else t("landing")+" ×"
+		return (t("transit_only") if Style.terms.has("transit_only") else w("movement",4))+" %d"%transit
+	var line := t("landing")+" %d"%cost
+	if game.phase==Phase.MOVE:
+		if game.routes.stops.has(p):
+			var label := t("route_cost") if Style.terms.has("route_cost") else t("cost")
+			line += "   ·   %s %d/%d"%[label,game.routes.stops[p],game.actor.stat("move")]
+		else:
+			line += "   ·   "+(t("unreachable") if Style.terms.has("unreachable") else "×")
+	return line
+
+func preview_hp(u: Unit) -> int:
+	if game.phase in [Phase.ACTION,Phase.TARGET,Phase.FACE]:
+		for event: Dictionary in game.forecast:
+			if event.unit==u.serial and event.type=="hp":
+				return event.hp
+		# Landing damage may only be present on the battlefield overlay.
+		return u.hp-game.field.losses.get(u.serial,0)
+	return u.hp
+
 func quick(y: float) -> void:
 	var f := game.field
 	var s := f.state
 	var p := quick_cell()
 	if not s.board.contains(p):
 		return
-	panel(size.x-264,y,256,208)
+	var height := size.y-y-8
+	var gap := (height-376)/9
 	var tile := s.board.tile(p)
 	var u := s.at(p)
-	var name_text := t("crystal") if s.board.crystal(p) else w("terrain",tile)
-	image(Terrain.top(tile),8,8,32)
-	image(Style.art("frame_portrait_ring"),8,8,32)
-	txt(name_text,48,16,128,14,"paper")
-	right_text("(%d, %d)"%[p.x,p.y],248,16,12,"mist")
+	panel(size.x-352,y,344,92+gap)
+	image(Terrain.top(tile),12,8,48)
+	image(Style.art("frame_portrait_ring"),12,8,48)
+	var title := t("crystal") if s.board.crystal(p) else w("terrain",tile)
+	txt(title,70,20,116,17,"gold")
+	right_text("(%d, %d)"%[p.x,p.y],330,20,12,"mist")
 	var damage := t("damage")%[s.board.elevation(p),B.terrain[tile].damage_pct]
-	txt(damage,48,34,200,12)
-	var hint := name_text+"   "+damage
+	txt(damage,70,43,260,14)
+	var hint := title+"   "+damage
 	if s.board.crystal(p):
 		var owner: int = s.board.owners.get(p,-1)
-		var tag := t("tile_healing")+"  "+(t("neutral") if owner<0 else t("player_number")%(owner+1))
-		txt(t("tile_healing") if owner<0 else tag,128,16,64,12,"gain")
+		var tag := (t("neutral") if owner<0 else t("player_number")%(owner+1))+" "+t("tile_healing")
+		txt(tag,188,20,86,12,"gain")
 		hint += "\n"+tag+"   "+game.tip("crystal")
 	elif tile==5 or (u and A.stranded(s,u)):
-		icon("warning",128,8,16)
+		icon("warning",186,10,20)
 		hint += "\n"+(t("poison") if tile==5 else t("stranded"))
 	if game.phase==Phase.MOVE and game.commands.has(p):
 		hint += "\n"+t("height_diff")+" %+d"%(s.board.elevation(p)-s.board.elevation(game.actor.pos))
-	zone(Rect2(8,8,240,40),Callable(),hint)
-	rect(8,48,240,1,c("bronze"))
+	zone(Rect2(8,8,328,48),Callable(),hint)
+	rect(12,57,320,1,c("bronze"))
+	if game.actor:
+		var mover: Dictionary = B.creatures.get(game.actor.id,{})
+		icon("move_"+Style.MOVES[mover.get("movement",B.tuning.master_movement)],14,63+gap/2,22)
+		txt(movement_line(p),44,74+gap/2,286,14,"move")
+		zone(Rect2(12,58,320,28+gap),Callable(),game.unit_name(game.actor)+" · "+game.tip("move_cost"))
+
+	panel(size.x-352,y+100+gap,344,height-100-gap)
 	if not u:
-		zone(Rect2(8,56,240,144),Callable(),game.tip("move_cost"))
-		txt(t("landing"),8,72,240,16,"move")
+		txt(t("landing"),16,24,312,16,"gold")
 		for i: int in Style.MOVES.size():
 			var cost := Movement.cost(tile,{"movement":i},true)
-			# Pair the two walking and swimming variants vertically.
-			var x := 8+(2 if i==4 else i/2)*80
-			var row := 92+(i%2)*56
-			icon("move_"+Style.MOVES[i],x+12,row,24)
-			txt("×" if cost<0 else str(cost),x+40,row+12,28,14,"b" if cost<0 else "paper",true)
-			txt(w("movement",i),x+4,row+36,72,12,"mist",true)
+			var row := 52+i*(34+gap*1.6)
+			if i%2==0:
+				rect(12,row-16,320,32,c("recess"))
+			icon("move_"+Style.MOVES[i],20,row-12,24)
+			txt(w("movement",i),56,row,212,15)
+			right_text("×" if cost<0 else str(cost),316,row,16,"low" if cost<0 else "move")
+		paragraph(game.tip("move_cost"),18,214+8*gap,308,3,13,"mist")
+		zone(Rect2(12,36,320,170+8*gap),Callable(),game.tip("move_cost"))
 		return
-	unit_icon(u,8,56,40)
-	rect(8,56,2,40,Style.side(u.side))
-	var title := game.unit_name(u)
-	txt(title,56,64,192,16,"a" if u.side==0 else "b")
-	var level: String = game.classes[u.id].name[game.lang] if u.master() else level_text(u)
-	txt(level,56,88,192,12,"mist")
-	zone(Rect2(8,56,240,40),Callable(),t("player_number")%(u.side+1)+"  "+title+" · "+level+"\n"+Style.trajectory(u.basic(),game.lang))
-	var loss: int = f.losses.get(u.serial,0) if game.phase==Phase.ACTION else 0
-	hp_bar(8,104,160,u,u.hp-loss)
-	right_text("HP %d → %d"%[u.hp,u.hp-loss] if loss>0 else "HP %d/10"%u.hp,248,108,14)
-	txt(t("next_action")%(u.wait+u.remaining),8,128,168,14)
+
+	var side := t("player_number")%(u.side+1)
+	unit_icon(u,12,12,72,u==f.active)
+	rect(10,12,3,72,Style.side(u.side))
+	var name_text := side+"  "+game.unit_name(u)
+	txt(name_text,94,24,163,17,"a" if u.side==0 else "b")
+	zone(Rect2(12,12,244,24),Callable(),name_text+" · "+Style.trajectory(u.basic(),game.lang))
+	analysis_button(A.INFO,264,12,68,24,u.serial)
+	txt(game.classes[u.id].name[game.lang] if u.master() else level_text(u),94,49,238,14,"mist")
+	var after := preview_hp(u)
+	hp_bar(94,69,144,u,after)
+	right_text("HP %d → %d"%[u.hp,after] if after!=u.hp else "HP %d/10"%u.hp,330,73,14)
+	var row := 104+gap
+	icon("clock",14,row-10,20)
+	txt(t("next_action")%(u.wait+u.remaining),42,row,180,13,"frost")
 	if u.remaining:
-		zone(Rect2(176,120,72,16),Callable(),w("status",u.flags&7)+" · "+game.tip("status"))
-		icon("status_"+Style.STATUS[u.flags&7],176,120,16)
-		right_text(t("minutes")%u.remaining,248,128,12,"low")
+		icon("status_"+Style.STATUS[u.flags&7],222,row-10,20)
+		txt(w("status",u.flags&7)+" "+t("minutes")%u.remaining,246,row,86,13,"low")
+		zone(Rect2(220,row-12,112,24),Callable(),w("status",u.flags&7)+" · "+game.tip("status"))
 	var cycle: int = B.creatures.get(u.id,{}).get("cycle",0)
 	var element := u.element()
+	row += 26+gap
 	if element!=0:
-		icon(Style.ELEMENTS[element],8,140,16)
-		txt(w("elements",element),32,148,48,12)
-		txt(BADGES.strong,80,148,16,12,"move")
-		icon(Style.ELEMENTS[Combat.beats(element)],96,140,16)
-		txt(BADGES.weak,120,148,16,12,"b")
-		icon(Style.ELEMENTS[Combat.beats(element,true)],136,140,16)
+		icon(Style.ELEMENTS[element],14,row-10,20)
+		txt(w("elements",element),40,row,50,14)
+		txt(BADGES.strong,94,row,16,13,"move")
+		icon(Style.ELEMENTS[Combat.beats(element)],114,row-10,20)
+		txt(BADGES.weak,144,row,16,13,"b")
+		icon(Style.ELEMENTS[Combat.beats(element,true)],164,row-10,20)
 	else:
-		txt(w("elements",0),8,148,144,12,"mist")
-	zone(Rect2(8,136,144,24),Callable(),matchup(element)+"\n"+game.tip("element"))
-	icon(["clock","day","night"][cycle],160,140,16)
-	zone(Rect2(156,136,24,24),Callable(),w("cycle",cycle)+" %+d"%B.cycle[cycle][s.period()]+"\n"+game.tip("cycle"))
-	analysis_button(A.INFO,184,136,64,24,u.serial)
-	quick_stats(u)
+		txt(w("elements",0),16,row,166,14,"mist")
+	zone(Rect2(12,row-12,180,24),Callable(),matchup(element)+"\n"+game.tip("element"))
+	icon(["clock","day","night"][cycle],222,row-10,20)
+	var bonus: int = B.cycle[cycle][s.period()]
+	txt(w("cycle",cycle)+" %+d"%bonus,246,row,86,13,"mist")
+	zone(Rect2(220,row-12,112,24),Callable(),w("cycle",cycle)+" %+d"%bonus+"\n"+game.tip("cycle"))
+	row += 28+gap
+	var step := 24+gap
+	for i: int in [0,2,4]:
+		rect(10,row+(i-0.5)*step,324,step,c("recess"))
+	quick_stats(u,row,step)
+	row += 3*step
+	icon("act_attack",16,row-10,20)
+	txt(t("reach")%u.basic().range,44,row,120,14)
+	zone(Rect2(12,row-12,154,24),Callable(),Style.trajectory(u.basic(),game.lang))
+	var movement: int = B.creatures.get(u.id,{}).get("movement",B.tuning.master_movement)
+	icon("move_"+Style.MOVES[movement],180,row-10,20)
+	txt(w("movement",movement),208,row,120,14)
+	row += step
+	txt(t("direction_label")+w("direction",u.facing),16,row,148,14,"mist")
+	if u.master():
+		right_text("%s %d/%d"%[t("mp"),s.mp[u.side],u.stat("max_mp")],328,row,14,"magic")
+	else:
+		txt(t("upkeep"),180,row,90,14,"mist")
+		right_text("%d %s"%[u.upkeep(),t("mp")],328,row,13,"low")
 
 func analysis_button(i: int,x: float,y: float,width: float,height: float,id: int = -1) -> void:
 	var label := w("layers",i)
-	var show_icon := width>=100 and Style.font("body").get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x<=width-32
+	var show_icon := width>=100 and Style.font("body").get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,minimum_text_size).x<=width-32
 	button(label,x,y,width,height,game.analyze.bind(i,id),game.layer.y==i,true,ICONS[i] if show_icon else "",Style.terms.tips.analyses[game.lang][i],Style.terms.hotkeys.layers[i])
 
 func matchup(element: int) -> String:
@@ -495,11 +565,11 @@ func cycle_panel(x: float,y: float) -> void:
 		txt(label,6+i%2*89,136+i/2*20,88,12,TINTS[key],true)
 
 func emblem() -> void:
-	panel(402,8,54,54)
+	panel(size.x-476,8,54,54)
 	cycle_ring(Vector2(27,27),16,14)
 	zone(Rect2(0,0,54,54),toggle_cycle,t("toggle_cycle")+"\n"+game.tip("element"),"cycle")
-	if drawer!=Phase.SUMMON and (cycle_pinned or Rect2(offset,Vector2(54,54)).has_point(cursor)):
-		cycle_panel(322,70)
+	if drawer<0 and not expanded and (cycle_pinned or Rect2(offset,Vector2(54,54)).has_point(cursor)):
+		cycle_panel(size.x-550,80)
 
 func target_badges() -> void:
 	if game.effect.is_empty() or not game.field.lens:

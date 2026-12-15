@@ -21,11 +21,11 @@ func glyphs(e: Dictionary,x: float,y: float) -> void:
 	txt(w("target",target_type(e)),x+223,y+10,102,13)
 
 func spell_info(e: Dictionary) -> String:
-	return "%d %s   "%[e.mp,t("mp")]+w("kinds",e.kind)+"   "+w("target",target_type(e))
+	return "%d%s\u2009%s\u2009%s"%[e.mp,t("mp"),w("kinds",e.kind),w("target",target_type(e))]
 
 func drawer_panel(kind: int) -> void:
 	var shift := 18*(1-alpha)
-	var right := size.x-272+shift
+	var right := size.x-360+shift
 	if kind==DETAIL:
 		panel(right-360,size.y-608,360,520,"drawer")
 		detail(game.field.state.units[drawer_unit])
@@ -44,9 +44,10 @@ func drawer_panel(kind: int) -> void:
 			paragraph(w("short_spells",i),55,y+22,267,2,11,"mist" if ok else "muted")
 			zone(Rect2(10,y,320,56),game.choose.bind("cast",id) if ok else Callable(),(t("picker_spell") if ok else t("unavailable"))+"\n"+Style.trajectory(B.spells[id],game.lang)+"   "+spell_info(B.spells[id]),"spell",id,Style.terms.hotkeys.numbers[i])
 	else:
-		panel(right-380,size.y-624,380,536,"drawer")
+		panel(right-540,size.y-624,540,536,"drawer")
 		summons()
-		cycle_panel(right-578,size.y-624)
+		if not expanded:
+			cycle_panel(right-738,size.y-624)
 
 func detail(u: Unit) -> void:
 	var row: Dictionary = B.creatures.get(u.id,{})
@@ -150,10 +151,10 @@ func refresh_summon_list() -> void:
 
 func summons() -> void:
 	txt(t("summon")+"  ·  "+t("creature"),15,22,280,16,"paper",false,"display")
-	button(t("back"),305,11,61,24,game.back,false,true,"","",keycap("back"))
+	button(t("back"),452,11,74,24,game.back,false,true,"","",keycap("back"))
 	for i: int in 5:
 		var label := t("all") if i==0 else w("elements",i)
-		button(label,8+i*73,44,72,24,filter_list.bind(i),game.summon_tab==i,true,Style.ELEMENTS[i] if game.lang=="zh" else "",t("filter")+" · "+label)
+		button(label,10+i*104,44,100,24,filter_list.bind(i),game.summon_tab==i,true,Style.ELEMENTS[i] if game.lang=="zh" else "",t("filter")+" · "+label)
 	var enemies := {}
 	for unit: Unit in game.state.units:
 		if unit.alive() and not unit.master() and unit.side!=game.actor.side:
@@ -165,7 +166,7 @@ func summons() -> void:
 		var y := 85+i*ROW_HEIGHT
 		var reason := game.reason(id) if interactive else ""
 		var ok := reason==""
-		plate(Rect2(11,y,355,ROW_HEIGHT-2),"button")
+		plate(Rect2(11,y,515,ROW_HEIGHT-2),"button")
 		portrait(id,false,17,y+5,44)
 		icon(["clock","day","night"][row.cycle],193,y+2,18)
 		icon("move_"+Style.MOVES[row.movement],213,y+2,18)
@@ -173,35 +174,35 @@ func summons() -> void:
 		for j: int in 6:
 			var value: int = row.move if j==5 else row.levels[0][STAT_KEYS[j]]
 			var column := j%3
-			var left: int = [69,165,228][column]
-			txt(w("stat_names",j)+" "+str(value),left,y+30+j/3*16,[96,63,70][column],11)
-		txt(Style.trajectory(B.basics[row.basic],game.lang),17,y+62,152,11,"mist")
+			var left: int = [69,220,320][column]
+			txt(w("stat_names",j)+" "+str(value),left,y+30+j/3*16,[150,98,106][column],11)
+		txt(Style.trajectory(B.basics[row.basic],game.lang),17,y+62,228,11,"mist")
 		if row.skill!=null:
 			var spell: Dictionary = B.spells[row.skill]
 			var skill: String = game.names[id].skill_name[game.lang]+" "+w("kinds",spell.kind)+" %d%s"%[spell.mp,t("mp")]
-			txt(skill,171,y+62,188,11,"mist")
-		txt("%d %s"%[row.summon_mp,t("mp")],288,y+15,70,15,"move",true)
-		txt(t("upkeep")+" %d"%row.upkeep,298,y+34,63,12,"upkeep",true)
+			txt(skill,252,y+62,264,11,"mist")
+		txt("%d %s"%[row.summon_mp,t("mp")],422,y+15,96,15,"move",true)
+		txt(t("upkeep")+" %d"%row.upkeep,422,y+39,96,12,"upkeep",true)
 		var element := Style.ELEMENTS.find(row.element)
 		icon(row.element,17,y+69,18)
-		txt(w("elements",element),37,y+78,39,12,"paper")
-		txt(matchup(element),79,y+78,167,12,"paper")
+		txt(w("elements",element),40,y+78,64,12,"paper")
+		txt(matchup(element),106,y+78,240,12,"paper")
 		var strong: int = enemies.get(Combat.beats(element),0)
 		var weak: int = enemies.get(Combat.beats(element,true),0)
 		if strong+weak>0:
-			txt(t("on_field"),251,y+78,40,11,"mist")
+			txt(t("on_field"),353,y+78,66,11,"mist")
 			if strong:
-				txt(BADGES.strong+str(strong),292,y+78,32,12,"move")
+				txt(BADGES.strong+str(strong),423,y+78,42,12,"move")
 			if weak:
-				txt(BADGES.weak+str(weak),326,y+78,32,12,"b")
+				txt(BADGES.weak+str(weak),469,y+78,42,12,"b")
 		if not ok:
-			rect(11,y,355,ROW_HEIGHT-2,Color(c("recess"),0.58))
-			txt(reason,231,y+12,57,11,"b",true)
-		zone(Rect2(11,y,355,ROW_HEIGHT-2),game.choose.bind("summon",id) if ok else Callable(),w("elements",element)+" · "+w("cycle",row.cycle)+" · "+w("movement",row.movement)+" · "+t("hourly_cost")+" %d"%row.upkeep+"\n"+(reason if not ok else game.tip("summon")),"summon",id)
+			rect(11,y,515,ROW_HEIGHT-2,Color(c("recess"),0.58))
+			txt(reason,264,y+12,142,11,"b",true)
+		zone(Rect2(11,y,515,ROW_HEIGHT-2),game.choose.bind("summon",id) if ok else Callable(),w("elements",element)+" · "+w("cycle",row.cycle)+" · "+w("movement",row.movement)+" · "+t("hourly_cost")+" %d"%row.upkeep+"\n"+(reason if not ok else game.tip("summon")),"summon",id)
 	if summon_list.size()>VISIBLE_ROWS:
 		var step := float(ROW_HEIGHT*VISIBLE_ROWS)/summon_list.size()
-		rect(368,85+game.scroll*step,3,VISIBLE_ROWS*step,c("frost"))
-	txt("%d / %d"%[game.scroll+show,summon_list.size()],14,470,340,12,"mist",true)
+		rect(528,85+game.scroll*step,3,VISIBLE_ROWS*step,c("frost"))
+	txt("%d / %d"%[game.scroll+show,summon_list.size()],14,470,510,12,"mist",true)
 	if interactive and preview_id!="" and B.creatures.has(preview_id):
 		var row: Dictionary = B.creatures[preview_id]
 		var i := game.actor.side
@@ -210,12 +211,12 @@ func summons() -> void:
 		var left: int = game.state.mp[i]-row.summon_mp
 		var after: int = net-row.upkeep
 		var debt := left+after<0
-		txt("%s %d → %d    "%[t("mp"),game.state.mp[i],left]+t("net")+" %+d → %+d"%[net,after],15,493,350,15,"b" if after<0 else "gain",true)
+		txt("%s %d → %d    "%[t("mp"),game.state.mp[i],left]+t("net")+" %+d → %+d"%[net,after],15,493,510,15,"b" if after<0 else "gain",true)
 		if debt and game.reason(preview_id)=="":
 			warning = game.tip("debt")
-			txt(warning,14,514,352,12,"b",true)
+			txt(warning,14,514,512,12,"b",true)
 	else:
-		txt(game.tip("summon"),15,501,350,13,"mist",true)
+		txt(game.tip("summon"),15,501,510,13,"mist",true)
 
 func earlier(a: String,b: String) -> bool:
 	var cost: int = B.creatures[a].summon_mp
