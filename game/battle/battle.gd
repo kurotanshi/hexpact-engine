@@ -446,8 +446,8 @@ func next_turn() -> void:
 	if state.pending_resolution:
 		return
 	cpu_job = null
-	field.hover = Grid.NONE
 	phase = Phase.PLAY
+	field.point(Grid.NONE)
 	sync_depth()
 	var old: State = state.clone()
 	var turn := session.advance()
@@ -550,8 +550,12 @@ func change(step: Phase) -> void:
 	field.refresh()
 	if step!=Phase.PLAY:
 		update_layers()
-		inspect(field.hover)
+		if field.hover==Grid.NONE:
+			inspect(Grid.NONE)
+		else:
+			field.point(Grid.NONE)
 	else:
+		field.point(Grid.NONE)
 		field.overlays.clear()
 	layout()
 

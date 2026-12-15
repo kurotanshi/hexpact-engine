@@ -425,6 +425,7 @@ func quick(y: float) -> void:
 	if not s.board.contains(p):
 		return
 	var height := size.y-y-8
+	height = minf(height,556)
 	var gap := (height-376)/9
 	var tile := s.board.tile(p)
 	var u := s.at(p)
@@ -487,7 +488,7 @@ func quick(y: float) -> void:
 	if u.remaining:
 		icon("status_"+Style.STATUS[u.flags&7],222,row-10,20)
 		txt(w("status",u.flags&7)+" "+t("minutes")%u.remaining,246,row,86,13,"low")
-		zone(Rect2(220,row-12,112,24),Callable(),w("status",u.flags&7)+" · "+game.tip("status"))
+		zone(Rect2(220,row-12,112,24),Callable(),w("status",u.flags&7)+" "+t("minutes")%u.remaining+" · "+game.tip("status"))
 	var cycle: int = B.creatures.get(u.id,{}).get("cycle",0)
 	var element := u.element()
 	row += 26+gap

@@ -21,6 +21,8 @@ static func index(rows: Array, key: String = "id") -> Dictionary:
 static func default_masters() -> Dictionary:
 	return index(JSON.parse_string(FileAccess.get_file_as_string("res://data/rules/masters.json")))
 
+const MASTER_SLOTS := 6
+
 static var masters: Dictionary = default_masters()
 static var tuning: Dictionary = table("tuning")
 static var terrain: Array = table("terrain")

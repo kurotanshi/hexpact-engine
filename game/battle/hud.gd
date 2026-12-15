@@ -141,7 +141,8 @@ func _draw() -> void:
 	button(t("options"),0,29,54,25,game.key.bind(KEY_F10),false,true,"",t("settings"),keycap("settings"))
 	timeline()
 	quick(334+column_gap())
-	commands(size.y-88)
+	if game.phase!=Phase.PLAY or collapsed:
+		commands(size.y-88)
 	minimap()
 	capsules()
 	if drawer>=0:
@@ -333,9 +334,13 @@ func forecast_panel() -> void:
 	if game.forecast.size()>1:
 		name_text = "↕ %d/%d "%[forecast_scroll+1,game.forecast.size()]+name_text
 		hint += "\n"+t("targets_scroll")
-	txt(name_text,264,39,128,14)
+	var hp := "HP %d → %d"%[victim.hp,result.hp] if result.type=="hp" else ""
+	var available := 238.0
+	if not hp.is_empty():
+		available -= Style.font("body").get_string_size(hp,HORIZONTAL_ALIGNMENT_LEFT,-1,minimum_text_size).x+8
+	txt(name_text,264,39,available,14)
 	if result.type=="hp":
-		right_text("HP %d → %d"%[victim.hp,result.hp],502,39,14,"attack" if result.delta<0 else "gain")
+		right_text(hp,502,39,14,"attack" if result.delta<0 else "gain")
 		if result.hp==0:
 			hint += "\n"+t("defeated")
 		txt(" · ".join(modifiers(result,false)),264,62,240,13,TINTS[result.affinity])
@@ -371,9 +376,11 @@ func capsules() -> void:
 		button(t("clear"),333,5,56,22,game.clear_analysis,false,true,"",t("clear_tip"),keycap("clear"))
 		y += 36
 
-func advisor() -> void:
+func advisor_content() -> PackedStringArray:
 	var s := game.field.state
 	var cell := quick_cell()
+	if game.phase==Phase.MOVE and game.field.located<0 and game.field.hover==Grid.NONE:
+		cell = Grid.NONE
 	var u := s.at(cell)
 	var title := t("advisor")
 	var text := ""
@@ -427,6 +434,12 @@ func advisor() -> void:
 		text = help
 	if warning!="":
 		text = warning
+	return [title,text]
+
+func advisor() -> void:
+	var content := advisor_content()
+	var title := content[0]
+	var text := content[1]
 	if last_line!=text:
 		last_line = text
 		line_start = elapsed
@@ -434,7 +447,7 @@ func advisor() -> void:
 	var mood := "warn" if warning!="" else ("tip" if help!="" or game.phase!=Phase.MOVE or game.tutorial!="" else "calm")
 	var shake := 2*sin(age*TAU/0.08) if age<0.16 and mood=="warn" else 0.0
 	var portrait_tex := Style.art(Style.config.advisor+mood)
-	var start := command_width()+16
+	var start := 8 if game.phase==Phase.PLAY and not collapsed else command_width()+16
 	if collapsed:
 		panel(start,size.y-64+shake,56,56)
 		if portrait_tex==Style.blank_portrait(true):
@@ -453,6 +466,7 @@ func advisor() -> void:
 			left = 88
 			image(portrait_tex,4+shake,4,72)
 			zone(Rect2(4,4,72,72),Callable(),t("advisor"))
+		zone(Rect2(left,6,width-left-108,24),Callable(),title)
 		txt(title,left,18,width-left-108,16,"low" if mood=="warn" else "frost",false,"display")
 		alpha = minf(1,age/0.09)
 		paragraph(text,left,32,width-left-14,2,15,"paper")

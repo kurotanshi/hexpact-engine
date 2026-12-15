@@ -31,7 +31,11 @@ var instant: bool:
 		instant = value
 		if land:
 			land.instant = value
-var locked: bool
+var locked: bool:
+	set(value):
+		locked = value
+		if locked:
+			point(Grid.NONE)
 var elapsed: float
 var marker_age: float
 var camera_motion: Tween
@@ -110,7 +114,7 @@ func _ready() -> void:
 
 func leave_board() -> void:
 	# Keep the route and forecast while the player reads a HUD tooltip.
-	if overlay_ui and (locked or overlay_ui._has_point(overlay_ui.get_local_mouse_position())):
+	if not locked and overlay_ui and overlay_ui._has_point(overlay_ui.get_local_mouse_position()):
 		return
 	point(Grid.NONE)
 

@@ -99,3 +99,46 @@ func test_hud_text_budget() -> bool:
 				assert(font.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x<=144)
 	ui.free()
 	return true
+
+func test_advisor_and_phase_hover() -> bool:
+	var ui := Battle.new()
+	ui.size = Vector2(1280,720)
+	ui._ready()
+	ui.begin()
+	ui.tutorial = ""
+	var foe := ui.state.units[1]
+	assert(ui.hud.quick_cell()==ui.actor.pos)
+	assert(ui.hud.advisor_content()[1]==ui.tip("move"))
+	ui.hud.locate(foe.serial)
+	assert(ui.hud.advisor_content()[0]==ui.unit_name(foe))
+	ui.hud.locate(-1)
+	ui.field.point(foe.pos)
+	assert(ui.hud.advisor_content()[0]==ui.unit_name(foe))
+	ui.field.locked = true
+	assert(ui.field.hover==Battle.Grid.NONE)
+	ui.field.locked = false
+	ui.select_cell(ui.actor.pos)
+	ui.field.point(foe.pos)
+	ui.action(4)
+	assert(ui.phase==Battle.Phase.FACE and ui.field.hover==Battle.Grid.NONE)
+	assert(ui.field.active.facing==ui.actor.facing)
+	ui.free()
+	return true
+
+func test_hud_window_sizes() -> bool:
+	var ui := Battle.new()
+	ui.size = Vector2(1280,720)
+	ui._ready()
+	ui.begin()
+	for resolution: Vector2 in [Vector2(1280,720),Vector2(1920,1080),Vector2(2400,1350)]:
+		ui.size = resolution
+		for compact: bool in [false,true]:
+			ui.compact = compact
+			ui.layout()
+			assert(ui.hud.board_area().end.is_equal_approx(resolution/ui.hud.scale-Vector2(360,96)))
+			assert(ui.hud.size.y-88-ui.hud.spell_height(6)>=80)
+			for count: int in 7:
+				var height := ui.hud.spell_height(count)
+				assert(height>=40+count*(22+2*Battle.Style.font("body").get_height(ui.hud.minimum_text_size)))
+	ui.free()
+	return true
