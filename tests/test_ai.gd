@@ -318,6 +318,31 @@ func test_area_pruning() -> bool:
 			return true
 	return false
 
+func test_area_pruning_matches_full_search() -> bool:
+	var s := arena()
+	var caster := s.create(0,"earth_4",Vector2i(5,5))
+	s.create(1,"earth_1",Vector2i(7,5))
+	s.create(1,"earth_1",Vector2i(8,5))
+	s.create(0,"earth_1",Vector2i(6,5))
+	activate(s,caster)
+	var centers := Score.new(s,caster.serial).area_targets()
+	var full := best_area_hits(s,caster,{})
+	assert(not full.is_empty() and centers.has("skill_earth_4"))
+	return best_area_hits(s,caster,centers)==full
+
+func best_area_hits(s: State, caster: Unit, centers: Dictionary) -> Dictionary:
+	var scoring := Score.new(s.clone(),caster.serial)
+	var effect: Dictionary = B.spells.skill_earth_4
+	var best := {}
+	for cmd: Dictionary in A.legal_actions(s,caster.serial,{},false,centers):
+		if cmd.kind!="cast" or cmd.id!=effect.id:
+			continue
+		scoring.u.pos = cmd.dest
+		var value := scoring.effect_value(effect,cmd.target)+scoring.penalty(effect.mp,0)
+		if value>0 and (not best.has(cmd.dest) or value>best[cmd.dest].value):
+			best[cmd.dest] = {"value":value,"target":cmd.target}
+	return best
+
 func test_attack_after_zoc_entry() -> bool:
 	var s: State = arena()
 	var u: Unit = s.create(0, "earth_2", Vector2i(4, 4))
