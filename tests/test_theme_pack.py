@@ -56,6 +56,35 @@ class ThemeToolsTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 packs.audio_dir(pack)
 
+    def test_balance_ids(self):
+        cases = packs.read(packs.ROOT / "tests/balance_ids.json")
+        with tempfile.TemporaryDirectory() as tmp:
+            pack = Path(tmp)
+            (pack / "balance").mkdir()
+            for table in ("creatures.json", "spells.json"):
+                path = pack / "balance" / table
+                path.write_text(json.dumps([{"id": key} for key in cases["valid"]]))
+                self.assertTrue(set(cases["valid"]).issubset(packs.balance(pack, table)))
+                for key in cases["invalid"]:
+                    with self.subTest(table=table, key=key):
+                        path.write_text(json.dumps([{"id": key}]))
+                        with self.assertRaisesRegex(ValueError, "invalid id"):
+                            packs.balance(pack, table)
+
+    def test_integral_basic_id(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            pack = Path(tmp)
+            (pack / "balance").mkdir()
+            path = pack / "balance/basics.json"
+            path.write_text('[{"id": 1.0, "range": 2}]')
+            row = packs.balance(pack, "basics.json")[1]
+            self.assertIs(type(row["id"]), int)
+            self.assertEqual(row["range"], 2)
+            for key in (0, 1.5, 2**63):
+                path.write_text(json.dumps([{"id": key}]))
+                with self.assertRaisesRegex(ValueError, "invalid id"):
+                    packs.balance(pack, "basics.json")
+
     def test_invalid_balance_rows(self):
         with tempfile.TemporaryDirectory() as tmp:
             pack = Path(tmp)

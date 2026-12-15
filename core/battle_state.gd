@@ -16,6 +16,7 @@ var clock: int
 var fixed_period: int = -1
 var rng: int
 var winner: int = ONGOING
+var pending_resolution: bool = false
 var multiplier: Variant = B.tuning.event_multiplier # D-8
 
 # Skirmishes use the complete roster on both sides.
@@ -24,7 +25,7 @@ func setup_skirmish(map: Board, seed_value: int, first: String, second: String) 
 
 # Pass two loadouts in creation order. Optional skills/species restrict availability.
 func setup(map: Board, seed_value: int, players: Array, reinforcements: Array = []) -> bool:
-	if players.size() != 2 or map.starts.size() != 2:
+	if pending_resolution or players.size() != 2 or map.starts.size() != 2:
 		return false
 	var indices: Array[int] = []
 	for player: Dictionary in players:
@@ -134,6 +135,7 @@ func clone() -> PactBattle:
 	copy.fixed_period = fixed_period
 	copy.rng = rng
 	copy.winner = winner
+	copy.pending_resolution = pending_resolution
 	copy.multiplier = multiplier
 	return copy
 

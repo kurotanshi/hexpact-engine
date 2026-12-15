@@ -68,12 +68,13 @@ static func valid(s: State, u: Unit, kind: String, id: String, target: Variant, 
 	return false
 
 static func apply(s: State, cmd: Dictionary) -> Dictionary:
-	var result := commit(s, cmd)
+	var result := _commit(s, cmd)
 	if result.ok:
-		resolve(s, result.events)
+		_resolve(s, result.events)
 	return result
 
-static func commit(s: State, cmd: Dictionary) -> Dictionary:
+# Only BattleSession may pause between these steps and expose detached events.
+static func _commit(s: State, cmd: Dictionary) -> Dictionary:
 	var fail: Dictionary = {"ok":false, "events":[]}
 	var u: Unit = Timeline.ready(s)
 	if u == null or not cmd.get("actor") is int or cmd.actor != u.serial:
@@ -122,7 +123,7 @@ static func commit(s: State, cmd: Dictionary) -> Dictionary:
 	events.append({"type":"action", "kind":kind, "unit":u.serial, "id":id, "target":target})
 	return {"ok":true, "events":events}
 
-static func resolve(s: State, events: Array) -> void:
+static func _resolve(s: State, events: Array) -> void:
 	var action: Dictionary = events.back()
 	var u: Unit = s.units[action.unit]
 	var kind: String = action.kind

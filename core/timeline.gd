@@ -33,6 +33,8 @@ static func next(s: State) -> Unit:
 	return best
 
 static func ready(s: State) -> Unit:
+	if s.pending_resolution:
+		return null
 	var u: Unit = next(s)
 	return u if u != null and u.wait + u.remaining == 0 else null
 

@@ -282,6 +282,8 @@ func payload() -> Dictionary:
 		data.stage = story.selected
 	if battle:
 		data.battle = Battle.Snapshot.encode(battle.state)
+		if data.battle.is_empty():
+			return {}
 		if not battle.fired.is_empty():
 			data.battle.dialogue_fired = battle.fired.duplicate()
 		data.cpu = battle.cpu

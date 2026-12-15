@@ -2,6 +2,14 @@ extends "fixture.gd"
 
 const Score = preload("../core/ai/scoring.gd")
 
+func test_balance_ids() -> bool:
+	var cases: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/balance_ids.json"))
+	for id: Variant in cases.valid:
+		assert(B.valid_content_id(id),str(id))
+	for id: Variant in cases.invalid:
+		assert(not B.valid_content_id(id),str(id))
+	return true
+
 func test_bad_balance_files() -> bool:
 	var handle := FileAccess.create_temp(FileAccess.WRITE,"hex-balance","tmp")
 	var folder := handle.get_path_absolute()+".d"

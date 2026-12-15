@@ -381,6 +381,8 @@ func update_layers() -> void:
 	hud.queue_redraw()
 
 func next_turn() -> void:
+	if state.pending_resolution:
+		return
 	phase = Phase.PLAY
 	sync_depth()
 	var old: State = state.clone()
@@ -687,7 +689,7 @@ func execute(cmd: Dictionary) -> void:
 		await animate_move(result.events[0])
 	if actor.master() and cmd.kind in ["attack","cast"]:
 		await play_dialogue(result.events,true)
-	session.resolve()
+	result = session.resolve()
 	if cpu[actor.side] and cmd.kind=="cast":
 		for event: Dictionary in result.events:
 			if event.type in ["hp","status"]:

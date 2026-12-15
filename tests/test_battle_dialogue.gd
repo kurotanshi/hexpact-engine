@@ -166,7 +166,12 @@ func test_move_then_strike() -> bool:
 	ui.execute(cmd)
 	assert(ui.fired==["duel"] and ui.field.locked and ui.played.is_empty())
 	assert(ui.actor.pos==cmd.dest and ui.actor.facing==2 and enemy.hp==10)
-	assert(ui.session.advance().actor==-1 and not ui.session.submit(cmd).ok)
+	assert(ui.session.advance().reason=="pending_resolution" and not ui.session.submit(cmd).ok)
+	var main := Main.new()
+	main.add_child(main.menu)
+	main.battle = ui
+	assert(main.payload().is_empty())
+	main.free()
 	ui.key(KEY_ESCAPE)
 	assert(ui.played==expected.events and enemy.hp<10 and ui.fired==["duel","meet"])
 	ui.session.resolve()

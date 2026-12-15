@@ -37,6 +37,9 @@ static func _static_init() -> void:
 	for i: int in terrain.size():
 		tiles[terrain[i].id] = i
 
+static func valid_content_id(id: Variant) -> bool:
+	return id is String and id.is_valid_identifier() and not classes.has(id)
+
 # Validate the complete candidate before publishing any of its tables.
 static func load_balance(directory: String) -> String:
 	var tables := {}
@@ -59,7 +62,7 @@ static func load_balance(directory: String) -> String:
 			if name=="basics":
 				if not id is int or id<1:
 					return path+" invalid basic id"
-			elif not id is String or not id.is_valid_identifier() or classes.has(id):
+			elif not valid_content_id(id):
 				return "%s invalid id %s" % [path,id]
 			if seen.has(id):
 				return "%s duplicate id %s" % [path,id]

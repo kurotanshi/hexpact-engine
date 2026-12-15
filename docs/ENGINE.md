@@ -23,7 +23,7 @@
 
 ## 擴充陣獸、技能與基本攻擊
 
-在所選主題的 `balance/` 下放入下列任一 JSON 陣列。先讀引擎預設，再按 ID 合併所選主題，不繼承其他主題的數值。既有 ID 只替換列出的欄位，包含 `levels` 在內的陣列整組替換。新 ID 要提供完整資料，按檔案順序附加。同一檔案的 ID 不得重複。
+在所選主題的 `balance/` 下放入下列任一 JSON 陣列。先讀引擎預設，再按 ID 合併所選主題，不繼承其他主題的數值。既有 ID 只替換列出的欄位，包含 `levels` 在內的陣列整組替換。新 ID 要提供完整資料，按檔案順序附加。同一檔案的 ID 不得重複。陣獸與技能的 ID 必須符合 `[A-Za-z_][A-Za-z0-9_]*`，且不可與現有職業 ID 重複。
 
 - `creatures.json` 的 `element` 是 earth、water、fire、sky 之一。每系數量可不同。`basic` 必須指向既有基本攻擊，`skill` 為 null 或已定義的陣獸技能 ID。維持費須符合 `upkeep == (summon_mp + 7) >> 3`。例如 `[{"id":"earth_1","summon_mp":17,"upkeep":3}]`。
 - `basics.json` 使用正整數 ID。`spells.json` 的 `action` 須唯一，10–15 保留給陣師法術，新增陣獸技能從 20 以上未使用的編號選取。沿用現有結算方式，指定位置的範圍攻擊半徑為 1，自身中心半徑可為 1 或 2。
@@ -52,7 +52,8 @@
 ## 戰局、預覽與指令重播
 
 - `core/battle_session.gd` 接受已開局或還原的戰局。呼叫 `advance()` 取得時序事件與行動者序號，序號為 -1 就停止。以 `preview(cmd)` 查看副本的 `state` 和 `result`，以 `submit(cmd)` 正式結算。一般指令成功後再推進時間。解散使用 `{"kind":"dismiss","actor":主角序號,"target":單位序號}`，成功後同一位主角仍可行動。
-- 需要在移動後暫停演出時，改呼叫 `session.commit(cmd)`。成功後先讀取移動和行動事件，再呼叫 `session.resolve()` 將結算事件附加至同一陣列。期間不可推進時間或提交其他指令。解散立即完成。
+- 需要在移動後暫停演出時，改呼叫 `session.commit(cmd)`。成功後會取得移動和行動事件的獨立副本。演出結束後呼叫 `result = session.resolve()`，使用新回傳的 `result.events` 取得完整事件，包含先前的移動和行動。解散立即完成，不需呼叫 `resolve()`。沒有待結算指令時呼叫 `resolve()` 會回傳 `ok: false` 和 `reason: "no_pending_resolution"`。
+- 待結算期間，`advance()`、`commit()` 和 `submit()` 回傳 `{"ok":false,"reason":"pending_resolution","events":[]}`，不會回傳代表終局的 `actor: -1`。`preview()` 將相同錯誤放在 `result`，`state` 為 null。此時無法存檔或開始錄製重播，快照及新錄製資料為空字典，狀態雜湊為空字串。請由原本的 Session 完成結算後再繼續。
 - 要錄製時，在第一次推進時間前建立 `Replay.new(session)`（`core/battle_replay.gd`），改用 `recorder.submit(cmd)` 提交每一筆指令。只記錄成功的操作。將 `recorder.data` 以 JSON 存取，交給 `Replay.play(data)` 即可略過 AI 搜尋。成功回傳戰局及事件，失敗回傳第一個分歧步、預期值與實際值。第 0 步代表檔頭或起始快照錯誤。
 - 重播格式與規則各自編版。變更欄位格式時更新 `VERSION`，變更會影響結算的公式、規則表或指令語意時更新 `RULES_VERSION`。每步 SHA-256 涵蓋快照與行動者，供比對模擬差異使用。存檔仍沿用 v1，讀取失敗時 `BattleSave.decode()` 回傳 null。
 

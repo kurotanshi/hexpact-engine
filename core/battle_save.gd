@@ -9,6 +9,8 @@ const UNIT_KEYS := ["serial","side","id","facing","flags","hp","level","sat","wa
 
 # Keep the map in the snapshot. A campaign stage may have used a fallback map.
 static func encode(s: State) -> Dictionary:
+	if s.pending_resolution:
+		return {}
 	var b := s.board
 	var board := {"lighting":b.lighting,"start_time":b.start_time,"day_cycle_hours":b.day_cycle_hours,
 		"terrain":b.terrain,"heights":b.heights,"offset":b.offset,"remaining":b.remaining,

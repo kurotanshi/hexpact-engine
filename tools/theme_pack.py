@@ -70,13 +70,17 @@ def balance(pack, table):
         changes = read(path)
         if not isinstance(changes, list):
             raise ValueError(f"{path}: expected an array")
+        classes = {row["id"] for row in read(ROOT / "data/balance/classes.json")} if table != "basics.json" else set()
         seen = set()
         for index, change in enumerate(changes):
             key = change.get("id") if isinstance(change, dict) else None
             if table == "basics.json":
-                valid = type(key) is int and key > 0
+                # Godot parses JSON numbers as floats and normalizes integral values.
+                if isinstance(key, float) and key.is_integer():
+                    key = change["id"] = int(key)
+                valid = type(key) is int and 0 < key < 2**63
             else:
-                valid = isinstance(key, str) and key.isidentifier()
+                valid = isinstance(key, str) and key.isascii() and key.isidentifier() and key not in classes
             if not valid:
                 raise ValueError(f"{path}[{index}]: invalid id {key!r}")
             if key in seen:
