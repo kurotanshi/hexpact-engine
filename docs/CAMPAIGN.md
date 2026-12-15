@@ -35,6 +35,42 @@
 
 每關可用 `player_adjustment` 和 `opponent_adjustment` 分別指定雙方陣師的能力索引，含由其他角色帶隊的關卡。限整數 0–39，省略的一方沿用 `tuning.adjustment`（預設 0）。索引同時決定職業能力、移動力和 MP 上限。讀取戰鬥存檔沿用開局時的索引。
 
+## 第三方援軍
+
+盟友派來的部隊或中立的野獸，可在地圖檔 `maps/<id>.json` 用 `third_parties` 宣告。沒有這一欄的地圖、存檔和重播與舊版完全相同。以下範例在開場放兩隻替我方作戰的援軍，兩小時後再出現一隻對雙方都有敵意的野獸。
+
+```json
+"third_parties": [
+  {
+    "allied_with": 0,
+    "color": "#F2C230",
+    "units": [
+      {"creature": "earth_1", "x": 3, "y": 7, "facing": 0},
+      {"creature": "fire_1", "x": 4, "y": 7}
+    ]
+  },
+  {
+    "allied_with": null,
+    "ai": "hold",
+    "arrive_after": 120,
+    "units": [{"creature": "sky_3", "x": 10, "y": 2}]
+  }
+]
+```
+
+| 欄位 | 說明 |
+|---|---|
+| `allied_with` | 0 與我方同盟，1 與敵方同盟，`null` 對雙方都有敵意 |
+| `units` | 至少一隻。`creature`、`x`、`y` 必填，`facing` 為 0–5，省略時面向敵方陣師 |
+| `color` | 選用。輪廓、底環、HP 條、時間軸和小地圖的顏色。省略時用主題 `theme.json` 的 `colors.third`，再省略則為黃色 |
+| `ai` | `cpu`（預設）照一般 CPU 行動，`hold` 只在原地攻擊或施法 |
+| `arrive_after` | 開戰後幾分鐘出現，預設 0。到時若格子被占，改放最近的空格 |
+| `captures` | 預設 `false`，不能佔領魔晶石。`true` 時同盟的第三方替盟友佔領，敵對的第三方把魔晶石變回無主 |
+
+第三方不由任何一方的陣師支付召喚費或維持費，施放陣獸技能也不耗 MP，不計入雙方的建立數。勝負仍只看兩位陣師，消滅第三方不會分出勝負。自由對戰不會出現第三方，地圖的 `third_parties` 只在戰役關卡生效。規則細節見 [戰鬥規則](RULES.md#3-mp召喚與維持)。
+
+開場就出現的第三方與預置單位一樣，不能放在被占或無法站立的格子上，地圖編輯器會列出這類問題。編輯器目前不顯示第三方，請直接編輯 JSON。
+
 ## 戰役中的對話
 
 在 `dialogue/<stage>.json` 增加選用的 `battle` 陣列。可執行 `python3 tools/scenes.py --check --theme=<id>` 檢查，即使關卡沒有過場腳本也會驗證。每段使用關卡內唯一的非空字串 `id`。`lines` 至少一行，說話者和中英文文字沿用戰前對話格式，支援 `{hero}`。

@@ -138,6 +138,7 @@ func leave_board() -> void:
 func load_board(s: State, names: Dictionary, showcase: bool) -> void:
 	state = s
 	tokens = names
+	Style.use_parties(s.board.parties)
 	tiles = Grid.cells(s.board)
 	preview = showcase
 	active = null
@@ -262,7 +263,7 @@ func refresh_marks() -> void:
 		var u: Unit = state.units[id]
 		var hovered := u.pos==hover or located==id
 		pieces[id].mark(u,hovered or targets.has(u.pos),facing and active==u,active==u,
-			located==id,hovered,selected==id,active!=null and u.side!=active.side)
+			located==id,hovered,selected==id,active!=null and not state.allied(u.side,active.side))
 	dirty = true
 	queue_redraw()
 

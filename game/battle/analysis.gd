@@ -60,7 +60,7 @@ static func layers(state: State, serial: int, mode: int) -> Dictionary:
 		if mode in [MAGIC,AREA,MOVE_MAG,ALL,THREAT]:
 			for id: String in u.skills:
 				var e: Dictionary = B.spells[id]
-				if threat and (e.kind not in [0,2] or e.mp>s.mp[u.side]):
+				if threat and (e.kind not in [0,2] or s.price(u.side,e)>s.mp[u.side]):
 					continue
 				if e.mode == 5 and magic.size()==s.board.size.x*s.board.size.y:
 					continue

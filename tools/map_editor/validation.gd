@@ -4,6 +4,7 @@ const Model = preload("model.gd")
 const Style = preload("res://game/battle/skin.gd")
 const B = Model.B
 const Movement = preload("res://core/movement.gd")
+const State = preload("res://core/battle_state.gd")
 const Hex = Model.Hex
 const Board = Model.Board
 const NONE := Vector2i(-1,-1)
@@ -110,4 +111,17 @@ func check(model: Model) -> Array[Dictionary]:
 		counts[u.side] += 1
 		if counts[u.side] > 25:
 			issue("陣營 %d 超過製圖工具的 25 個單位上限" % u.side,p)
+	# Third parties are edited as JSON. Only report problems the battle would reject.
+	var parsed: Variant = State.parse_teams(board.parties,board.start_time,board.size)
+	if parsed is String:
+		issue(parsed)
+	else:
+		for team: Dictionary in parsed:
+			if team.arrival > board.start_time:
+				continue
+			for member: Dictionary in team.units:
+				var p := Vector2i(member.x,member.y)
+				if occupied.has(p) or Movement.cost(board.tile(p),B.creatures[member.creature],true) < 0:
+					issue("第三方 %s 無法站立或位置重疊" % member.creature,p)
+				occupied[p] = true
 	return errors

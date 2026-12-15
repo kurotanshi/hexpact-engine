@@ -208,6 +208,9 @@ func setup() -> bool:
 		if not state:
 			return setup_failed(term("invalid_save"))
 		if not campaign:
+			# Free battles have no third parties, even in a hand-edited save.
+			if not state.teams.is_empty():
+				return setup_failed(term("invalid_save"))
 			for side: int in 2:
 				state.units[side].species = B.creatures.keys()
 		first_summon = state.units.size()==2
@@ -412,7 +415,7 @@ func update_layers() -> void:
 			if key.y==A.FOES:
 				var union: Dictionary = {}
 				for u: Unit in field.state.units:
-					if u.alive() and u.side!=actor.side:
+					if u.alive() and not state.allied(u.side,actor.side):
 						union.merge(A.layers(field.state,u.serial,A.THREAT).get("threat",{}))
 				cache[key] = {"threat":union}
 			else:
@@ -460,7 +463,7 @@ func next_turn() -> void:
 		pause_pending = false
 		menu_requested.emit()
 		return
-	if cpu[actor.side]:
+	if by_cpu(actor.side):
 		change(Phase.PLAY)
 		message = "CPU  ·  "+unit_name(actor)
 		scheduler.start(state,actor.serial,0.45/speed)
@@ -699,7 +702,7 @@ func predict(center: Variant, hits: Array, copy: State) -> void:
 				continue
 		if e.type=="hp" and e.delta<0:
 			field.losses[e.unit] = -e.delta
-			if victim.side==actor.side:
+			if state.allied(victim.side,actor.side):
 				field.friendly[victim.pos] = true
 		var key := Combat.affinity(actor.element(),victim.element())
 		e.affinity = key
@@ -745,7 +748,7 @@ func execute(cmd: Dictionary) -> void:
 	if actor.master() and cmd.kind in ["attack","cast"]:
 		await play_dialogue(result.events,true)
 	result = session.resolve()
-	if cpu[actor.side] and cmd.kind=="cast":
+	if by_cpu(actor.side) and cmd.kind=="cast":
 		for event: Dictionary in result.events:
 			if event.type in ["hp","status"]:
 				spell_area.append(state.units[event.unit].pos)
@@ -834,7 +837,7 @@ func advance_dialogue(skip: bool = false) -> void:
 		hud.queue_redraw()
 
 func animate_move(e: Dictionary) -> void:
-	var rate := speed if cpu[actor.side] else 1
+	var rate := speed if by_cpu(actor.side) else 1
 	field.refresh()
 	var motion: Tween = create_tween().set_speed_scale(rate)
 	field.rate = rate
@@ -848,7 +851,7 @@ func animate_move(e: Dictionary) -> void:
 	field.rate = 1.0
 
 func animate(old: State, events: Array, spell_area: Array[Vector2i] = []) -> void:
-	var rate := speed if actor and cpu[actor.side] else 1
+	var rate := speed if actor and by_cpu(actor.side) else 1
 	var messages := play_events(old,events,spell_area)
 	layout()
 	message = "   ·   ".join(messages)
@@ -877,7 +880,7 @@ func play_events(old: State, events: Array, spell_area: Array[Vector2i] = []) ->
 					healing_cast = cue == Cues.HEAL
 					if not healing_cast:
 						sound.emit(cue)
-				if cpu[actor.side]:
+				if by_cpu(actor.side):
 					messages.append(message)
 			"hp":
 				if e.delta == 0:
@@ -915,7 +918,7 @@ func play_events(old: State, events: Array, spell_area: Array[Vector2i] = []) ->
 					sound.emit("mp_upkeep")
 					hud.hour(side,old.mp[side],e.mp)
 				if old.mp[side] != e.mp:
-					messages.append("%s %s %+d" % [term("player_number")%(side+1),term("mp"),e.mp-old.mp[side]])
+					messages.append("%s %s %+d" % [side_label(side),term("mp"),e.mp-old.mp[side]])
 					old.mp[side] = e.mp
 			"clock":
 				messages.append("%02d:%02d" % [e.clock/60%24,e.clock%60])
@@ -982,6 +985,13 @@ func action(number: int) -> void:
 				summon_tab = 0
 				change(Phase.SUMMON)
 		4: choose("wait" if actor.pos==field.destination else "move","")
+
+# Third parties always play by the CPU.
+func by_cpu(side: int) -> bool:
+	return side>=2 or cpu[side]
+
+func side_label(side: int) -> String:
+	return term("third_party") if side>=2 else term("player_number")%(side+1)
 
 func center_actor() -> void:
 	var now := Time.get_ticks_msec()

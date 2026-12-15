@@ -165,7 +165,7 @@ func summons() -> void:
 		button(label,10+i*104,44,100,24,filter_list.bind(i),game.summon_tab==i,true,Style.ELEMENTS[i] if game.lang=="zh" else "",t("filter")+" · "+label)
 	var enemies := {}
 	for unit: Unit in game.state.units:
-		if unit.alive() and not unit.master() and unit.side!=game.actor.side:
+		if unit.alive() and not unit.master() and not game.state.allied(unit.side,game.actor.side):
 			enemies[unit.element()] = enemies.get(unit.element(),0)+1
 	var show := mini(VISIBLE_ROWS,summon_list.size()-game.scroll)
 	for i: int in show:

@@ -276,8 +276,8 @@ func commands(y: float) -> void:
 	var target: Unit = game.field.state.units[id]
 	var title := game.unit_name(target)
 	var title_width := 152.0 if game.analysis_menu else 108.0
-	txt(title.get_slice(",",0),8,20,title_width,14,"a" if target.side==0 else "b")
-	zone(Rect2(8,8,title_width,24),Callable(),t("player_number")%(target.side+1)+"  "+title)
+	txt(title.get_slice(",",0),8,20,title_width,14,Style.side_key(target.side))
+	zone(Rect2(8,8,title_width,24),Callable(),game.side_label(target.side)+"  "+title)
 	if not game.analysis_menu:
 		var threat_on := game.layer.y==A.THREAT
 		button("",124,8,36,24,toggle_threat,threat_on,true,"analysis_threat",w("layers",A.THREAT)+"\n"+Style.terms.tips.analyses[game.lang][A.THREAT],Style.terms.hotkeys.layers[A.THREAT])
@@ -295,7 +295,7 @@ func commands(y: float) -> void:
 	elif step==Phase.FACE:
 		var nearest: Unit
 		for enemy: Unit in game.draft.units:
-			if enemy.alive() and enemy.side!=u.side and (not nearest or Hex.distance(enemy.pos,game.field.destination)<Hex.distance(nearest.pos,game.field.destination)):
+			if enemy.alive() and not game.draft.allied(enemy.side,u.side) and (not nearest or Hex.distance(enemy.pos,game.field.destination)<Hex.distance(nearest.pos,game.field.destination)):
 				nearest = enemy
 		var danger := Hex.direction(game.field.destination,nearest.pos) if nearest else -1
 		for i: int in 6:
@@ -420,7 +420,7 @@ func advisor_content() -> PackedStringArray:
 				text = t("height_diff")+" %+d   ·   "%(s.board.elevation(cell)-s.board.elevation(game.actor.pos))+game.tip("move")
 		if game.tutorial!="" and game.phase==Phase.MOVE:
 			text = game.tip(game.tutorial)
-		if game.actor and s.units[game.actor.side].hp<=3:
+		if game.actor and game.actor.side<2 and s.units[game.actor.side].hp<=3:
 			warning = game.tip("critical")
 		if s.board.contains(cell):
 			if s.board.crystal(cell) and not u:

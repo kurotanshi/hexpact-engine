@@ -471,11 +471,11 @@ func quick(y: float) -> void:
 		zone(Rect2(12,36,320,170+8*gap),Callable(),game.tip("move_cost"))
 		return
 
-	var side := t("player_number")%(u.side+1)
+	var side := game.side_label(u.side)
 	unit_icon(u,12,12,72,u==f.active)
 	rect(10,12,3,72,Style.side(u.side))
 	var name_text := side+"  "+game.unit_name(u)
-	txt(name_text,94,24,163,17,"a" if u.side==0 else "b")
+	txt(name_text,94,24,163,17,Style.side_key(u.side))
 	zone(Rect2(12,12,244,24),Callable(),name_text+" · "+Style.trajectory(u.basic(),game.lang))
 	analysis_button(A.INFO,264,12,68,24,u.serial)
 	txt(game.classes[u.id].name[game.lang] if u.master() else level_text(u),94,49,238,14,"mist")

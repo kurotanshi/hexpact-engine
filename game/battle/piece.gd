@@ -268,7 +268,8 @@ func build(u: Unit, id: String, tint: Color) -> void:
 	shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	tint_base = Style.side(u.side,false)
 	base = Terrain.paint(tint_base,true)
-	loop(0.56,0.09,base,4 if u.side==1 else 36)
+	# Ring for P1, diamond for P2 and hexagon for third parties, so shape alone tells sides apart.
+	loop(0.56,0.09,base,[36,4][u.side] if u.side<2 else 6)
 	halo = loop(0.74,0.045,Terrain.paint(Style.c("paper"),true))
 	halo.visible = false
 	var st := SurfaceTool.new()
