@@ -107,9 +107,9 @@ static func normal_for(texture: Texture2D) -> Texture2D:
 	if not texture or texture.resource_path.is_empty():
 		return null
 	var path := texture.resource_path.get_basename()+"_normal.png"
-	if not ResourceLoader.exists(path):
-		return null
-	var normal := load(path) as Texture2D
+	if not Style.textures.has(path):
+		Style.textures[path] = load(path) if ResourceLoader.exists(path) else null
+	var normal := Style.textures[path] as Texture2D
 	return normal if normal and normal.get_size()==texture.get_size() else null
 
 func build(u: Unit, id: String, tint: Color) -> void:
@@ -218,9 +218,9 @@ func mark(u: Unit, bright: bool, choosing: bool, active: bool, located: bool, ho
 	var color := Style.c("paper") if hovered else (Style.c("gold") if active else Style.side(u.side))
 	var outline := color
 	if ink_outline:
-		outline = Style.side(u.side) if hovered or selected else Style.c("ink")
+		outline = Style.c("gold") if active else (Style.side(u.side) if hovered or selected else Style.c("ink"))
 	body.set_shader_parameter("outline",outline)
-	xray.set_shader_parameter("outline",color)
+	xray.set_shader_parameter("outline",outline)
 	body.next_pass = xray if highlighted else null
 	tile.visible = highlighted
 	tile.material_override.albedo_color = Style.c("red") if selected and enemy and not hovered and not active else color
@@ -330,13 +330,17 @@ func animate(delta: float, t: float) -> void:
 		animate_sheet(t)
 	else:
 		animate_pose(t)
+	var flash := Vector3.ONE*maxf(0.0,sprite.modulate.r-1.0)
 	if healed:
 		var pulse := smoothstep(HEAL_START,IMPACT,t)*(1.0-smoothstep(IMPACT,1.0,t))
+		var gain := Style.c("gain").srgb_to_linear()
+		flash += Vector3(gain.r,gain.g,gain.b)*pulse
 		sprite.modulate *= Color.WHITE.lerp(Color(Style.c("gain")*1.6,1.0),pulse*0.45)
 	shadow.position = Vector3(sprite.position.x,0.043,sprite.position.z)
 	var radius := 1.0-0.65*maxf(0.0,sprite.position.y-0.05)
 	shadow.scale = Vector3(radius,1,radius)
 	xray.set_shader_parameter("opacity",sprite.modulate.a)
+	body.set_shader_parameter("flash",flash)
 	body.set_shader_parameter("tint",sprite.modulate)
 	if highlighted:
 		var mat: StandardMaterial3D = tile.material_override

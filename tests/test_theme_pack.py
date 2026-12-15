@@ -56,6 +56,22 @@ class ThemeToolsTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 packs.audio_dir(pack)
 
+    def test_piece_outline(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            pack = Path(tmp)
+            theme = pack / "theme.json"
+            theme.write_text("{}")
+            self.assertEqual(packs.content(pack, "theme.json")["piece_outline"], "ink")
+            (pack / "pack.json").write_text('{"standalone": true}')
+            self.assertNotIn("piece_outline", packs.content(pack, "theme.json"))
+            for mode in ("ink", "side"):
+                theme.write_text(json.dumps({"piece_outline": mode}))
+                self.assertEqual(packs.content(pack, "theme.json")["piece_outline"], mode)
+            for mode in ("Ink", "", None, True, 1, [], {}):
+                theme.write_text(json.dumps({"piece_outline": mode}))
+                with self.assertRaisesRegex(ValueError, "piece_outline"):
+                    packs.content(pack, "theme.json")
+
     def test_balance_ids(self):
         cases = packs.read(packs.ROOT / "tests/balance_ids.json")
         with tempfile.TemporaryDirectory() as tmp:

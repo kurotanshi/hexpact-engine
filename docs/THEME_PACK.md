@@ -80,11 +80,18 @@ godot --path . -- --theme=extended
 
 ### 角色光照與輪廓
 
-角色與地形共用日夜光照、點光源、場景霧與景深。法線圖可省略，沒有或尺寸不符時使用平面法線。將 `<id>_motion_normal.png` 放在原圖旁，尺寸、切格和方向須與原圖相同。靜態圖可分別提供 `<id>_front_normal.png` 與 `<id>_back_normal.png`。請用 OpenGL 切線空間（+Y 朝上，平面 RGB 為 128、128、255），匯入為法線圖。引擎會同步鏡像。
+角色與地形共用日夜光照與景深。預設戰場沒有點光源或霧，場景自行加入時角色也會受影響。法線圖可省略，沒有或尺寸不符時使用平面法線。將 `<id>_motion_normal.png` 放在原圖旁，尺寸、切格和方向須與原圖相同。靜態圖可分別提供 `<id>_front_normal.png` 與 `<id>_back_normal.png`。請用 OpenGL 切線空間（+Y 朝上，平面 RGB 為 128、128、255），匯入為法線圖。引擎會同步鏡像。
 
-demo 的 `theme.json` 使用 `"piece_outline": "ink"`，平時以 `colors.ink` 描邊，指向或選取才換成陣營色。設為 `"side"` 可保留舊版外框，舊獨立包省略此欄位時沿用舊版。腳下圓環和菱形分別代表兩個陣營。
+demo 的 `theme.json` 使用 `"piece_outline": "ink"`，平時以 `colors.ink` 描邊，指向或選取時換成陣營色，行動中的單位優先顯示金色。輪廓與受擊、治療閃光不受日夜亮度影響。設為 `"side"` 可保留舊版外框，舊獨立包省略此欄位時沿用舊版。腳下圓環和菱形分別代表兩個陣營。
 
-![左為改前，右為改後。依序比較白天、夜晚與暖色點光源下的四種狀態](screenshots/lighting.png)
+使用 demo 主題和 GPU，在目前工作目錄執行下列指令。將 `OLD` 換成已匯入資源的舊版專案目錄。兩次執行共用同一份腳本，暖色點光源與霧由測試場景建立。
+
+```sh
+godot --path OLD --script "$PWD/tools/capture_lighting.gd" -- "$PWD/baseline.png"
+godot --script res://tools/capture_lighting.gd -- "$PWD/baseline.png" "$PWD/comparison.png"
+```
+
+![左為調整前、右為調整後，對照日夜、暖光、旋轉、受擊、治療、選取與霧](screenshots/lighting.png)
 
 ## 介面語言
 

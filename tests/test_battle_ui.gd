@@ -98,8 +98,11 @@ func test_piece_normals_and_outline() -> bool:
 		piece.face(facing,1)
 		assert(piece.body.get_shader_parameter("mirrored")==piece.sprite.flip_h)
 		assert(piece.body.get_shader_parameter("pose_normal")== (normal if piece.sprite.texture==front else null))
-	piece.mark(unit,false,false,true,false,false,false,false)
+	piece.mark(unit,false,false,false,false,false,false,false)
 	assert(piece.body.get_shader_parameter("outline")==Style.c("ink"))
+	piece.mark(unit,false,false,true,false,false,false,false)
+	assert(piece.body.get_shader_parameter("outline")==Style.c("gold"))
+	assert(piece.xray.get_shader_parameter("outline")==Style.c("gold"))
 	piece.mark(unit,false,false,false,false,true,false,false)
 	assert(piece.body.get_shader_parameter("outline")==Style.side(unit.side))
 	piece.mark(unit,false,false,false,false,false,true,false)
@@ -110,6 +113,35 @@ func test_piece_normals_and_outline() -> bool:
 	piece.free()
 	Style.textures.erase("sprites/test_front")
 	Style.textures.erase("sprites/test_back")
+	Style.textures.erase(normal.resource_path)
+	Style.textures.erase(wrong.resource_path)
+	return true
+
+func test_sheet_lighting_and_feedback() -> bool:
+	const Piece = Battle.Field.Piece
+	const Style = Battle.Style
+	var unit := battle().units[0]
+	var atlas := Style.art("master_00_motion","sprites")
+	var path := atlas.resource_path.get_basename()+"_normal.png"
+	Style.textures[path] = atlas
+	var piece := Piece.new()
+	piece.build(unit,"master_00",Style.side(unit.side))
+	for sign_x: int in [-1,1]:
+		piece.face(3,sign_x)
+		assert(piece.body.get_shader_parameter("pose_normal")==atlas)
+		assert(piece.body.get_shader_parameter("mirrored")==piece.sprite.flip_h)
+		assert(is_equal_approx(piece.sprite.basis.z.z,float(sign_x)))
+	piece.struck = true
+	piece.animate(0,Piece.IMPACT)
+	assert(piece.body.get_shader_parameter("flash").x>0)
+	piece.struck = false
+	piece.healed = true
+	piece.animate(0,Piece.IMPACT)
+	assert(piece.body.get_shader_parameter("flash").y>0)
+	piece.animate(0,1)
+	assert(piece.body.get_shader_parameter("flash")==Vector3.ZERO)
+	piece.free()
+	Style.textures.erase(path)
 	return true
 
 func test_critical_hp_and_active_colors() -> bool:

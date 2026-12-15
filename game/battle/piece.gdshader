@@ -1,10 +1,11 @@
 shader_type spatial;
-render_mode diffuse_lambert_wrap, specular_disabled, cull_disabled, depth_draw_always;
+render_mode specular_disabled, cull_disabled, depth_draw_always;
 
 #include "pose.gdshaderinc"
 uniform sampler2D pose_normal : hint_normal, filter_linear, repeat_disable;
 uniform vec4 outline : source_color;
 uniform vec4 tint : source_color;
+uniform vec3 flash;
 uniform float opacity = 1.0;
 uniform int status = 0;
 uniform vec4 material_color : source_color;
@@ -57,16 +58,17 @@ vec4 outlined_texel(ivec2 cell, vec4 bounds) {
 	vec2 inner = min(horizontal, vertical);
 	float coverage = max(body.a, max(outer.x, outer.y));
 	vec3 color = surface_color(body.rgb, vec2(cell) - bounds.xy, 1.0 - min(inner.x, inner.y));
-	return vec4(color * tint.rgb * body.a + outline.rgb * (coverage - body.a), coverage);
+	return vec4(color * body.a, coverage);
 }
 
 void fragment() {
 	vec2 p = sharp_coord(UV);
 	vec4 bounds = pose_bounds();
 	vec4 body = pose_pixel(p, bounds);
+	float paint = 1.0;
 	// Textured effects must use the same texel interpolation across the entire sprite.
 	if (status == 0 && body.a >= 1.0) {
-		ALBEDO = body.rgb * tint.rgb;
+		ALBEDO = body.rgb;
 		ALPHA = tint.a * opacity;
 	} else {
 		vec2 f = fract(p - 0.5);
@@ -85,6 +87,7 @@ void fragment() {
 		if (color.a <= 0.0) {
 			discard;
 		}
+		paint = clamp(body.a / color.a, 0.0, 1.0);
 		ALBEDO = color.rgb / color.a;
 		ALPHA = color.a * tint.a * opacity;
 	}
@@ -94,7 +97,19 @@ void fragment() {
 	if (mirrored) {
 		n.x = 1.0 - n.x;
 	}
-	NORMAL_MAP = n;
-	// Keep faces and hit flashes readable on the unlit side of the board.
-	EMISSION = ALBEDO * 0.075;
+	NORMAL_MAP = mix(vec3(0.5, 0.5, 1.0), n, body.a);
+	// Keep ink and action feedback independent of the scene's light level.
+	ALBEDO *= min(tint.rgb, vec3(1.0));
+	vec3 fill = 0.14 * (ALBEDO + sqrt(ALBEDO * paint));
+	EMISSION = outline.rgb * (1.0 - paint) + fill + flash * (paint * 0.42 + ALBEDO);
+	ALBEDO *= 0.82;
+}
+
+void light() {
+	// A billboard turns with the camera. Its two sides share the same sunlight.
+	float facing = dot(NORMAL, LIGHT);
+	if (LIGHT_IS_DIRECTIONAL) {
+		facing = abs(facing);
+	}
+	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * (1.0 + facing) * (0.25 / PI);
 }

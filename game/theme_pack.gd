@@ -48,6 +48,9 @@ static func _static_init() -> void:
 	fill_languages(terms)
 	if not balance_error.is_empty():
 		push_error(balance_error)
+	if config.get("piece_outline","side") not in ["ink","side"]:
+		push_warning("Unknown piece_outline, using side")
+		config.piece_outline = "side"
 	# Older standalone packs have no separate UI accent.
 	config.colors.get_or_add("accent",config.colors.frost)
 
