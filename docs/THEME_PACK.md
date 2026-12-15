@@ -86,6 +86,7 @@ godot --path . -- --theme=extended
 
 ## 素材與缺檔處理
 
+- demo 使用 `"body": []`，直接用 `fonts.fallback` 隨附的字型繪製內文，避免各機器的字寬不同。要優先使用系統字型，可在 `fonts.body` 列出字型名稱。更換後請檢查中英文在精簡版 HUD 的寬度。
 - `theme.json` 的 `colors.gold` 只標示正在行動的單位。選單、對話和編輯器使用 `colors.accent`，舊版獨立包缺少此色時沿用 `colors.frost`。
 - `protagonist.json` 可用 `"selectable": ["class_06", "class_03"]` 依序指定新遊戲可選的職業。`variants` 只列美術變體。清單須非空，職業 ID 必須存在且不可重複。省略時列出全部職業，設定錯誤時會警告並改用全部職業。demo 明列 18 種職業。預選 `class_04`，清單未包含時改選第一項。每頁最多 18 個選項，點標題旁的箭頭或以方向鍵跨頁。雷達圖以可選職業為比較範圍。可用滑鼠或方向鍵選職，按 Enter 開始。這項設定不影響 NPC 或舊存檔。
 - 角色使用 `master_00` 等 ID，主角預設為 `hero_<gender>_<class_id>`。可在 `theme.json` 的 `hero_art` 按性別指定共用外觀。立繪放在 `portraits`，頭像放在 `avatars`。兩者缺圖時會顯示空框。

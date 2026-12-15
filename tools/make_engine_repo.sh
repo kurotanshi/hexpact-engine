@@ -37,10 +37,8 @@ for name in (".gitignore", "LICENSE"):
 docs = target / "docs"
 docs.mkdir()
 shutil.copytree(root / "docs/screenshots", docs / "screenshots", ignore=shutil.ignore_patterns(".DS_Store", "*.import"))
-for name in ("RULES.md", "THEME_PACK.md", "CAMPAIGN.md", "BATTLE_API.md", "REPLAY.md"):
+for name in ("ENGINE.md", "RULES.md", "THEME_PACK.md", "CAMPAIGN.md", "BATTLE_API.md", "REPLAY.md"):
     shutil.copyfile(root / "docs" / name, docs / name)
-guide = (root / "docs/ENGINE.md").read_text(encoding="utf-8")
-(docs / "ENGINE.md").write_text(guide.partition("## 搬移前盤點")[0].rstrip()+"\n", encoding="utf-8")
 readme = root / "docs/ENGINE_README.md"
 shutil.copyfile(readme if readme.exists() else root / "README.md", target / "README.md")
 

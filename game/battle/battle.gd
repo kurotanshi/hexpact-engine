@@ -1,6 +1,7 @@
 extends Control
 
-const CPU = preload("res://core/ai/cpu.gd")
+const Scheduler = preload("cpu_scheduler.gd")
+const Triggers = preload("dialogue_triggers.gd")
 const Snapshot = preload("res://core/battle_save.gd")
 const Campaign = preload("../campaign.gd")
 const Cues = preload("../audio_cues.gd")
@@ -12,7 +13,8 @@ signal menu_requested
 signal language_changed(language: String)
 signal display_changed
 signal exchange_finished
-var triggers: Array = []
+var dialogue: Triggers
+var scheduler := Scheduler.new()
 var fired: Array[String] = []
 var exchange: Array[Dictionary] = []
 var line_index := 0
@@ -23,23 +25,6 @@ var cpu: Array[bool] = [false,false]
 var speed := 1
 var resume_data: Dictionary
 var pause_pending := false
-
-# Workers own a snapshot. Only the active decision may publish RNG and a command.
-class Decision:
-	var snapshot: PactBattle
-	var command: Dictionary
-	var task: int
-
-	func _init(source: PactBattle, serial: int) -> void:
-		snapshot = source.clone()
-		task = WorkerThreadPool.add_task(search.bind(serial))
-
-	func search(serial: int) -> void:
-		command = CPU.choose(snapshot,serial)
-
-var decisions: Array[Decision] = []
-var cpu_job: Decision
-var delay: float
 
 const State = preload("res://core/battle_state.gd")
 const Board = preload("res://core/battle_map.gd")
@@ -160,9 +145,9 @@ func setup_failed(reason: String) -> bool:
 	return false
 
 func setup() -> bool:
-	cpu_job = null
+	scheduler.cancel()
 	phase = Phase.SETUP
-	triggers = []
+	dialogue = Triggers.new(names)
 	fired.clear()
 	settings = false
 	pause_pending = false
@@ -197,7 +182,7 @@ func setup() -> bool:
 		board = campaign.board_for(stage,MAPS[campaign.selected%MAPS.size()])
 		names[0] = campaign.player(stage)
 		names[1] = Campaign.masters[stage.opponent_id]
-		load_triggers(stage.id,entries,board)
+		dialogue.load_entries(stage.id,entries,board,campaign,lang)
 		# The hero keeps the campaign unlocks even on stages with a guest roster.
 		var allies: Array = names[0].creatures
 		if stage.get("player_master","hero")!="hero":
@@ -422,33 +407,19 @@ func update_layers() -> void:
 	hud.queue_redraw()
 
 func _exit_tree() -> void:
-	for job: Decision in decisions:
-		WorkerThreadPool.wait_for_task_completion(job.task)
-	decisions.clear()
-	cpu_job = null
+	scheduler.finish()
 
 func _process(delta: float) -> void:
-	if decisions.is_empty():
-		return
-	delay -= delta
-	for i: int in range(decisions.size()-1,-1,-1):
-		var job := decisions[i]
-		if (job==cpu_job and delay>0) or not WorkerThreadPool.is_task_completed(job.task):
-			continue
-		WorkerThreadPool.wait_for_task_completion(job.task)
-		decisions.remove_at(i)
-		if job!=cpu_job:
-			continue
-		cpu_job = null
+	var job := scheduler.poll(delta)
+	if job:
 		state.rng = job.snapshot.rng
 		message += "  ·  "+title_for(job.command)
 		execute(job.command)
-		return
 
 func next_turn() -> void:
 	if state.pending_resolution:
 		return
-	cpu_job = null
+	scheduler.cancel()
 	phase = Phase.PLAY
 	field.point(Grid.NONE)
 	sync_depth()
@@ -477,9 +448,7 @@ func next_turn() -> void:
 	if cpu[actor.side]:
 		change(Phase.PLAY)
 		message = "CPU  ·  "+unit_name(actor)
-		delay = 0.45/speed
-		cpu_job = Decision.new(state,actor.serial)
-		decisions.append(cpu_job)
+		scheduler.start(state,actor.serial,0.45/speed)
 		return
 	sound.emit("turn_ready")
 	routes = Movement.routes(state,actor,field.zoc_stops)
@@ -565,7 +534,7 @@ func change(step: Phase) -> void:
 func confirm_dismiss() -> void:
 	if dismiss_id<0:
 		return
-	cpu_job = null
+	scheduler.cancel()
 	var dest := draft.units[actor.serial].pos if dismiss_from==Phase.ACTION else Grid.NONE
 	var result := session.submit({"kind":"dismiss","actor":actor.serial,"target":dismiss_id})
 	dismiss_id = -1
@@ -781,114 +750,23 @@ func execute(cmd: Dictionary) -> void:
 	else:
 		next_turn()
 
-func load_triggers(stage: String, entries: Variant, board: Board) -> void:
-	if not entries is Array:
-		push_warning(stage+".battle must be an array")
-		return
-	var seen := {}
-	for i: int in entries.size():
-		var entry: Variant = B.integers(entries[i])
-		var path := "%s.battle[%d]" % [stage,i]
-		if not entry is Dictionary or not entry.get("id") is String or entry.id.strip_edges().is_empty() or seen.has(entry.id):
-			push_warning(path+" missing or duplicate trigger ID")
-			continue
-		if not entry.get("when") is Dictionary or not valid_condition(entry.when,board):
-			push_warning(path+" invalid condition "+str(entry.get("when")))
-			continue
-		if not entry.get("lines") is Array or entry.lines.is_empty() or campaign.localized(entry.lines,lang).size()!=entry.lines.size():
-			push_warning(path+" invalid dialogue lines")
-			continue
-		seen[entry.id] = true
-		triggers.append(entry)
-
-func valid_condition(condition: Dictionary, board: Board) -> bool:
-	var ids := [names[0].id,names[1].id]
-	if "master_00" in ids:
-		ids.append("hero")
-	match condition.get("type"):
-		"attack","adjacent":
-			var attack: bool = condition.type=="attack"
-			var first: Variant = condition.get("by" if attack else "a")
-			var second: Variant = condition.get("target" if attack else "b")
-			if first not in ids or second not in ids or not condition.get("melee",false) is bool:
-				return false
-			return ids[0]!=ids[1] and ("master_00" if first=="hero" else first)!=("master_00" if second=="hero" else second)
-		"master_hp":
-			return condition.get("at_most") in range(1,B.tuning.start_hp) and condition.has("side")!=condition.has("target") and (condition.get("side") in [0,1] or condition.get("target") in ids)
-		"death":
-			return condition.get("target") in ids and not condition.has("side")
-		"pylon":
-			var pos: Variant = condition.get("pos")
-			return condition.get("by") in [0,1] and Snapshot.point(pos,board.size) and board.crystal(Vector2i(pos[0],pos[1]))
-	return false
-
-func dialogue_master(id: Variant, include_dead: bool = false) -> Unit:
-	if not id is String or names[0].id==names[1].id:
-		return null
-	if id=="hero":
-		id = "master_00"
-	for side: int in 2:
-		if names[side].id==id and (include_dead or state.units[side].alive()):
-			return state.units[side]
-	return null
-
-func dialogue_subject(condition: Dictionary, events: Array) -> Vector2i:
-	match condition.get("type"):
-		"attack":
-			var victim := dialogue_master(condition.get("target"))
-			if not victim or victim==actor or actor!=dialogue_master(condition.get("by")):
-				return Grid.NONE
-			var melee: Variant = condition.get("melee",false)
-			if not melee is bool or (melee and Hex.distance(actor.pos,victim.pos)!=1):
-				return Grid.NONE
-			var action: Dictionary = events.back()
-			var strike: Dictionary = actor.basic() if action.kind=="attack" else B.spells[action.id]
-			if strike.kind==0 and Actions.Spells.includes(state,strike,action.target,victim.pos):
-				return victim.pos
-		"adjacent":
-			var a := dialogue_master(condition.get("a"))
-			var b := dialogue_master(condition.get("b"))
-			if a and b and Hex.distance(a.pos,b.pos)==1:
-				return a.pos
-		"master_hp":
-			if condition.has("side")==condition.has("target") or condition.get("at_most") not in range(1,B.tuning.start_hp):
-				return Grid.NONE
-			var master := dialogue_master(condition.get("target"))
-			if condition.get("side") in [0,1]:
-				master = state.units[int(condition.side)]
-			if master and master.alive() and master.hp<=condition.at_most:
-				return master.pos
-		"death":
-			var fallen := dialogue_master(condition.get("target"),true)
-			if fallen and not fallen.alive() and not condition.has("side"):
-				for event: Dictionary in events:
-					if event.type=="death" and event.unit==fallen.serial:
-						return fallen.pos
-		"pylon":
-			if condition.get("by") not in [0,1] or not condition.get("pos") is Array:
-				return Grid.NONE
-			for event: Dictionary in events:
-				if event.type=="capture" and condition.by==event.side and condition.pos==[event.pos.x,event.pos.y]:
-					return event.pos
-	return Grid.NONE
-
 # Remain in PLAY until every matching exchange has finished, including on CPU turns.
 func play_dialogue(events: Array, before_strike: bool = false) -> void:
-	if triggers.is_empty():
+	if dialogue.entries.is_empty():
 		return
 	var lens := field.lens
 	var target := lens.target if lens else Vector3.ZERO
 	var following := lens.following if lens else Vector3.ZERO
 	var distance := lens.distance if lens else 0.0
 	var focus := field.focus_unit
-	for entry: Variant in triggers:
+	for entry: Variant in dialogue.entries:
 		if not entry is Dictionary or not entry.get("id") is String or entry.id.strip_edges().is_empty() or entry.id in fired:
 			continue
 		if not entry.get("when") is Dictionary or not entry.get("lines") is Array:
 			continue
 		if (entry.when.get("type")=="attack")!=before_strike:
 			continue
-		var pos := dialogue_subject(entry.when,events)
+		var pos := dialogue.subject(state,actor,entry.when,events)
 		if pos==Grid.NONE:
 			continue
 		var lines := campaign.localized(entry.lines,lang)

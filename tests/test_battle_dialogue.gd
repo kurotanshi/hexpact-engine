@@ -136,9 +136,9 @@ func test_cpu_action_and_skirmish() -> bool:
 func test_invalid_exchange_and_dismissal() -> bool:
 	var ui := stage()
 	ui.state.units[1].hp = 1
-	ui.triggers.push_front({"id":"bad","when":{"type":"master_hp","side":5,"at_most":1},"lines":[{}]})
-	ui.triggers.push_front({"id":"bad_lines","when":{"type":"master_hp","side":1,"at_most":1},"lines":[{}]})
-	ui.triggers.push_front(null)
+	ui.dialogue.entries.push_front({"id":"bad","when":{"type":"master_hp","side":5,"at_most":1},"lines":[{}]})
+	ui.dialogue.entries.push_front({"id":"bad_lines","when":{"type":"master_hp","side":1,"at_most":1},"lines":[{}]})
+	ui.dialogue.entries.push_front(null)
 	var minion := ui.state.create(0,"earth_1",Vector2i(2,3))
 	ui.change(Battle.Phase.DISMISS)
 	ui.dismiss_id = minion.serial
@@ -191,8 +191,8 @@ func test_ranged_and_spell_targets() -> bool:
 		var enemy := ui.state.units[1]
 		enemy.pos = Vector2i(10,2)
 		ui.state.mp[0] = 99
-		var duel: Dictionary = ui.triggers[2]
-		ui.triggers = [duel]
+		var duel: Dictionary = ui.dialogue.entries[2]
+		ui.dialogue.entries = [duel]
 		var cmd := {"actor":0,"kind":"attack","target":enemy.pos}
 		if kind!="attack":
 			duel.when.erase("melee")
@@ -224,7 +224,7 @@ func test_cpu_replay_with_and_without_dialogue() -> bool:
 	for enabled: bool in [false,true]:
 		var ui := stage()
 		if not enabled:
-			ui.triggers = []
+			ui.dialogue.entries = []
 		ui.state.rng = 123
 		ui.actor.pos = Vector2i(8,2)
 		ui.actor.hp = 1
@@ -235,7 +235,7 @@ func test_cpu_replay_with_and_without_dialogue() -> bool:
 			ui.key(KEY_ESCAPE)
 		assert(ui.actor.serial==1)
 		ui.cpu[1] = true
-		var cmd := Battle.CPU.choose(ui.state,1)
+		var cmd := Battle.Scheduler.CPU.choose(ui.state,1)
 		var rng := ui.state.rng
 		assert(cmd.kind=="attack" and cmd.target==ui.state.units[0].pos)
 		ui.execute(cmd)
@@ -253,21 +253,21 @@ func test_named_hp_and_death() -> bool:
 	var enemy := ui.state.units[1]
 	enemy.hp = 3
 	var hp := {"type":"master_hp","target":"master_01","at_most":3}
-	assert(ui.dialogue_subject(hp,[])==enemy.pos)
+	assert(ui.dialogue.subject(ui.state,ui.actor,hp,[])==enemy.pos)
 	hp.target = "hero"
-	assert(ui.dialogue_subject(hp,[])==Battle.Grid.NONE)
+	assert(ui.dialogue.subject(ui.state,ui.actor,hp,[])==Battle.Grid.NONE)
 	hp.side = 1
-	assert(ui.dialogue_subject(hp,[])==Battle.Grid.NONE)
+	assert(ui.dialogue.subject(ui.state,ui.actor,hp,[])==Battle.Grid.NONE)
 	var death := {"type":"death","target":"master_01"}
 	var events: Array = []
 	enemy.change_hp(-3,events)
-	assert(ui.dialogue_subject(death,[])==Battle.Grid.NONE)
-	assert(ui.dialogue_subject(death,[{"type":"death","unit":2}])==Battle.Grid.NONE)
-	assert(ui.dialogue_subject(death,events)==enemy.pos)
+	assert(ui.dialogue.subject(ui.state,ui.actor,death,[])==Battle.Grid.NONE)
+	assert(ui.dialogue.subject(ui.state,ui.actor,death,[{"type":"death","unit":2}])==Battle.Grid.NONE)
+	assert(ui.dialogue.subject(ui.state,ui.actor,death,events)==enemy.pos)
 	death.target = "hero"
-	assert(ui.dialogue_subject(death,events)==Battle.Grid.NONE)
+	assert(ui.dialogue.subject(ui.state,ui.actor,death,events)==Battle.Grid.NONE)
 	ui.names[0] = ui.names[1]
-	assert(ui.dialogue_master("master_01",true)==null)
+	assert(ui.dialogue.master_for(ui.state,"master_01",true)==null)
 	ui.free()
 	return true
 
@@ -295,8 +295,8 @@ func test_worker_matches_cpu_and_rejects_stale_results() -> bool:
 	for i: int in 8:
 		var serial: int = sync.advance().actor
 		assert(worker.advance().actor==serial and serial>=0)
-		var job := Battle.Decision.new(worker.state,serial)
-		var cmd := Battle.CPU.choose(sync.state,serial)
+		var job := Battle.Scheduler.Decision.new(worker.state,serial)
+		var cmd := Battle.Scheduler.CPU.choose(sync.state,serial)
 		WorkerThreadPool.wait_for_task_completion(job.task)
 		assert(job.command==cmd and job.snapshot.rng==sync.state.rng)
 		worker.state.rng = job.snapshot.rng
@@ -305,13 +305,13 @@ func test_worker_matches_cpu_and_rejects_stale_results() -> bool:
 	var ui := stage()
 	ui.cpu[0] = true
 	ui.next_turn()
-	assert(ui.cpu_job!=null)
+	assert(ui.scheduler.active!=null)
 	ui.restart()
 	var initial := snapshot(ui.state)
-	while not ui.decisions.is_empty():
+	while not ui.scheduler.pending.is_empty():
 		ui._process(1.0)
 		OS.delay_msec(1)
-	assert(ui.cpu_job==null and snapshot(ui.state)==initial)
+	assert(ui.scheduler.active==null and snapshot(ui.state)==initial)
 	ui.free()
 	return true
 
@@ -350,9 +350,9 @@ func test_worker_applies_active_turn() -> bool:
 	var ui := stage()
 	var control := Battle.Session.new(ui.state.clone())
 	var serial: int = control.advance().actor
-	var cmd := Battle.CPU.choose(control.state,serial)
+	var cmd := Battle.Scheduler.CPU.choose(control.state,serial)
 	assert(control.submit(cmd).ok)
-	ui.triggers.clear()
+	ui.dialogue.entries.clear()
 	ui.cpu[0] = true
 	ui.next_turn()
 	var limit := Time.get_ticks_msec()+5000
@@ -367,10 +367,10 @@ func test_worker_applies_active_turn() -> bool:
 
 func test_trigger_validation() -> bool:
 	var ui := stage()
-	assert(ui.valid_condition({"type":"attack","by":"hero","target":"master_01"},ui.state.board))
+	assert(ui.dialogue.valid_condition({"type":"attack","by":"hero","target":"master_01"},ui.state.board))
 	for invalid: Dictionary in [{"type":"attack","by":"hero","target":"master_00"},
 			{"type":"adjacent","a":"hero"},{"type":"master_hp","side":2,"at_most":3},
 			{"type":"death","target":"missing"},{"type":"pylon","by":1,"pos":[-1,0]},{}]:
-		assert(not ui.valid_condition(invalid,ui.state.board))
+		assert(not ui.dialogue.valid_condition(invalid,ui.state.board))
 	ui.free()
 	return true

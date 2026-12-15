@@ -11,10 +11,7 @@
   "advisor": "guide_",
   "fonts": {
     "fallback": "fonts/NotoSansTC-Regular.otf",
-    "body": [
-      "Inter",
-      "Noto Sans TC"
-    ],
+    "body": [],
     "display": [
       "Cinzel",
       "Noto Serif TC"
