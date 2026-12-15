@@ -31,6 +31,8 @@
 
 `campaign.json` 的每一關可用 `opponent_creatures` 指定對手的召喚清單。由其他角色帶隊時（`player_master` 不是 `hero`），可用 `player_creatures` 指定我方清單。兩欄都只接受合併後的陣獸 ID 陣列，同一清單內不得重複。省略時沿用角色的起始清單，空陣列代表不能召喚。主角帶隊時一律使用已解鎖的清單。遭遇戰雙方皆可召喚合併後的全部陣獸，預設為 24 種。
 
+陣師法術由 [`balance/masters.json` 的 `skills`](THEME_PACK.md#自訂陣師法術) 決定。主角使用 `master_00` 的清單，客座陣師與對手使用各自的清單。關卡的 `player_creatures` 和 `opponent_creatures` 只改變召喚名單。
+
 每關可用 `player_adjustment` 和 `opponent_adjustment` 分別指定雙方陣師的能力索引，含由其他角色帶隊的關卡。限整數 0–39，省略的一方沿用 `tuning.adjustment`（預設 0）。索引同時決定職業能力、移動力和 MP 上限。讀取戰鬥存檔沿用開局時的索引。
 
 ## 戰役中的對話
