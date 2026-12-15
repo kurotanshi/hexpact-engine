@@ -118,7 +118,7 @@ godot --path . -- --theme=extended
 
 demo 的 `theme.json` 使用 `"piece_outline": "ink"`，平時以 `colors.ink` 描邊，指向或選取時換成陣營色，行動中的單位優先顯示金色。輪廓與受擊、治療閃光不受日夜亮度影響。設為 `"side"` 可保留舊版外框，舊獨立包省略此欄位時沿用舊版。腳下圓環和菱形分別代表兩個陣營。
 
-下圖使用同一版引擎。先比較白天旋轉前後的亮度，再看夜晚的暖光、受擊、治療和選取輪廓。右下角示範距離霧。
+下圖使用同一版引擎。先比較白天旋轉前後的亮度，再看夜晚的暖光、受擊、治療和選取輪廓。右下角的距離霧只在截圖工具 [capture_lighting.gd](../tools/capture_lighting.gd) 中開啟，用來確認角色受霧影響時的樣子。戰場預設不開霧，`theme.json` 目前也沒有霧的設定。要在自己的場景使用霧，請在 [lens.gd](../game/battle/lens.gd) 建立的鏡頭 `environment` 啟用 `fog_enabled`，並依鏡頭距離調整密度與顏色。
 
 ![八種情境下的原色、結凍、石化和金屬化角色](screenshots/lighting.png)
 
