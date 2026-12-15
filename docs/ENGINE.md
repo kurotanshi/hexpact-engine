@@ -16,6 +16,8 @@
 
 主題包也能在 `balance/` 擴充陣獸、技能和普攻，或覆寫陣師的職業、起始召喚名單與法術清單。啟動時 [ThemePack](../game/theme_pack.gd) 選定主題，[Balance](../core/balance.gd) 驗證合併後的資料。四張表全部通過才會一起套用。
 
+比對兩套主題或數值時，請分別啟動兩個 Godot 程序，各自傳入 `-- --theme=<id>`。執行中的戰局與 AI 工作共用同一套數值，不能在中途替換。主題整合時記錄測試通過的引擎 commit 與主題版本。規則或數值變更後，依[重播文件](REPLAY.md)檢查相容性。
+
 ## 一次行動如何執行
 
 ```mermaid
@@ -33,7 +35,9 @@ flowchart TD
 
 [戰鬥畫面](../game/battle/battle.gd) 負責安排演出。[BattleSession](../core/battle_session.gd) 控制何時可推進時間、接受指令及結算。預覽在戰局副本上執行相同指令。重播直接提交已錄製的指令，略過 AI 搜尋和對話。
 
-戰鬥畫面將 `CPU.choose` 交給 `WorkerThreadPool`，搜尋只修改獨立戰局副本。主執行緒只採用目前回合的結果，先還原搜尋後的 RNG 再提交指令。重開、解散或重新推進回合後，舊任務即使完成也不會套用。離開戰鬥場景時會等待剩餘工作結束。
+[AI 排程器](../game/battle/cpu_scheduler.gd) 將 `CPU.choose` 交給 `WorkerThreadPool`，搜尋只修改獨立戰局副本。主執行緒只採用目前回合的結果，先還原搜尋後的 RNG 再提交指令。重開、解散或重新推進回合後，舊任務即使完成也不會套用。離開戰鬥場景時會等待剩餘工作結束。
+
+[對話觸發器](../game/battle/dialogue_triggers.gd) 驗證條件並找出事件對應的單位或地格。戰鬥畫面負責演出、鏡頭及已播放的對話 ID。[Saves](../game/saves.gd) 負責讀寫與驗證存檔，[BattleSave](../core/battle_save.gd) 負責編解碼戰局快照。
 
 ## 戰鬥介面與實機截圖
 
