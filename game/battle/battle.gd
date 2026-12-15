@@ -23,7 +23,7 @@ const Unit = preload("res://core/unit.gd")
 const Actions = preload("res://core/actions.gd")
 const Timeline = preload("res://core/timeline.gd")
 const Combat = preload("res://core/combat.gd")
-const Spells = preload("res://core/spells.gd")
+const Session = preload("res://core/battle_session.gd")
 const B = preload("res://core/balance.gd")
 const Field = preload("field.gd")
 const Grid = preload("grid.gd")
@@ -41,6 +41,7 @@ var classes: Dictionary
 var names: Dictionary
 var selected: Array[int] = [0,1]
 var map_index: int = 0
+var session: Session
 var state: State
 var actor: Unit
 var phase: Phase = Phase.SETUP
@@ -121,11 +122,9 @@ static func roster_error(stage: Dictionary) -> String:
 	for key: String in ["opponent_creatures","player_creatures"]:
 		if not stage.has(key):
 			continue
-		if not stage[key] is Array:
-			return "%s.%s must be an array" % [stage.id,key]
-		for id: Variant in stage[key]:
-			if not id is String or not B.creatures.has(id):
-				return "%s.%s contains unknown creature %s" % [stage.id,key,id]
+		var problem := B.roster_error(stage[key])
+		if not problem.is_empty():
+			return "%s.%s %s" % [stage.id,key,problem]
 	return ""
 
 func setup() -> bool:
@@ -175,18 +174,22 @@ func setup() -> bool:
 		board.read(Style.Pack.resolve("maps/%s.json" % MAPS[map_index]))
 		for side: int in 2:
 			names[side] = masters[selected[side]]
-			# Omitting species gives both skirmish sides the full balance roster.
-			players.append({"id":names[side].class_id})
 	state = State.new()
 	if not resume_data.is_empty():
 		state = Snapshot.decode(resume_data)
+		if not state:
+			return false
 		if not campaign:
 			for side: int in 2:
 				state.units[side].species = B.creatures.keys()
 		first_summon = state.units.size()==2
-	elif not state.setup(board,1,players,reinforcements):
-		push_error("Invalid loadout")
-		return false
+	else:
+		var valid := state.setup(board,1,players,reinforcements) if campaign else \
+				state.setup_skirmish(board,1,names[0].class_id,names[1].class_id)
+		if not valid:
+			push_error("Invalid loadout")
+			return false
+	session = Session.new(state)
 	field.load_board(state,names,true)
 	hud.show()
 	layout()
@@ -362,11 +365,15 @@ func update_layers() -> void:
 func next_turn() -> void:
 	phase = Phase.PLAY
 	sync_depth()
-	var events: Array = []
 	var old: State = state.clone()
-	actor = Timeline.advance_to_turn(state,events)
-	if not events.is_empty():
-		await animate(old,events)
+	var turn := session.advance()
+	actor = session.actor
+	if not turn.events.is_empty():
+		await animate(old,turn.events)
+	if not actor:
+		phase = Phase.END
+		layout()
+		return
 	field.active = actor
 	field.marker_age = 0
 	field.state = state
@@ -445,9 +452,6 @@ func change(step: Phase) -> void:
 		effect = actor.basic()
 		field.targets = options
 	elif step==Phase.FACE:
-		var copy := state.clone()
-		Actions.apply(copy,pending)
-		field.active.facing = copy.units[actor.serial].facing
 		highlight_area(Grid.NONE)
 		if pending.has("target") and pending.target!=null:
 			field.path.assign([field.destination,pending.target])
@@ -472,7 +476,7 @@ func confirm_dismiss() -> void:
 	if dismiss_id<0:
 		return
 	var dest := draft.units[actor.serial].pos if dismiss_from==Phase.ACTION else Grid.NONE
-	var result := Actions.dismiss(state,actor.serial,dismiss_id)
+	var result := session.submit({"kind":"dismiss","actor":actor.serial,"target":dismiss_id})
 	dismiss_id = -1
 	if result.ok:
 		sound.emit("dismiss")
@@ -566,14 +570,17 @@ func highlight_area(p: Vector2i) -> void:
 	forecast.clear()
 	favorable = false
 	var center: Variant = pending.get("target") if phase == Phase.FACE else p
+	if phase != Phase.FACE and not options.has(center):
+		field.dirty = true
+		return
+	var preview := session.preview(pending if phase == Phase.FACE else options[center])
+	var copy: State = preview.state
+	if phase == Phase.FACE:
+		field.active.facing = copy.units[actor.serial].facing
 	if center == null:
 		if effect.get("mode",-1) == 5:
-			# Resolve global effects on a copy to show the actual affected units.
-			var copy: State = draft.clone()
-			var events: Array = []
-			Spells.resolve(copy,copy.units[actor.serial],effect,null,events)
-			for event: Dictionary in events:
-				if event.type == "hp":
+			for event: Dictionary in preview.result.events:
+				if event.type == "hp" and event.unit != actor.serial:
 					field.area.append(copy.units[event.unit].pos)
 				elif event.type == "water":
 					for q: Vector2i in field.tiles:
@@ -586,21 +593,34 @@ func highlight_area(p: Vector2i) -> void:
 					field.area.append(q)
 		else:
 			field.area.append(center)
-	if not effect.is_empty() and options.has(center):
-		predict(center)
+	if preview.result.ok:
+		predict(center,preview.result.events,copy)
 	field.dirty = true
 
-func predict(center: Variant) -> void:
-	var copy := draft.clone()
-	var hits: Array = []
-	Spells.resolve(copy,copy.units[actor.serial],effect,center,hits)
-	if hits.is_empty() and effect.kind==2:
+func predict(center: Variant, hits: Array, copy: State) -> void:
+	if effect.get("kind",-1)==2 and not hits.any(func(e: Dictionary) -> bool: return e.type=="status"):
 		var existing := draft.at(center)
 		hits.append({"type":"status","unit":existing.serial,"mask":existing.flags&7,"remaining":existing.remaining})
+	var shown: Dictionary = {}
 	for e: Dictionary in hits:
 		if e.type not in ["hp","status"]:
 			continue
 		var victim: Unit = draft.units[e.unit]
+		# A spell and the landing tile can both change the actor's HP.
+		if e.type=="hp":
+			if shown.has(e.unit):
+				continue
+			shown[e.unit] = true
+			e.hp = copy.units[e.unit].hp
+			e.delta = e.hp - victim.hp
+			if e.unit==actor.serial and (effect.is_empty() or victim.pos not in field.area):
+				# Landing damage has no attack angle or affinity.
+				if e.delta<0:
+					field.losses[e.unit] = -e.delta
+				if e.delta!=0 and not effect.is_empty():
+					e.affinity = "neutral"
+					forecast.append(e)
+				continue
 		if e.type=="hp" and e.delta<0:
 			field.losses[e.unit] = -e.delta
 			if victim.side==actor.side:
@@ -633,7 +653,7 @@ func commit_action(facing: int) -> void:
 func execute(cmd: Dictionary) -> void:
 	tutorial = ""
 	var old := state.clone()
-	var result: Dictionary = Actions.apply(state,cmd)
+	var result := session.submit(cmd)
 	if not result.ok:
 		sound.emit("ui_error")
 		change(Phase.MOVE)

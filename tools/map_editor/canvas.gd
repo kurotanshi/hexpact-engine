@@ -26,20 +26,10 @@ func _ready() -> void:
 		roster[side] = Campaign.masters[ids[side]]
 	resized.connect(frame_board)
 
-func players() -> Array:
-	var result := []
-	for side: int in 2:
-		result.append({"id":roster[side].class_id})
-	return result
-
 func play_state(model: Model) -> State:
 	var battle := State.new()
-	if not battle.setup(model.board(),1,players()):
+	if not battle.setup_skirmish(model.board(),1,roster[0].class_id,roster[1].class_id):
 		return null
-	# Preplaced units are created in file order after the two masters.
-	for i: int in battle.board.placements.size():
-		var unit := battle.units[i+2]
-		unit.facing = battle.board.placements[i].get("facing",unit.facing)
 	return battle
 
 func display(model: Model, reset_view: bool) -> void:
@@ -54,7 +44,7 @@ func display(model: Model, reset_view: bool) -> void:
 			row[x] = clampi(row[x],0,9)
 	var placements := b.placements
 	b.placements = []
-	s.setup(b,1,players())
+	s.setup_skirmish(b,1,roster[0].class_id,roster[1].class_id)
 	for entry: Dictionary in placements:
 		var p := Vector2i(entry.x,entry.y)
 		if b.contains(p) and entry.side in [0,1] and Model.B.creatures.has(entry.creature):

@@ -25,6 +25,7 @@ var phase: String
 var index: int
 var unlocked: Array
 var slots: Dictionary
+var slot_errors: Dictionary
 var overwrite := ""
 var notice := ""
 
@@ -284,13 +285,17 @@ func payload() -> Dictionary:
 
 func slot_page(mode: String) -> void:
 	for id: String in Saves.SLOTS:
-		slots[id] = Saves.read(id)
+		slots[id] = Saves.read(id,slot_errors)
 	show_page(mode)
+
+func slot_status(id: String) -> String:
+	var status: String = slot_errors.get(id,"empty")
+	return status if Style.terms.has(status) else "failed"
 
 func slot(id: String) -> void:
 	var data: Dictionary = slots[id]
 	if page=="save":
-		if not data.is_empty() and overwrite!=id:
+		if (not data.is_empty() or slot_errors.has(id)) and overwrite!=id:
 			overwrite = id
 			return
 		var ok := Saves.write(id,payload())
@@ -299,12 +304,16 @@ func slot(id: String) -> void:
 		notice = "saved" if ok else "failed"
 		audio.play("ui_confirm" if ok else "ui_error")
 		return
+	if data.is_empty():
+		notice = slot_status(id)
+		return
+	close_battle()
 	unlocked = []
+	story = null
 	if not data.progress.is_empty():
 		story = Campaign.new()
 		story.progress = data.progress
-		if not story.select(data.stage):
-			story.selected = story.progress.cleared
+		story.selected = data.stage
 	if data.has("battle"):
 		fight(data)
 	else:

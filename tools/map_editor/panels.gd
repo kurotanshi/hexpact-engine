@@ -210,7 +210,7 @@ func build_tools(parent: Control) -> void:
 	side.custom_minimum_size.x = 90
 	facing = options(team,Style.terms.direction.zh)
 	facing.select(3)
-	facing.tooltip_text = "預置單位朝向（編輯器與試玩）"
+	facing.tooltip_text = "預置單位朝向（試玩與正式戰鬥）"
 	var creatures := []
 	for id: String in B.creatures:
 		var title: String = canvas.roster[id].name.zh

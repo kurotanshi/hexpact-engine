@@ -18,6 +18,10 @@ var rng: int
 var winner: int = ONGOING
 var multiplier: Variant = B.tuning.event_multiplier # D-8
 
+# Skirmishes use the complete roster on both sides.
+func setup_skirmish(map: Board, seed_value: int, first: String, second: String) -> bool:
+	return setup(map, seed_value, [{"id":first}, {"id":second}])
+
 # Pass two loadouts in creation order. Optional skills/species restrict availability.
 func setup(map: Board, seed_value: int, players: Array, reinforcements: Array = []) -> bool:
 	if players.size() != 2 or map.starts.size() != 2:
@@ -27,6 +31,8 @@ func setup(map: Board, seed_value: int, players: Array, reinforcements: Array = 
 		# D-6
 		var idx: int = B.adjustment(player.get("adjustment", B.tuning.adjustment), player.get("direct", true))
 		if idx < 0 or not B.classes.has(player.get("id")):
+			return false
+		if not B.roster_error(player.get("species",[])).is_empty() or not B.valid_master_skills(player.get("skills",[])):
 			return false
 		indices.append(idx)
 	units.clear()
@@ -50,8 +56,13 @@ func setup(map: Board, seed_value: int, players: Array, reinforcements: Array = 
 	var placed: Array[String] = []
 	for entry: Dictionary in board.placements:
 		var pos := Vector2i(entry.x, entry.y)
+		var facing: Variant = entry.get("facing", 0)
+		if not facing is int or facing < 0 or facing >= 6:
+			return false
 		if not place(entry.side, entry.creature, pos):
 			return false
+		if entry.has("facing"):
+			units[-1].facing = facing
 		if entry.side == 0:
 			placed.append(entry.creature)
 	# Consume explicit matches once, even when several allies send the same species.
@@ -64,7 +75,7 @@ func setup(map: Board, seed_value: int, players: Array, reinforcements: Array = 
 				placed.erase(id)
 			elif not place(0, id, nearest_free(id)):
 				return false
-	return true
+	return Board.valid_owners(board.terrain,board.owners)
 
 func place(side: int, id: String, pos: Vector2i) -> bool:
 	if side not in [0, 1] or not board.contains(pos) or at(pos):

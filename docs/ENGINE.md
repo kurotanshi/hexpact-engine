@@ -23,7 +23,7 @@
 
 `data/balance/creatures.json` 的 element、cycle、movement 是唯一生效的物種分類。職業的攻擊型態和距離由 classes 的 type_code 和 basics 取得。已移除文字表中重複的分類、射程及 tier 註記。17 位角色的職業和起始清單放在 `data/rules/masters.json`。劇情保留原檔，劇情內的勝敗敘述只供顯示。
 
-`campaign.json` 的每一關可用 `opponent_creatures` 指定對手的召喚清單。由其他角色帶隊時（`player_master` 不是 `hero`），可用 `player_creatures` 指定我方清單。兩欄都只接受 `data/balance/creatures.json` 內的 ID 陣列。省略時沿用角色的起始清單，空陣列代表不能召喚。主角帶隊時一律使用已解鎖的清單。遭遇戰雙方都能召喚全部 24 種陣獸。
+`campaign.json` 的每一關可用 `opponent_creatures` 指定對手的召喚清單。由其他角色帶隊時（`player_master` 不是 `hero`），可用 `player_creatures` 指定我方清單。兩欄都只接受 `data/balance/creatures.json` 內的 ID 陣列，同一清單內不得重複。省略時沿用角色的起始清單，空陣列代表不能召喚。主角帶隊時一律使用已解鎖的清單。遭遇戰雙方都能召喚全部 24 種陣獸。
 
 ## 素材與缺檔處理
 
@@ -37,4 +37,10 @@
 - `tools/theme_pack.py` 讓離線工具按相同慣例選包。scenes、build_maps、pixelize、music_gen、sfx_synth 都接受 `--theme=<id>`。產生器只寫所選包。過場檢查只驗證戰役用到的腳本，並會回報包內多出的腳本。demo 全用對話，預期為 0 份演出腳本。
 - `tools/export_all.sh` 建立暫存專案，寫入選定 ID、開機圖、圖示與底色。只複製引擎、所選包及其需要的預設包，排除原稿、截圖和未使用的關卡。直接用編輯器匯出全部資源時不會執行此篩選。
 - `tools/make_engine_repo.sh <dest>` 產生可直接開啟的 Hexpact Engine 原始碼副本，包含 demo、測試、工具與文件。目標目錄須不存在或為空，且不能位於要複製的目錄內。腳本不執行 Git 操作。
-- `tests/test_ai.gd` 固定以種子 1 跑 demo 第一張遭遇戰地圖。每行記錄時鐘、亂數狀態和指令，最後一行資料是終局快照。比對檔為 `tests/golden/demo.json`。
+- `tests/test_ai.gd` 固定以種子 1 跑 demo 第一張遭遇戰地圖。每行記錄時鐘、亂數狀態和指令，最後一行資料是終局快照。起始名單（4 對 6）比對 `tests/golden/demo.json`，正式遭遇戰（24 對 24）比對 `tests/golden/demo_skirmish.json`。兩種對局都會重跑 AI，另由指令檔重播，核對事件與狀態。
+
+## 戰局、預覽與指令重播
+
+- `core/battle_session.gd` 接受已開局或還原的戰局。呼叫 `advance()` 取得時序事件與行動者序號，序號為 -1 就停止。以 `preview(cmd)` 查看副本的 `state` 和 `result`，以 `submit(cmd)` 正式結算。一般指令成功後再推進時間。解散使用 `{"kind":"dismiss","actor":主角序號,"target":單位序號}`，成功後同一位主角仍可行動。
+- 要錄製時，在第一次推進時間前建立 `Replay.new(session)`（`core/battle_replay.gd`），改用 `recorder.submit(cmd)` 提交每一筆指令。只記錄成功的操作。將 `recorder.data` 以 JSON 存取，交給 `Replay.play(data)` 即可略過 AI 搜尋。成功回傳戰局及事件，失敗回傳第一個分歧步、預期值與實際值。第 0 步代表檔頭或起始快照錯誤。
+- 重播格式與規則各自編版。變更欄位格式時更新 `VERSION`，變更會影響結算的公式、規則表或指令語意時更新 `RULES_VERSION`。每步 SHA-256 涵蓋快照與行動者，供比對模擬差異使用。存檔仍沿用 v1，讀取失敗時 `BattleSave.decode()` 回傳 null。
