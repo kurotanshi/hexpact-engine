@@ -158,7 +158,7 @@ func clock_panel() -> void:
 			next += step
 		hint += "   →   "+w("periods",period_index(next))+"  "+t("wait_time")%(next-s.clock)
 	zone(Rect2(0,0,172,54),Callable(),hint)
-	rect(171,9,1,36,c("bronze"))
+	divider(171,9,36,true)
 	icon("spell_rise" if level>0 else ("spell_ebb" if level<0 else "water"),185,15,24)
 	txt(t("water")+" %+d · "%level+w("tides",level+1),218,17,118,13,["upkeep","mist","move"][level+1])
 	var remaining := s.board.remaining
@@ -282,7 +282,7 @@ func timeline() -> void:
 	var start := 7.0
 	if not label.is_empty():
 		txt(label,8,32,88,16,"gold",true)
-		rect(101,10,1,44,c("bronze"))
+		divider(101,10,44,true)
 		start = 109.0
 	var order := T.upcoming(game.state)
 	var ids: Array[int] = []
@@ -449,7 +449,7 @@ func quick(y: float) -> void:
 	if game.phase==Phase.MOVE and game.commands.has(p):
 		hint += "\n"+t("height_diff")+" %+d"%(s.board.elevation(p)-s.board.elevation(game.actor.pos))
 	zone(Rect2(8,8,328,48),Callable(),hint)
-	rect(12,57,320,1,c("bronze"))
+	divider(12,57,320)
 	if game.actor:
 		var mover: Dictionary = B.creatures.get(game.actor.id,{})
 		icon("move_"+Style.MOVES[mover.get("movement",B.tuning.master_movement)],14,63+gap/2,22)

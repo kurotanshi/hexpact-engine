@@ -15,6 +15,8 @@ static func encode(s: State) -> Dictionary:
 	var board := {"lighting":b.lighting,"start_time":b.start_time,"day_cycle_hours":b.day_cycle_hours,
 		"terrain":b.terrain,"heights":b.heights,"offset":b.offset,"remaining":b.remaining,
 		"placements":b.placements,"starts":[],"owners":[]}
+	if not b.scenery.is_empty():
+		board.scenery = b.scenery
 	for p: Vector2i in b.starts:
 		board.starts.append([p.x,p.y])
 	for p: Vector2i in b.owners:
@@ -40,6 +42,8 @@ static func point(pos: Variant, size: Vector2i, fields: int = 2) -> bool:
 
 static func valid_board(map: Dictionary) -> bool:
 	if map.get("lighting") not in ["outdoor","indoor_dim","indoor_bright","indoor_dark"]:
+		return false
+	if map.has("scenery") and not map.scenery is String:
 		return false
 	if not between(map.get("start_time"),0,1439) or not between(map.get("day_cycle_hours"),1,0x7fffffff):
 		return false
@@ -133,6 +137,7 @@ static func decode(snapshot: Dictionary) -> State:
 	s.board = b
 	var map: Dictionary = data.board
 	b.lighting = map.lighting
+	b.scenery = map.get("scenery","")
 	b.start_time = map.start_time
 	b.day_cycle_hours = map.day_cycle_hours
 	b.placements = map.placements

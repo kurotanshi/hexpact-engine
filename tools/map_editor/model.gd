@@ -302,6 +302,7 @@ func board() -> Board:
 	var b := Board.new()
 	b.size = size()
 	b.lighting = data.lighting
+	b.scenery = data.scenery if data.get("scenery") is String else ""
 	b.start_time = data.start_time.get_slice(":",0).to_int()*60 + data.start_time.get_slice(":",1).to_int()
 	b.day_cycle_hours = maxi(1,data.day_cycle_hours)
 	b.heights = data.heights.duplicate(true)

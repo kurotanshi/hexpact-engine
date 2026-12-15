@@ -62,6 +62,15 @@ func setup_choices() -> void:
 		players.append(m.name[game.lang])
 	for i: int in 2:
 		picker(players,game.selected[i],246+207*i,game.choose_master.bind(i),t("select_master"))
+	if not Battle.Field.SETS.sets.is_empty():
+		picker(scenery_names(),game.scenery_choice,584,game.choose_scenery,t("select_scenery"))
+
+func scenery_names() -> Array:
+	var names: Array = [t("scenery_from_map")]
+	for id: String in Battle.Field.SETS.sets:
+		var label: Dictionary = Battle.Field.SETS.sets[id].get("name",{})
+		names.append(label.get(game.lang,label.get("en",id)))
+	return names
 
 func setup_screen() -> void:
 	panel(8,8,400,58)
@@ -80,6 +89,8 @@ func setup_screen() -> void:
 		button(t("computer") if game.cpu[i] else t("human"),275,y+8,112,38,game.toggle_cpu.bind(i),game.cpu[i],true,"",t("controller"))
 		var count := game.state.units[i].species.size()
 		txt(t("creature")+"   ·   "+t("all")+"  (%d)"%count,20,y+139,368,16,"mist")
+	if not Battle.Field.SETS.sets.is_empty():
+		txt(t("scenery"),20,564,360,16,"mist")
 	button(t("start"),20,638,368,46,game.begin,true)
 	panel(8,size.y-70,848,62)
 	txt(map_name+"   %d × %d"%[game.state.board.size.x,game.state.board.size.y],18,31,388,19,"paper")

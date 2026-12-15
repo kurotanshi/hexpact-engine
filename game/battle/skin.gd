@@ -31,6 +31,82 @@ static func c(key: String) -> Color:
 static func side(i: int, bright: bool = true) -> Color:
 	return c((["a","b","neutral"] if bright else ["blue","red"])[i])
 
+# Optional trim on panels and drawers from theme.json "ornaments". Pictures
+# are UI art names, like the frames. Empty keeps the original look.
+const CORNERS := ["top_left","top_right","bottom_left","bottom_right"]
+const KINDS := ["panel","drawer"]
+static var ornaments: Dictionary = read_ornaments(config.get("ornaments"))
+
+static func read_ornaments(source: Variant) -> Dictionary:
+	var result := {}
+	if source==null:
+		return result
+	if not source is Dictionary:
+		push_warning("theme.json ornaments must be an object, ignoring it")
+		return result
+	var corners: Variant = source.get("corners",{})
+	if not corners is Dictionary:
+		push_warning("theme.json ornaments.corners must be an object, ignoring it")
+		corners = {}
+	for key: Variant in corners:
+		var entry: Variant = corners[key]
+		if entry is String:
+			entry = {"image":entry}
+		var tex: Texture2D = art(entry.get("image","")) if key in CORNERS and entry is Dictionary and entry.get("image") is String else null
+		var size: Variant = entry.get("scale",1.0) if entry is Dictionary else null
+		if not tex or not Pack.number(size,0.1,4.0):
+			push_warning("theme.json ornaments.corners.%s needs a UI picture and a scale from 0.1 to 4, ignoring it"%str(key))
+			continue
+		result.get_or_add("corners",{})[key] = {"texture":tex,"scale":float(size)}
+	var inset: Variant = source.get("inset")
+	if inset is String:
+		inset = {"image":inset}
+	if inset!=null:
+		var tex: Texture2D = art(inset.get("image","")) if inset is Dictionary and inset.get("image") is String else null
+		var distance: Variant = inset.get("distance",4) if inset is Dictionary else null
+		if tex and margins.get(inset.image) is Dictionary and Pack.number(distance,0,64):
+			var box := StyleBoxTexture.new()
+			box.texture = tex
+			box.draw_center = false
+			for i: int in 4:
+				box.set_texture_margin(i,margins[inset.image].get(["left","top","right","bottom"][i],0))
+			result.inset = {"box":box,"distance":float(distance)}
+		else:
+			push_warning("theme.json ornaments.inset needs a UI picture with margins in nine_slice.json and a distance from 0 to 64, ignoring it")
+	for key: String in ["texture","divider"]:
+		if source.has(key):
+			var tex: Texture2D = art(source[key]) if source[key] is String else null
+			if tex:
+				result[key] = tex
+			else:
+				push_warning("theme.json ornaments.%s must name a UI picture, ignoring it"%key)
+	return result
+
+# Where trim may sit on a panel: the frame's border band, at least 8 pixels.
+static func trim_margins(kind: String) -> Vector4:
+	var key := "frame_"+kind
+	if art(key) and margins.has(key):
+		var m: Dictionary = margins[key]
+		return Vector4(maxf(m.get("left",8),8),maxf(m.get("top",8),8),maxf(m.get("right",8),8),maxf(m.get("bottom",8),8))
+	return Vector4.ONE*8
+
+# Corner rectangles, each scaled on its own and kept inside the border band
+# and a third of the panel, so it never reaches the text area.
+static func corner_rects(rect: Rect2, kind: String) -> Dictionary:
+	var result := {}
+	var band := trim_margins(kind)
+	var cap := minf(rect.size.x,rect.size.y)/3.0
+	for key: String in ornaments.get("corners",{}):
+		var entry: Dictionary = ornaments.corners[key]
+		var size: Vector2 = entry.texture.get_size()*entry.scale
+		var room := Vector2(band.x if key.ends_with("left") else band.z,band.y if key.begins_with("top") else band.w)
+		var fit := minf(1.0,minf(minf(room.x,cap)/maxf(size.x,1),minf(room.y,cap)/maxf(size.y,1)))
+		size *= fit
+		var at := Vector2(rect.position.x if key.ends_with("left") else rect.end.x-size.x,
+			rect.position.y if key.begins_with("top") else rect.end.y-size.y)
+		result[key] = Rect2(at,size)
+	return result
+
 static func frame_margins() -> Dictionary:
 	var data: Variant = Pack.json_at(Pack.asset("ui","nine_slice.json"))
 	return data if data is Dictionary else {}

@@ -173,7 +173,7 @@ func new_game() -> void:
 	job_grid()
 	var basic: Dictionary = B.basics[B.classes[job].type_code]
 	radar(job,lang)
-	rect(351,359,1,188,c("bronze"))
+	divider(351,359,188,true)
 	icon("act_attack",367,360,22)
 	zone(Rect2(367,360,22,22),Callable(),t("attack")+" · "+Style.trajectory(basic,lang))
 	txt(row.weapon[lang],395,371,218,16,"accent")

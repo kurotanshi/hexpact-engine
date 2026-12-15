@@ -49,6 +49,8 @@ var masters: Array
 var classes: Dictionary
 var names: Dictionary
 var selected: Array[int] = [0,1]
+# Skirmish only: 0 follows the map's scenery set, n picks the nth set.
+var scenery_choice := 0
 var map_index: int = 0
 var session: Session
 var state: State
@@ -215,6 +217,15 @@ func setup() -> bool:
 		if not valid:
 			var source: String = Campaign.stages[campaign.selected].id if campaign else MAPS[map_index]
 			return setup_failed(source+" · "+state.setup_error)
+	# Level, then the player's skirmish pick, then the map, then the theme default.
+	var looks: Array = [state.board.scenery]
+	if resume_data.is_empty():
+		looks = [board.scenery]
+		if campaign:
+			looks.push_front(Campaign.stages[campaign.selected].get("scenery"))
+		elif scenery_choice>0 and scenery_choice<=Field.SETS.sets.size():
+			looks.push_front(Field.SETS.sets.keys()[scenery_choice-1])
+	state.board.scenery = Style.Pack.choose_scenery(Field.SETS,looks)
 	session = Session.new(state)
 	field.load_board(state,names,true)
 	hud.show()
@@ -265,6 +276,10 @@ func layout() -> void:
 
 func choose_map(index: int) -> void:
 	map_index = index
+	setup()
+
+func choose_scenery(index: int) -> void:
+	scenery_choice = index
 	setup()
 
 func choose_master(index: int, side: int) -> void:

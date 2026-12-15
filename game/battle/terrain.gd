@@ -4,6 +4,7 @@ const Grid = preload("grid.gd")
 const B = preload("res://core/balance.gd")
 const Board = preload("res://core/battle_map.gd")
 const Style = preload("skin.gd")
+const Hex = preload("res://core/hex.gd")
 static var TILES: Array = Style.config.tiles
 static var GEMS := [Style.side(0),Style.side(1),Style.side(-1)]
 var batches: Dictionary[int,MultiMeshInstance3D]
@@ -12,6 +13,10 @@ var gems: Dictionary[Vector2i,MeshInstance3D]
 var materials: Dictionary[int,Material]
 var column: ArrayMesh
 var offset: int
+# The chosen scenery set, from the theme's scenery block. Empty keeps the
+# theme's terrain art.
+var look: Dictionary = {}
+var side_materials: Dictionary[String,Material]
 
 const CAPTURE_SECONDS := 0.5
 var gem_owners: Dictionary[Vector2i,int]
@@ -73,14 +78,66 @@ static func top(index: int) -> Texture2D:
 	var key: String = B.terrain[index].id.trim_prefix("terrain_")
 	return Style.art(("crystal" if key.begins_with("crystal") else key)+"_top","terrain")
 
-func surface(index: int) -> Material:
-	if materials.has(index):
-		return materials[index]
+# Batches sharing one terrain, top variant and side texture. The plain key
+# is the terrain index, so boards without scenery keep their old batches.
+const KEY_STEP := 100
+
+static func batch_key(tile: int, variant: int, bank: bool) -> int:
+	return tile+KEY_STEP*(variant*2+int(bank))
+
+static func key_tile(key: int) -> int:
+	return key%KEY_STEP
+
+static func key_variant(key: int) -> int:
+	return key/KEY_STEP/2
+
+static func key_bank(key: int) -> bool:
+	return (key/KEY_STEP)%2==1
+
+# The same cell always gets the same picture, and no battle random numbers are used.
+static func variant(p: Vector2i, count: int) -> int:
+	if count<=1:
+		return 0
+	return posmod((p.x*73856093)^(p.y*19349663)^0x5bd1e995,count)
+
+static func water(tile: int) -> bool:
+	return tile>=6 and tile<=9
+
+# Land next to water uses the set's bank texture on its sides.
+static func bank_cell(board: Board, p: Vector2i) -> bool:
+	if water(board.terrain[p.y][p.x]):
+		return false
+	for facing: int in 6:
+		var q := Hex.neighbor(p,facing)
+		if board.contains(q) and water(board.terrain[q.y][q.x]):
+			return true
+	return false
+
+func variant_count(tile: int) -> int:
+	return look.get("tops",{}).get(tile,[]).size()
+
+func top_variant(tile: int, index: int) -> Texture2D:
+	var tops: Array = look.get("tops",{}).get(tile,[])
+	if index<tops.size():
+		var tex: Texture2D = Style.textures.get(tops[index])
+		if not Style.textures.has(tops[index]):
+			tex = load(tops[index]) as Texture2D
+			Style.textures[tops[index]] = tex
+		if tex:
+			return tex
+	return null
+
+func surface(index: int, choice: int = 0) -> Material:
+	var key := index+KEY_STEP*choice
+	if materials.has(key):
+		return materials[key]
 	var styled := Style.Pack.tile_material(Grid.STYLES.get(index,{}).get("material",""))
 	if styled:
-		materials[index] = styled
+		materials[key] = styled
 		return styled
-	var tex := top(index)
+	var tex := top_variant(index,choice)
+	if not tex:
+		tex = top(index)
 	var tint := Color(TILES[index])
 	if index in [6,7,8,9]:
 		var water := ShaderMaterial.new()
@@ -94,13 +151,33 @@ func surface(index: int) -> Material:
 		water.set_shader_parameter("surface",tex)
 		water.set_shader_parameter("crest_color",Style.c("crest"))
 		water.set_shader_parameter("tint",tint)
-		materials[index] = water
+		materials[key] = water
 	else:
 		var mat := paint(Color.WHITE if tex else tint)
 		mat.albedo_texture = tex
 		mat.vertex_color_use_as_albedo = true
-		materials[index] = mat
-	return materials[index]
+		materials[key] = mat
+	return materials[key]
+
+# Side texture: the set's bank beside water, its per-terrain side, its
+# shared side, then the theme's cliff.
+func side_material(tile: int, bank: bool) -> Material:
+	var file: String = ""
+	if bank:
+		file = look.get("bank","")
+	if file.is_empty():
+		file = look.get("sides",{}).get(tile,look.get("side",""))
+	if side_materials.has(file):
+		return side_materials[file]
+	var tex: Texture2D = null
+	if not file.is_empty():
+		tex = load(file) as Texture2D
+	if not tex:
+		tex = Style.art("cliff","terrain")
+	var mat := paint(Color.WHITE if tex else Style.c("cliff"))
+	mat.albedo_texture = tex
+	side_materials[file] = mat
+	return mat
 
 # A theme's crystal material must be a shader: owners recolour it through the
 # same base_color, side_color, tip_color, capture and owned parameters.
@@ -118,12 +195,10 @@ static func crystal_palette(side: int) -> PackedColorArray:
 	var ends: Array = Style.config.crystals[["a","b","neutral"][side]]
 	return PackedColorArray([Color(ends[0]),GEMS[side],Color(ends[1])])
 
-func build(board: Board, tiles: Array[Vector2i]) -> void:
+func build(board: Board, tiles: Array[Vector2i], scenery: Dictionary = {}) -> void:
+	look = scenery
 	column = prism()
-	var cliff := Style.art("cliff","terrain")
-	var sides := paint(Color.WHITE if cliff else Style.c("cliff"))
-	sides.albedo_texture = cliff
-	column.surface_set_material(1,sides)
+	column.surface_set_material(1,side_material(-1,false))
 	offset = board.offset
 	for p: Vector2i in tiles:
 		var tile: int = board.terrain[p.y][p.x]
@@ -137,25 +212,31 @@ func build(board: Board, tiles: Array[Vector2i]) -> void:
 			gem.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			gems[p] = gem
 			continue
-		if not groups.has(tile):
-			groups[tile] = []
-		groups[tile].append(p)
-	for tile: int in groups:
+		var key := batch_key(tile,variant(p,variant_count(tile)),not look.is_empty() and bank_cell(board,p))
+		if not groups.has(key):
+			groups[key] = []
+		groups[key].append(p)
+	for key: int in groups:
 		var batch := MultiMeshInstance3D.new()
 		batch.multimesh = MultiMesh.new()
 		batch.multimesh.transform_format = MultiMesh.TRANSFORM_3D
 		batch.multimesh.mesh = column.duplicate()
-		batch.multimesh.instance_count = groups[tile].size()
-		batches[tile] = batch
+		if not look.is_empty():
+			batch.multimesh.mesh.surface_set_material(1,side_material(key_tile(key),key_bank(key)))
+		batch.multimesh.instance_count = groups[key].size()
+		batches[key] = batch
 		add_child(batch)
-		update_batch(board,tile)
+		update_batch(board,key)
 	sync(board)
 
-func update_batch(board: Board, tile: int) -> void:
-	var mesh: MultiMesh = batches[tile].multimesh
-	mesh.mesh.surface_set_material(0,surface(board.tile(groups[tile][0])))
-	for i: int in groups[tile].size():
-		var pos := Grid.center(board,groups[tile][i])
+func update_batch(board: Board, key: int) -> void:
+	var mesh: MultiMesh = batches[key].multimesh
+	var shown := board.tile(groups[key][0])
+	# A tide can turn water into another depth: keep the variant only while it exists there.
+	var choice := key_variant(key) if key_variant(key)<variant_count(shown) else 0
+	mesh.mesh.surface_set_material(0,surface(shown,choice))
+	for i: int in groups[key].size():
+		var pos := Grid.center(board,groups[key][i])
 		mesh.set_instance_transform(i,column_transform(pos))
 
 static func column_transform(pos: Vector3) -> Transform3D:
@@ -164,9 +245,9 @@ static func column_transform(pos: Vector3) -> Transform3D:
 func sync(board: Board) -> void:
 	if board.offset != offset:
 		offset = board.offset
-		for tile: int in batches:
-			if tile >= 6 and tile <= 9:
-				update_batch(board,tile)
+		for key: int in batches:
+			if water(key_tile(key)):
+				update_batch(board,key)
 	for p: Vector2i in gems:
 		var side: int = board.owners.get(p,-1)
 		if gem_owners.get(p) == side:

@@ -91,13 +91,56 @@ func plate(rect: Rect2, kind: String = "panel", edge: String = "brass") -> void:
 		draw_set_transform(Vector2.ZERO)
 	else:
 		draw_style_box(box,rect)
-		if kind in ["panel","drawer"] and alpha>=0.5:
-			var r := rect.grow(-3)
-			draw_line(r.position+Vector2(6,0),r.end-Vector2(6,r.size.y),c("inner"))
-			draw_line(r.position+Vector2(6,r.size.y),r.end-Vector2(6,0),c("bronze"))
-			for x: float in [r.position.x+1,r.end.x-1]:
-				for y: float in [r.position.y+1,r.end.y-1]:
-					draw_circle(Vector2(x,y),1.45,c("brass"),true,-1,true)
+		if kind in Style.KINDS and alpha>=0.5:
+			trim(rect,kind)
+
+# The default hairlines and studs, or the theme's ornaments. Drawn right
+# after the panel, so every label and button drawn later sits on top.
+func trim(rect: Rect2, kind: String) -> void:
+	var look := Style.ornaments
+	if look.has("texture"):
+		var band := Style.trim_margins(kind)
+		var inner := rect.grow_individual(-band.x,-band.y,-band.z,-band.w)
+		for strip: Rect2 in [Rect2(rect.position,Vector2(rect.size.x,band.y)),Rect2(rect.position.x,inner.end.y,rect.size.x,band.w),
+				Rect2(rect.position.x,inner.position.y,band.x,inner.size.y),Rect2(inner.end.x,inner.position.y,band.z,inner.size.y)]:
+			if strip.has_area():
+				draw_texture_rect(look.texture,strip,true,faded(Color.WHITE))
+	var r := rect.grow(-3)
+	if look.has("inset"):
+		var inset: Rect2 = rect.grow(-look.inset.distance)
+		if inset.has_area():
+			draw_style_box(look.inset.box,inset)
+	else:
+		draw_line(r.position+Vector2(6,0),r.end-Vector2(6,r.size.y),c("inner"))
+		draw_line(r.position+Vector2(6,r.size.y),r.end-Vector2(6,0),c("bronze"))
+	if look.has("corners"):
+		var spots := Style.corner_rects(rect,kind)
+		for key: String in spots:
+			draw_texture_rect(look.corners[key].texture,spots[key],false,faded(Color.WHITE))
+	else:
+		for x: float in [r.position.x+1,r.end.x-1]:
+			for y: float in [r.position.y+1,r.end.y-1]:
+				draw_circle(Vector2(x,y),1.45,c("brass"),true,-1,true)
+
+# A 1-pixel rule inside a panel, or the theme's divider picture over a strip
+# of its panel texture. It keeps to the rule's own row or column.
+func divider(x: float, y: float, length: float, vertical: bool = false) -> void:
+	var look := Style.ornaments
+	if not look.has("divider"):
+		if vertical:
+			rect(x,y,1,length,c("bronze"))
+		else:
+			rect(x,y,length,1,c("bronze"))
+		return
+	var tex: Texture2D = look.divider
+	var thickness := clampf(tex.get_height(),1.0,8.0)
+	# A vertical rule is the same picture turned a quarter.
+	draw_set_transform(offset+(Vector2(x+0.5,y) if vertical else Vector2(x,y+0.5)),PI/2 if vertical else 0.0)
+	var strip := Rect2(0,-thickness*0.5,length,thickness)
+	if look.has("texture"):
+		draw_texture_rect(look.texture,strip,true,faded(Color.WHITE))
+	draw_texture_rect(tex,strip,false,faded(Color.WHITE))
+	draw_set_transform(Vector2.ZERO)
 
 func panel(x: float, y: float, width: float, height: float, kind: String = "panel") -> void:
 	offset = Vector2(x,y)

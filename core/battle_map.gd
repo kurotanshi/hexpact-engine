@@ -5,6 +5,8 @@ const CRYSTALS := [12,13,14,15]
 const B = preload("balance.gd")
 
 var lighting: String = "outdoor"
+# Name of the theme's scenery set for this battle. Display only.
+var scenery: String = ""
 var start_time: int = B.tuning.start_clock
 var day_cycle_hours: int = 24
 var size: Vector2i
@@ -25,6 +27,7 @@ func read(path: String) -> void:
 	remaining = 0
 	placements = data.get("units", [])
 	lighting = data.get("lighting", "outdoor")
+	scenery = data.scenery if data.get("scenery") is String else ""
 	day_cycle_hours = data.get("day_cycle_hours", 24)
 	start_time = B.tuning.start_clock
 	if data.has("start_time"):
@@ -52,6 +55,7 @@ func clone() -> PactMap:
 	var copy: PactMap = get_script().new()
 	# Immutable map layers are shared between simulations.
 	copy.lighting = lighting
+	copy.scenery = scenery
 	copy.start_time = start_time
 	copy.day_cycle_hours = day_cycle_hours
 	copy.size = size

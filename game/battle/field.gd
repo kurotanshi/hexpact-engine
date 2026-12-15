@@ -9,6 +9,9 @@ const Lens = preload("lens.gd")
 const Visibility = preload("visibility.gd")
 const Piece = preload("piece.gd")
 const Style = preload("skin.gd")
+const Scenery = preload("scenery.gd")
+# The theme's scenery sets. A board names its set in board.scenery.
+static var SETS: Dictionary = Style.Pack.scenery()
 static var INK := Style.c("ink")
 static var GOLD := Style.c("gold")
 signal inspected(p: Vector2i)
@@ -36,6 +39,8 @@ var instant: bool:
 var decor := 2:
 	set(value):
 		decor = clampi(value,0,2)
+		if backdrop:
+			backdrop.decor = decor
 		settle_pieces()
 var locked: bool:
 	set(value):
@@ -77,6 +82,7 @@ var last_limit: float
 var last_ground := Grid.NONE
 var last_camera: Transform3D
 var land: Terrain
+var backdrop: Scenery
 var pieces: Dictionary[int,Piece]
 var marks: ImmediateMesh
 var pulses: Array[Vector2i]
@@ -150,16 +156,30 @@ func load_board(s: State, names: Dictionary, showcase: bool) -> void:
 		return
 	if land:
 		land.free()
+	if backdrop:
+		backdrop.free()
 	pieces.clear()
 	selected = -1
 	located = -1
+	var look: Dictionary = SETS.sets.get(s.board.scenery,{})
 	land = Terrain.new()
 	land.instant = instant
 	view.add_child(land)
-	land.build(s.board,tiles)
+	land.build(s.board,tiles,look)
+	backdrop = Scenery.new()
+	backdrop.decor = decor
+	view.add_child(backdrop)
+	backdrop.build(s.board,tiles,look)
+	lens.night_light = look.get("night_light",[])
+	backdrop.night = night_target()
 	lens.sign_x = 1
 	fit()
 	refresh()
+	backdrop.place(lens,lens.sign_x)
+
+# Night lights in the vista: full at night, partly lit at dawn and dusk.
+func night_target() -> float:
+	return [0.45,0.0,1.0][clampi(state.period(),0,2)] if state else 0.0
 
 func resize_view() -> void:
 	if not view or not state or size.x <= 0 or size.y <= 0:
@@ -297,6 +317,13 @@ func update_occlusion() -> void:
 		masks[id] = obj.cover_mask()
 		flips[id] = obj.sprite.flip_h
 	var faded := Visibility.occluders(order,bounds,focused,masks,flips)
+	var figures: Array[Rect2] = []
+	var depths: Array[float] = []
+	for id: int in focused:
+		figures.append(bounds[id])
+		depths.append(-(pieces[id].sprite.global_position-lens.global_position).z*lens.sign_x)
+	if backdrop:
+		backdrop.occlude(lens,lens.sign_x,figures,depths)
 	for id: int in order:
 		pieces[id].faded = faded.has(id)
 
@@ -363,7 +390,11 @@ func _process(delta: float) -> void:
 			queue_redraw()
 	if last_camera != lens.transform:
 		last_camera = lens.transform
+		backdrop.place(lens,lens.sign_x)
 		queue_redraw()
+	# Lights come on gradually as the clock turns to night.
+	var night := night_target()
+	backdrop.night = night if instant else move_toward(backdrop.night,night,delta*0.5)
 	update_occlusion()
 	update_focus()
 	if dirty:

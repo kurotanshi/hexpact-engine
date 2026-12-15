@@ -146,6 +146,36 @@ class ThemeToolsTest(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     packs.content(pack, "theme.json")
 
+    def test_scenery_and_ornaments(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            pack = Path(tmp)
+            theme = pack / "theme.json"
+            harbor = {"name": {"zh": "港口", "en": "Harbor"}, "side": "art/s/side.png", "bank": "art/s/bank.png",
+                      "terrain": {"terrain_grass": {"tops": ["art/s/grass_a.png", "art/s/grass_b.png"]}},
+                      "vista": {"image": "art/s/far.png", "reverse": "art/s/far_back.png", "parallax": 0.2},
+                      "lights": [{"at": [0.4, 0.6], "color": "ffd27a", "size": 0.02}], "stars": 120,
+                      "night_light": [44, "89aaff", 0.74, "6478ae", "10182e"],
+                      "props": [{"image": "art/s/lamp.png", "terrain": ["terrain_plain"], "density": 0.3, "lit": True}]}
+            good = {"scenery": {"default": "harbor", "sets": {"harbor": harbor, "field": {}}},
+                    "ornaments": {"corners": {"top_left": {"image": "corner_a", "scale": 0.5}, "bottom_right": "corner_b"},
+                                  "inset": {"image": "inset", "distance": 6}, "texture": "weave", "divider": "rule"}}
+            theme.write_text(json.dumps(good))
+            self.assertEqual(packs.content(pack, "theme.json")["scenery"]["default"], "harbor")
+            bad_sets = ({"sets": []}, {"sets": {"a": {"terrain": {"terrain_lava": {}}}}},
+                        {"sets": {"a": {"terrain": {"terrain_grass": {"tops": ["a.txt"]}}}}},
+                        {"sets": {"a": {"vista": {"image": "far.png", "parallax": 2}}}},
+                        {"sets": {"a": {"lights": [{"at": [2, 0], "color": "fff"}]}}},
+                        {"sets": {"a": {"stars": 1000}}}, {"sets": {"a": {"night_light": [44, "zz", 1, "fff", "000"]}}},
+                        {"sets": {"a": {"props": [{"image": "lamp.png", "terrain": []}]}}},
+                        {"sets": {"a": {"props": [{"image": "lamp.png", "terrain": ["terrain_plain"], "density": 3}]}}},
+                        {"sets": {"a": {}}, "default": "b"})
+            bad_trim = ({"corners": {"middle": "a"}}, {"corners": {"top_left": {"image": "a", "scale": 9}}},
+                        {"inset": {"image": "a", "distance": -1}}, {"divider": 3}, [])
+            for bad in [{"scenery": s} for s in bad_sets] + [{"ornaments": o} for o in bad_trim]:
+                theme.write_text(json.dumps(bad))
+                with self.subTest(bad=bad), self.assertRaises(ValueError):
+                    packs.content(pack, "theme.json")
+
     def test_balance_ids(self):
         cases = packs.read(packs.ROOT / "tests/balance_ids.json")
         with tempfile.TemporaryDirectory() as tmp:

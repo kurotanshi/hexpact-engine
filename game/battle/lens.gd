@@ -13,6 +13,8 @@ const NIGHT_SUN := Vector2(44.0,35.0)
 const DAY_YAW := -38.0
 # Daylight that follows the map clock, part of the theme's grounding block.
 var sun_follows_clock: bool = not Style.Pack.grounding().is_empty()
+# A scenery set's own night light, in the layout of a lights row.
+var night_light: Array = []
 var safe: Rect2
 var ratio := Vector2.ONE
 var sun := DirectionalLight3D.new()
@@ -54,7 +56,7 @@ func configure() -> void:
 func light(s: State) -> void:
 	# period() also resolves fixed indoor lighting.
 	var period: int = s.period()
-	var settings: Array = LIGHTS[period]
+	var settings: Array = night_light if period==2 and not night_light.is_empty() else LIGHTS[period]
 	sun.rotation_degrees = Vector3(-settings[0],DAY_YAW if period != 2 else NIGHT_SUN.y,0)
 	sun.light_color = Color(settings[1])
 	sun.light_energy = settings[2]
