@@ -210,3 +210,93 @@ func test_mixed_resolution_atlases() -> bool:
 	Style.config.erase("piece_pixel_size")
 	ui.free()
 	return true
+
+# Paint the main sheet left of the anchor and the second sheet right of it,
+# with different sizes, so a mirrored main frame cannot pass for the second.
+func asymmetric_sheet(second: bool) -> ImageTexture:
+	const Piece = preload("../game/battle/piece.gd")
+	var image := Image.create(768,1152,false,Image.FORMAT_RGBA8)
+	var at := Vector2i(2,-30) if second else Vector2i(-16,-40)
+	var size := Vector2i(20,30) if second else Vector2i(12,40)
+	for frame: int in 96:
+		var foot := Vector2i(frame%8,frame/8)*96+Piece.MotionSheet.ANCHOR
+		image.fill_rect(Rect2i(foot+at,size),Color.WHITE)
+	return ImageTexture.create_from_image(image)
+
+func test_alternate_motion_sheet() -> bool:
+	const Piece = preload("../game/battle/piece.gd")
+	const Style = preload("../game/battle/skin.gd")
+	var unit := preload("fixture.gd").new().battle().units[0]
+	var saved := Style.textures.duplicate()
+	var main := asymmetric_sheet(false)
+	var second := asymmetric_sheet(true)
+	second.take_over_path("res://tests/asymmetric_sheet_alt.png")
+	var normal := asymmetric_sheet(true)
+	Style.textures["res://tests/asymmetric_sheet_alt_normal.png"] = normal
+	Style.textures["sprites/asymmetric_motion"] = main
+	Style.textures["sprites/asymmetric_sheet_alt"] = second
+	Style.textures["sprites/plain_motion"] = main
+	var piece := Piece.new()
+	piece.build(unit,"asymmetric",Color.WHITE)
+	var plain := Piece.new()
+	plain.build(unit,"plain",Color.WHITE)
+	assert(piece.sheet==plain.sheet and piece.alt and piece.alt.texture==second and not plain.alt)
+	var frames := [Piece.Motion.IDLE,Piece.Motion.MOVE+3,Piece.Motion.ATTACK+5,Piece.Motion.CAST,Piece.Motion.HIT+2,Piece.Motion.FALL+7]
+	var seen := {}
+	for sign_x: int in [1,-1]:
+		for facing: int in 6:
+			var view := Piece.pose(facing,sign_x)
+			piece.face(facing,sign_x)
+			plain.face(facing,sign_x)
+			var expected = piece.alt if view.y else piece.sheet
+			seen[str(sign_x)+":"+str(view.y)] = true
+			assert(piece.shown==expected and piece.sprite.texture==expected.texture and not piece.sprite.flip_h)
+			assert(plain.shown==plain.sheet and plain.sprite.flip_h==bool(view.y))
+			assert(piece.body.get_shader_parameter("pose")==expected.texture and piece.xray.get_shader_parameter("pose")==expected.texture)
+			if view.y:
+				assert(piece.body.get_shader_parameter("pose_normal")==normal)
+			var cover: Rect2 = expected.covers[view.x].rect
+			assert(piece.cover_mask()==expected.covers[view.x].mask and piece.cover_rect()==cover)
+			for local: int in frames:
+				piece.show_frame(local)
+				plain.show_frame(local)
+				var index := view.x*Piece.MotionSheet.PER_VIEW+local
+				assert(piece.sprite.region_rect==Rect2(expected.regions[index]) and piece.mask==expected.masks[index])
+				assert(piece.body.get_shader_parameter("mirrored")==false)
+				assert(plain.body.get_shader_parameter("mirrored")==plain.sprite.flip_h)
+				# Only the second sheet keeps the right-hand shape; mirroring keeps the main size.
+				var size := Vector2(22,32) if view.y else Vector2(14,42)
+				assert(piece.sprite.region_rect.size==size and plain.sprite.region_rect.size==Vector2(14,42))
+				assert(piece.sprite.offset.x==float(expected.offsets[index].x))
+			# Hits and falls driven by animation stay on the same sheet.
+			piece.struck = true
+			piece.animate(0,0.5)
+			assert(piece.frame_index%Piece.MotionSheet.PER_VIEW>=Piece.Motion.HIT and piece.shown==expected)
+			piece.struck = false
+			piece.fallen = true
+			piece.animate(0,0.9)
+			assert(piece.frame_index%Piece.MotionSheet.PER_VIEW>=Piece.Motion.FALL and piece.shown==expected)
+			piece.fallen = false
+			piece.animate(0,1)
+	assert(seen.size()==4)
+	piece.free()
+	plain.free()
+	# A second sheet with another pixel size or layout falls back to mirroring.
+	var dense := asymmetric_sheet(true)
+	dense.take_over_path("res://tests/legacy_motion.png")
+	Style.config.piece_pixel_size = 0.022
+	Style.textures["sprites/dense_motion"] = main
+	Style.textures["sprites/dense_sheet_alt"] = dense
+	Style.textures["sprites/small_motion"] = main
+	Style.textures["sprites/small_sheet_alt"] = ImageTexture.create_from_image(Image.create(96,96,false,Image.FORMAT_RGBA8))
+	for id: String in ["dense","small"]:
+		var fallback := Piece.new()
+		fallback.build(unit,id,Color.WHITE)
+		fallback.face(1,1)
+		assert(not fallback.alt and fallback.shown==fallback.sheet and fallback.sprite.flip_h,id)
+		fallback.free()
+	Style.config.erase("piece_pixel_size")
+	for texture: Texture2D in [main,second,dense]:
+		Piece.sheets.erase(texture)
+	Style.textures = saved
+	return true

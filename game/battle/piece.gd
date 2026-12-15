@@ -16,6 +16,8 @@ enum Motion { IDLE = 0, MOVE = 8, ATTACK = 16, CAST = 28, HIT = 36, FALL = 40 }
 
 # Both views share a foot anchor. Cache tight regions and alpha masks once
 # per sheet so repeated summons can share the same texture and hit data.
+# An optional second sheet uses the same layout for the two views facing
+# screen left, which the main sheet would otherwise show mirrored.
 class MotionSheet:
 	const COLUMNS := 8
 	const PER_VIEW := 48
@@ -29,8 +31,10 @@ class MotionSheet:
 	var covers: Array[Dictionary] = []
 	var idle_height: int
 	var pixel_override := 0.0
+	var texture: Texture2D
 
-	func _init(texture: Texture2D) -> void:
+	func _init(atlas: Texture2D) -> void:
+		texture = atlas
 		if not texture.resource_path.is_empty():
 			var path := texture.resource_path.get_basename()+".json"
 			if FileAccess.file_exists(path):
@@ -63,7 +67,12 @@ class MotionSheet:
 			covers.append({"mask":cover,"rect":Rect2(Vector2(origin)-Vector2(ANCHOR),Vector2(cover.get_size()))})
 
 static var sheets: Dictionary[Texture2D,MotionSheet] = {}
+static var warned: Dictionary[String,bool] = {}
 var sheet: MotionSheet
+# The second sheet, when present and compatible, replaces mirroring.
+var alt: MotionSheet
+# The sheet whose frames, masks and covers are on screen now.
+var shown: MotionSheet
 var frame_index: int = -1
 var mask: BitMap
 # Idle masks and anchors stay in source texels. Only world-space attachments scale.
@@ -115,6 +124,38 @@ static func direction(facing: int) -> Vector3:
 	var step: Vector2i = Hex.STEPS[facing]
 	return Vector3(step.x*Grid.HALF,0,step.y*1.5).normalized()
 
+static func sheet_for(atlas: Texture2D) -> MotionSheet:
+	if not sheets.has(atlas):
+		sheets[atlas] = MotionSheet.new(atlas)
+	return sheets[atlas]
+
+static func sheet_pixel_size(motion: MotionSheet) -> float:
+	return motion.pixel_override if motion.pixel_override>0 else theme_pixel_size()
+
+static func warn_once(message: String) -> void:
+	if not warned.has(message):
+		warned[message] = true
+		push_warning(message)
+
+# Accept the second sheet only when it lines up with the main sheet. Anchors
+# are fixed by the layout, so the size and the pixel size are what can differ.
+static func alternate_for(id: String, main: MotionSheet) -> MotionSheet:
+	var atlas := Style.art(id+"_sheet_alt","sprites")
+	if not atlas or atlas==Style.token(0):
+		return null
+	var source := atlas.resource_path if not atlas.resource_path.is_empty() else id+"_sheet_alt"
+	if not main:
+		warn_once("Alternate motion sheet needs "+id+"_motion.png, ignoring "+source)
+		return null
+	if atlas.get_size()!=Vector2(MotionSheet.SIZE):
+		warn_once("Alternate motion sheet size differs from the motion sheet, mirroring instead: "+source)
+		return null
+	var other := sheet_for(atlas)
+	if not is_equal_approx(sheet_pixel_size(other),sheet_pixel_size(main)):
+		warn_once("Alternate motion sheet pixel_size differs from the motion sheet, mirroring instead: "+source)
+		return null
+	return other
+
 static func pose(facing: int, sign_x: int) -> Vector2i:
 	var dir := direction(facing)*sign_x
 	return Vector2i(int(dir.z < 0),int(dir.x < 0))
@@ -147,20 +188,20 @@ func build(u: Unit, id: String, tint: Color) -> void:
 	sprite.centered = false
 	var atlas := Style.art(id+"_motion","sprites")
 	if atlas and atlas.get_size()==Vector2(MotionSheet.SIZE):
-		if not sheets.has(atlas):
-			sheets[atlas] = MotionSheet.new(atlas)
-		sheet = sheets[atlas]
+		sheet = sheet_for(atlas)
+		alt = alternate_for(id,sheet)
 		idle_height = sheet.idle_height
+		if alt:
+			idle_height = maxi(sheet.idle_height,alt.idle_height)
 		if sheet.pixel_override>0:
 			sprite.pixel_size = sheet.pixel_override
-		sprite.texture = atlas
-		body.set_shader_parameter("pose_normal",normal_for(atlas))
 		sprite.region_enabled = true
 		for material: ShaderMaterial in [body,xray]:
-			material.set_shader_parameter("pose",atlas)
 			material.set_shader_parameter("framed",true)
+		use_sheet(sheet)
 		show_frame(0)
 	else:
+		alternate_for(id,null)
 		for suffix: String in ["front","back"]:
 			var tex := Style.art(id+"_"+suffix,"sprites")
 			normals.append(normal_for(tex))
@@ -259,12 +300,25 @@ func mark(u: Unit, bright: bool, choosing: bool, active: bool, located: bool, ho
 	arrow.material_override.albedo_color = Style.c("gold") if active and choosing else Color(Style.side(u.side),1.0 if bright else 0.78)
 	arrow.material_override.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 
+func use_sheet(next: MotionSheet) -> void:
+	if shown==next:
+		return
+	shown = next
+	sprite.texture = next.texture
+	body.set_shader_parameter("pose_normal",normal_for(next.texture))
+	for material: ShaderMaterial in [body,xray]:
+		material.set_shader_parameter("pose",next.texture)
+
 func face(facing: int, sign_x: int) -> void:
 	var view := pose(facing,sign_x)
 	pose_index = view.x
 	sprite.rotation.y = PI if sign_x < 0 else 0.0
 	sprite.flip_h = bool(view.y)
 	if sheet:
+		# The second sheet draws the views facing screen left as they are.
+		if alt:
+			use_sheet(alt if view.y else sheet)
+			sprite.flip_h = false
 		show_frame(frame_index%MotionSheet.PER_VIEW)
 	else:
 		if sprite.texture!=poses[view.x]:
@@ -280,14 +334,14 @@ func face(facing: int, sign_x: int) -> void:
 
 func show_frame(local_frame: int) -> void:
 	frame_index = pose_index*MotionSheet.PER_VIEW+local_frame
-	sprite.region_rect = sheet.regions[frame_index]
+	sprite.region_rect = shown.regions[frame_index]
 	var rect := sprite.region_rect
 	var bounds := Vector4(rect.position.x,rect.position.y,rect.end.x,rect.end.y)
 	for material: ShaderMaterial in [body,xray]:
 		material.set_shader_parameter("frame_bounds",bounds)
 		material.set_shader_parameter("mirrored",sprite.flip_h)
-	mask = sheet.masks[frame_index]
-	var offset := sheet.offsets[frame_index]
+	mask = shown.masks[frame_index]
+	var offset := shown.offsets[frame_index]
 	if sprite.flip_h:
 		offset.x = -offset.x-sprite.region_rect.size.x
 	sprite.offset = offset
@@ -297,13 +351,13 @@ func pixel_rect() -> Rect2:
 	return Rect2(Vector2(sprite.offset.x,-sprite.offset.y-size.y),size)
 
 func cover_mask() -> BitMap:
-	if sheet and sheet.covers[pose_index].mask.get_true_bit_count()>0:
-		return sheet.covers[pose_index].mask
+	if shown and shown.covers[pose_index].mask.get_true_bit_count()>0:
+		return shown.covers[pose_index].mask
 	return mask
 
 func cover_rect() -> Rect2:
-	if sheet and sheet.covers[pose_index].mask.get_true_bit_count()>0:
-		var rect: Rect2 = sheet.covers[pose_index].rect
+	if shown and shown.covers[pose_index].mask.get_true_bit_count()>0:
+		var rect: Rect2 = shown.covers[pose_index].rect
 		if sprite.flip_h:
 			rect.position.x = -rect.end.x
 		return rect

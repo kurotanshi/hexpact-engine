@@ -213,7 +213,7 @@ def stage_export(pack, target):
                 # Keep default dictionaries and name rows for partial translations.
                 if path.suffix != ".json" or local.parts[0] in ("maps", "scenes") or local.name in ("campaign.json", "skirmish.json"):
                     continue
-            if path.name.endswith("_motion.json") and any(
+            if path.name.endswith(("_motion.json", "_sheet_alt.json")) and any(
                     path.with_suffix(ext).is_file() for ext in (".png", ".svg")):
                 check_pixel_size(path, read(path), "pixel_size")
             dest = target / path.relative_to(ROOT)
