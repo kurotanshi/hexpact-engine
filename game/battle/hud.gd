@@ -280,7 +280,7 @@ func commands(y: float) -> void:
 	zone(Rect2(8,8,title_width,24),Callable(),game.side_label(target.side)+"  "+title)
 	if not game.analysis_menu:
 		var threat_on := game.layer.y==A.THREAT
-		button("",124,8,36,24,toggle_threat,threat_on,true,"analysis_threat",w("layers",A.THREAT)+"\n"+Style.terms.tips.analyses[game.lang][A.THREAT],Style.terms.hotkeys.layers[A.THREAT])
+		button("",124,8,36,24,toggle_threat,threat_on,true,"analysis_threat",w("layers",A.THREAT)+"\n"+game.tip_line("analyses",A.THREAT),Style.terms.hotkeys.layers[A.THREAT])
 	button(t("back" if game.analysis_menu else "analysis"),168,8,80,24,menu_toggle,false,true,"","",keycap("back") if game.analysis_menu else "")
 	if game.analysis_menu:
 		for i: int in 10:
@@ -381,7 +381,7 @@ func capsules() -> void:
 		var label := w("layers",key.y)
 		if key.y!=A.FOES:
 			label += " · "+game.unit_name(game.field.state.units[key.x])
-		zone(Rect2(6,4,262,24),Callable(),label+"\n"+Style.terms.tips.analyses[game.lang][key.y])
+		zone(Rect2(6,4,262,24),Callable(),label+"\n"+game.tip_line("analyses",key.y))
 		txt(label,31,16,236,13,["move","attack","magic","spread","neutral","b","attack","magic","neutral","b"][key.y])
 		button(t("remove"),270,5,60,22,unpin.bind(key),false,true,"",t("remove_layer"))
 		button(t("clear"),333,5,56,22,game.clear_analysis,false,true,"",t("clear_tip"),keycap("clear"))

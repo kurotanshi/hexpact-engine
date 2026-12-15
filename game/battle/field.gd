@@ -26,6 +26,7 @@ var selected: int = -1
 var order: Array[int] = []
 var located: int = -1
 var lang := "zh"
+var face_tip := ""
 var badge_tips: Array[Dictionary] = []
 var target_tips: Array[Dictionary] = []
 var facing: bool
@@ -775,7 +776,7 @@ func _draw() -> void:
 				diamond(mid,h*0.18,Style.c("core"))
 			if facing:
 				var compass := Style.art("board_facing_compass")
-				badge_tips.append({"rect":Rect2(c-Vector2(0.6,0.4)*tile,Vector2(1.2,0.8)*tile),"hint":Style.terms.tips.face[lang]})
+				badge_tips.append({"rect":Rect2(c-Vector2(0.6,0.4)*tile,Vector2(1.2,0.8)*tile),"hint":face_tip if face_tip else Style.terms.tips.face[lang]})
 				if compass:
 					draw_texture_rect(compass,Rect2(c-Vector2(0.6,0.4)*tile,Vector2(1.2,0.8)*tile),false,Color(Color.WHITE,0.58))
 				else:

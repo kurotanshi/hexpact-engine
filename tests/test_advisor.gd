@@ -9,6 +9,7 @@ const Campaign = Main.Campaign
 const SceneScript = preload("../game/cutscene/scene_script.gd")
 const Cutscene = preload("../game/cutscene/cutscene.gd")
 const Style = preload("../game/battle/skin.gd")
+const Save = preload("../core/battle_save.gd")
 
 # Runs body with theme.json companion set to value, then restores it.
 func with_companion(value: Variant, body: Callable) -> Variant:
@@ -157,3 +158,70 @@ func test_portrait_variant_file_is_used() -> bool:
 	var used := campaign.face_art("master","01")==Style.art("master_01","portraits")
 	var fallback := campaign.face_art("master","99")==Style.art("master","portraits")
 	return used and fallback
+
+const MOVE_TIP := {"zh":"……照你說的走就是了。","en":"...Fine. Move where you like."}
+const FACE_TIP := {"zh":"……朝那邊。","en":"...Face that way."}
+
+func campaign_battle(stage: int, data: Dictionary = {}) -> Battle:
+	var ui := Battle.new()
+	ui.size = Vector2(1280,720)
+	ui.campaign = story()
+	ui.campaign.selected = stage
+	ui.lang = "en"
+	ui.resume_data = data
+	var tree: SceneTree = Engine.get_main_loop()
+	tree.root.add_child(ui)
+	return ui
+
+func test_stage_tips_override() -> bool:
+	var tips: Dictionary = Style.terms.tips
+	var stage: Dictionary = Campaign.stages[0]
+	assert(not stage.has("tips") and MOVE_TIP.en!=tips.move.en)
+	stage.tips = {"move":MOVE_TIP,"face":FACE_TIP}
+	var valid := Campaign.validation_error().is_empty()
+	var ui := campaign_battle(0)
+	# Only the replaced keys change; list tips and other keys keep terms.json.
+	var shown: bool = ui.tip("move")==MOVE_TIP.en and ui.tip("zoc")==tips.zoc.en and ui.tip_line("stats",1)==tips.stats.en[1]
+	var badge: bool = ui.field.face_tip==FACE_TIP.en
+	var data := Save.encode(ui.state)
+	ui.free()
+	ui = campaign_battle(0,data)
+	var resumed: bool = ui.tip("move")==MOVE_TIP.en
+	ui.free()
+	# The demo has one stage, so a copy without tips stands in for another one.
+	var plain := stage.duplicate(true)
+	plain.erase("tips")
+	Campaign.stages.append(plain)
+	ui = campaign_battle(1)
+	var other: bool = ui.tip("move")==tips.move.en and ui.field.face_tip==tips.face.en
+	ui.campaign = null
+	var free_battle: bool = ui.tip("move")==tips.move.en
+	ui.free()
+	Campaign.stages.pop_back()
+	stage.erase("tips")
+	return valid and shown and badge and resumed and other and free_battle and Campaign.validation_error().is_empty()
+
+func test_stage_tips_validation() -> bool:
+	var tips: Dictionary = Style.terms.tips
+	var stats: Array = tips.stats.en.duplicate()
+	var flow: Dictionary = {"zh":tips.flow.zh,"en":tips.flow.en.replace("%d","%s")}
+	var cases := {
+		"[]":"must be an object",
+		{"nope":MOVE_TIP}:"nope is not a terms.json tip",
+		{"move":{"zh":"走"}}:"move must have exactly the languages",
+		{"move":{"zh":"走","en":"Go","ja":"行け"}}:"move must have exactly the languages",
+		{"move":{"zh":"走","en":" "}}:"move.en must be nonempty text",
+		{"stats":{"zh":tips.stats.zh,"en":stats.slice(1)}}:"stats.en must be a list of %d lines"%stats.size(),
+		{"flow":flow}:"flow.en must keep the placeholders",
+	}
+	for value: Variant in cases:
+		var tried: Variant = JSON.parse_string(value) if value is String else value
+		var error := Campaign.tips_error(tried)
+		assert(error.contains(cases[value]),"%s -> %s"%[value,error])
+	assert(Campaign.tips_error({}).is_empty() and Campaign.tips_error({"move":MOVE_TIP}).is_empty())
+	assert(Campaign.placeholders("%s 100%% %+d %.1f")==PackedStringArray(["%s","%+d","%.1f"]))
+	var stage: Dictionary = Campaign.stages[0]
+	stage.tips = {"nope":MOVE_TIP}
+	var reported := Campaign.validation_error()
+	stage.erase("tips")
+	return reported.begins_with("campaign.json[0] "+stage.id+".tips key nope")
