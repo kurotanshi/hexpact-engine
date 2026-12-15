@@ -163,10 +163,13 @@ func create(side: int, id: String, pos: Vector2i) -> Unit:
 		var speed: int = u.stat("speed")
 		u.wait = (row.timing + speed - 1) / speed # D-4
 	# D-8
-	var enemy: Vector2i = board.starts[1 - side] if units.size() < 2 else units[1 - side].pos
+	var enemy: Vector2i
 	if side >= 2:
-		var foe: int = 1 - camp(side) if camp(side) >= 0 else int(Hex.distance(pos, units[1].pos) < Hex.distance(pos, units[0].pos))
+		var ally := camp(side)
+		var foe := 1 - ally if ally >= 0 else int(Hex.distance(pos, units[1].pos) < Hex.distance(pos, units[0].pos))
 		enemy = units[foe].pos
+	else:
+		enemy = board.starts[1 - side] if units.size() < 2 else units[1 - side].pos
 	u.facing = Hex.direction(pos, enemy)
 	units.append(u)
 	created[side] += 1

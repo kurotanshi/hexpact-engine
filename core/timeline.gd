@@ -41,7 +41,7 @@ static func ready(s: State) -> Unit:
 static func advance_to_turn(s: State, events: Array) -> Unit:
 	var u: Unit = next(s)
 	while u != null and u.wait + u.remaining > 0:
-		advance(s, u.wait + u.remaining, events)
+		advance(s, u.wait + u.remaining, events, true)
 		u = next(s)
 	return u
 
@@ -71,7 +71,7 @@ static func settle(s: State, side: int, events: Array) -> void:
 	events.append({"type":"hour", "side":side, "mp":s.mp[side]})
 
 # D-4: split at each boundary so that event order also survives a long jump.
-static func advance(s: State, minutes: int, events: Array) -> void:
+static func advance(s: State, minutes: int, events: Array, stop_at_turn: bool = false) -> void:
 	while minutes > 0 and s.winner == State.ONGOING:
 		var step: int = mini(minutes, 60 - s.clock % 60)
 		if s.fixed_period < 0:
@@ -103,6 +103,10 @@ static func advance(s: State, minutes: int, events: Array) -> void:
 		for i: int in s.teams.size():
 			if s.teams[i].arrival == s.clock:
 				s.arrive(i, events)
+				# A new unit may act before the previously scheduled turn.
+				if stop_at_turn:
+					var first := next(s)
+					minutes = mini(minutes, first.wait + first.remaining)
 		if s.board.remaining > 0:
 			s.board.remaining -= step
 			if s.board.remaining == 0:

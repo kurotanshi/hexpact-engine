@@ -299,3 +299,21 @@ func test_free_battles_have_no_third_parties() -> bool:
 	var refused := not ui.setup()
 	ui.free()
 	return refused
+
+func test_arrival_preempts_next_turn() -> bool:
+	var s := with_parties([party(0,[{"creature":"earth_1","x":1,"y":3}],{"arrive_after":1})])
+	for u: Unit in s.units:
+		u.wait = 60
+	var start := s.clock
+	var turn := Session.new(s).advance()
+	return turn.actor==2 and s.clock==start+38 and s.units[0].wait==22
+
+func test_third_team_can_arrive_first() -> bool:
+	var s := with_parties([
+		party(0,[{"creature":"earth_1","x":0,"y":3}],{"arrive_after":10}),
+		party(1,[{"creature":"fire_1","x":1,"y":3}],{"arrive_after":20}),
+		party(null,[{"creature":"earth_1","x":2,"y":3}])])
+	if not s or s.units.size()!=3 or s.units[2].side!=4:
+		return false
+	T.advance(s,20,[])
+	return s.units.size()==5 and s.units[3].side==2 and s.units[4].side==3

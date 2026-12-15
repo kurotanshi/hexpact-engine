@@ -109,8 +109,9 @@ static func simulate(state: State, first: Dictionary) -> int:
 		var next: Unit = Timeline.next(s)
 		var dt: int = mini(next.wait + next.remaining, limit - elapsed)
 		var events: Array = []
-		Timeline.advance(s, dt, events)
-		elapsed += dt
+		var before := s.clock
+		Timeline.advance(s, dt, events, true)
+		elapsed += s.clock - before
 		for event: Dictionary in events:
 			if event.type == "arrears":
 				var lost: Unit = s.units[event.unit]
