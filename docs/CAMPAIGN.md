@@ -1,0 +1,92 @@
+# 戰役與戰鬥對話
+
+[回到引擎文件](ENGINE.md)
+
+## 建立關卡
+
+在主題根目錄的 [campaign.json](../tests/extended/campaign.json) 依序列出關卡。`id` 對應地圖、對話和過場檔名，`opponent_id` 指定對手，`unlock_creatures` 列出過關解鎖的陣獸。以下範例沿用 demo 的 `ford` 地圖，並使用 [extended 的三張數值表](../tests/extended/balance)。若只使用預設數值，請把 `earth_7` 換成 `earth_1`。
+
+```json
+[
+  {
+    "id": "ford",
+    "name": {
+      "zh": "青蘆渡",
+      "en": "Reedwater Ford"
+    },
+    "opponent_id": "master_01",
+    "victory_condition": {
+      "zh": "擊倒對方陣師",
+      "en": "Defeat the opposing strategist"
+    },
+    "unlock_creatures": [],
+    "opponent_creatures": [
+      "earth_7"
+    ]
+  }
+]
+```
+
+`campaign.json` 的每一關可用 `opponent_creatures` 指定對手的召喚清單。由其他角色帶隊時（`player_master` 不是 `hero`），可用 `player_creatures` 指定我方清單。兩欄都只接受合併後的陣獸 ID 陣列，同一清單內不得重複。省略時沿用角色的起始清單，空陣列代表不能召喚。主角帶隊時一律使用已解鎖的清單。遭遇戰雙方皆可召喚合併後的全部陣獸，預設為 24 種。
+
+## 戰役中的對話
+
+在 `dialogue/<stage>.json` 增加選用的 `battle` 陣列。可執行 `python3 tools/scenes.py --check --theme=<id>` 檢查，即使關卡沒有過場腳本也會驗證。每段使用關卡內唯一的非空字串 `id`。`lines` 至少一行，說話者和中英文文字沿用戰前對話格式，支援 `{hero}`。
+
+以下是 [extended 的完整六段對話](../tests/extended/dialogue/ford.json)。只需將 `battle` 欄位放入該關的對話物件，保留原有戰前與戰後內容。
+
+```json
+{
+  "battle": [
+    {
+      "id": "hp_low",
+      "when": {"type": "master_hp", "side": 1, "at_most": 3},
+      "lines": [
+        {"speaker": "master_01", "text": {"zh": "{hero}，你倒是找到了近路。", "en": "So you found the shortcut, {hero}."}},
+        {"speaker": "hero", "text": {"zh": "是潮水幫的忙。", "en": "I had a little help from the tide."}}
+      ]
+    },
+    {
+      "id": "bridge",
+      "when": {"type": "pylon", "pos": [4, 1], "by": 0},
+      "lines": [
+        {"speaker": "advisor", "text": {"zh": "橋頭已經亮了！", "en": "The bridge is lit!"}}
+      ]
+    },
+    {
+      "id": "duel",
+      "when": {"type": "attack", "by": "hero", "target": "master_01", "melee": true},
+      "lines": [{"speaker": "hero", "text": {"zh": "讓我試試。", "en": "Let me try."}}]
+    },
+    {
+      "id": "counter",
+      "when": {"type": "attack", "by": "master_01", "target": "hero"},
+      "lines": [{"speaker": "master_01", "text": {"zh": "換我了。", "en": "My turn."}}]
+    },
+    {
+      "id": "meet",
+      "when": {"type": "adjacent", "a": "master_01", "b": "hero"},
+      "lines": [{"speaker": "master_01", "text": {"zh": "又見面了。", "en": "We meet again."}}]
+    },
+    {
+      "id": "farewell",
+      "when": {"type": "death", "target": "master_01"},
+      "lines": [{"speaker": "master_01", "text": {"zh": "渡口就交給你了。", "en": "The ford is yours to guard."}}]
+    }
+  ]
+}
+```
+
+## 觸發條件與順序
+
+- `{"type":"master_hp","target":"master_01","at_most":3}` 在指定陣師仍然存活且 HP 不高於門檻時觸發。`at_most` 為整數 1–9。也可沿用 `side` 指定我方（0）或敵方（1），與 `target` 擇一。
+- `{"type":"death","target":"master_01"}` 只在本次行動造成指定陣師陣亡時觸發。致命一擊會略過該人物的低血量對話，播完陣亡對話才進入戰役結果畫面。
+- `pylon` 的 `by` 使用 0（我方）或 1（敵方）。只在本次行動由指定一方佔領 `pos` 所在的水晶時觸發。座標為地圖的 `[x,y]`，從 0 起算。
+- `{"type":"attack","by":"hero","target":"master_01","melee":true}` 在移動完成、傷害結算前播放。普攻或傷害法術涵蓋目標即符合，包含範圍法術。`melee` 為 true 時限定兩人距離為 1，省略時不限。互換 `by` 和 `target` 即可指定敵方出手。
+- `{"type":"adjacent","a":"hero","b":"master_01"}` 在行動後檢查兩名陣師是否存活且相鄰，順序不限。指定人物時使用當關出場的陣師 ID。若雙方 ID 相同，請改用 `side` 判斷低血量，其他指定人物的條件無法區分雙方。`hero` 指 `master_00`，客座陣師帶隊時請填該角色的 ID。
+- 玩家與 CPU 都可觸發對話。除 `attack` 外，各條件均在結算與動畫結束後檢查。每個時點依陣列順序播放，期間暫停時間軸。按 Enter、空白鍵或點擊畫面前進，按 Esc 或「跳過」只略過當前段落。
+- 同一場戰鬥每段最多觸發一次。已觸發 ID 存在 `payload.battle.dialogue_fired`，舊檔省略時視為空陣列，重開戰局即清空。這些演出資料由遊戲層管理，不會寫入核心快照或重播雜湊。重播一律略過對話。
+
+### 試玩時如何判斷順序
+
+讓主角移動到敵方陣師身旁並近戰攻擊。若移動後符合 `duel`，先播放交手對話再扣血。對手若剩 1–3 HP，且兩人相鄰，依範例陣列順序先播 `hp_low` 再播 `meet`。若對手直接陣亡，則略過這兩段，播放 `farewell` 後進入戰役結果。以上假設各段尚未播放，且本次未佔領指定水晶。

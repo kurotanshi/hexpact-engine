@@ -1,0 +1,68 @@
+# 製作主題包
+
+[回到引擎文件](ENGINE.md)
+
+## 先跑通一個主題
+
+從專案根目錄操作。想從空目錄開始，請依 [README 的港灣演習範例](../README.md#製作主題包) 建立 `pack.json` 和 `terms.json`。想同時查看數值、選職與劇情，可在尚未建立 `themes/extended` 時複製測試包。
+
+```sh
+cp -R tests/extended themes/extended
+godot --path . -- --theme=extended
+```
+
+新遊戲選單應有 12 個職業，第一個是 `class_17`。自由對戰的完整清單有 25 種陣獸，戰役第一關的敵方清單只有 `earth_7`。兩種模式的差異由[關卡設定](CAMPAIGN.md)決定。
+
+## 載入與覆寫
+
+`game/theme_pack.gd` 在初始化前依序採用命令列 `-- --theme=<id>`、專案設定 `themes/active` 和預設包。主題 ID 用英數字、底線或連字號。找不到資料夾或 manifest 的 ID 不符時，遊戲會警告並退回預設包。工具遇到未知 ID 會停止。執行中不切換主題。
+
+`pack.json` 的 `id` 須與資料夾同名。`provides` 列出相對路徑供作者盤點，載入器按檔案是否存在解析。`skirmish_masters` 依序列出遭遇戰角色 ID，前兩位為預選角色，省略時列出全部。每個主題使用獨立的進度檔，預設包保留既有檔名。操作偏好共用。
+
+`"standalone": true` 會關閉跨包查找。這種包須提供完整的介面設定、文字、戰役、遭遇戰及地圖。其他包可局部覆寫預設包。
+
+| 內容 | 覆寫方式 |
+|---|---|
+| `theme.json`、`terms.json`、`protagonist.json`、`audio.json`、`dialogue/<id>.json` | 逐層合併物件。陣列整組替換，例如單一語言的地形名稱或一段戰前台詞。 |
+| `creatures.json`、`classes.json`、`spells.json`、`masters.json` | 沿用既有 ID，逐欄、逐語言補齊顯示文字。未列入 `DISPLAY_FIELDS` 的欄位和額外 ID 不會進入戰鬥。美術提示留在包內供作者使用。 |
+| `campaign.json`、`skirmish.json`、`maps/<id>.json`、`scenes/<id>.json` | 先取所選包的整份檔案。缺少時找預設包。全新關卡請用新 ID，避免誤用既有演出。兩邊都沒有演出腳本時，使用對話畫面。 |
+| 圖像、字型、聲音 | `theme.json` 的 `roots`、`fonts.fallback`、`audio_root` 都相對於包根目錄。先找所選包的 PNG、SVG、字型、音樂 OGG 或音效 WAV，缺檔時用預設包自己的路徑。框飾使用 UI 目錄的 `frame_*.png` 和 `nine_slice.json`。 |
+
+## 擴充陣獸、技能與基本攻擊
+
+在所選主題的 `balance/` 下放入下列任一 JSON 陣列。先讀引擎預設，再按 ID 合併所選主題，不繼承其他主題的數值。既有 ID 只替換列出的欄位，包含 `levels` 在內的陣列整組替換。新 ID 要提供完整資料，按檔案順序附加。同一檔案的 ID 不得重複。陣獸與技能的 ID 必須符合 `[A-Za-z_][A-Za-z0-9_]*`，且不可與現有職業 ID 重複。
+
+- `creatures.json` 的 `element` 是 earth、water、fire、sky 之一。每系數量可不同。`basic` 必須指向既有基本攻擊，`skill` 為 null 或已定義的陣獸技能 ID。維持費須符合 `upkeep == (summon_mp + 7) >> 3`。例如 `[{"id":"earth_1","summon_mp":17,"upkeep":3}]`。
+- `basics.json` 使用正整數 ID。`spells.json` 的 `action` 須唯一，10–15 保留給陣師法術，新增陣獸技能從 20 以上未使用的編號選取。沿用現有結算方式，指定位置的範圍攻擊半徑為 1，自身中心半徑可為 1 或 2。
+- 啟動時一次驗證合併後的三張表。若有錯誤，遊戲會在啟動日誌列出檔案與原因並停止。存檔與重播應搭配相同的主題及數值版本使用。
+- 範例見 [tests/extended](../tests/extended)。複製到 `themes/extended` 後用 `godot --path . -- --theme=extended` 試玩。主題根目錄的同名檔只提供顯示文字，缺少名稱時顯示 ID。`roster_check.py` 依 ID 最後的數字尾碼估算階級，沒有數字尾碼的 ID 仍計入數量和 MP。
+
+合併後的 `element`、`cycle`、`movement` 決定物種分類。職業的攻擊型態和距離由 `classes.json` 的 `type_code` 和 `basics.json` 取得。17 位角色的職業和起始清單放在 `data/rules/masters.json`。劇情保留原檔，劇情內的勝敗敘述只供顯示。
+
+### 沿著範例新增一個陣獸
+
+1. 在 [balance/basics.json](../tests/extended/balance/basics.json) 定義普攻 101，或重用已有的普攻。
+2. 在 [balance/spells.json](../tests/extended/balance/spells.json) 定義 `skill_earth_7`。範例用 `action` 34、射程 3、消耗 8 MP。新增技能可組合現有結算方式，新的效果種類仍需修改核心。
+3. 在 [balance/creatures.json](../tests/extended/balance/creatures.json) 設定 `earth_7` 的 `basic`、`skill`、三個等級的能力及移動資料。範例召喚消耗 16 MP，維持費為 2。
+4. 在包根目錄的 [creatures.json](../tests/extended/creatures.json) 加入顯示文字。若要讓敵人在戰役中召喚，將 ID 列入該關的 `opponent_creatures`。
+
+## 素材與缺檔處理
+
+- `theme.json` 的 `colors.gold` 只標示正在行動的單位。選單、對話和編輯器使用 `colors.accent`，舊版獨立包缺少此色時沿用 `colors.frost`。
+- `protagonist.json` 可用 `"selectable": ["class_06", "class_03"]` 依序指定新遊戲可選的職業。`variants` 只列美術變體。清單須非空，職業 ID 必須存在且不可重複。沒有設定時沿用前 18 種職業，設定錯誤時會警告並沿用這份預設清單。預選 `class_04`，清單未包含時改選第一項。職業按鈕每欄最多六列，雷達圖以可選職業為比較範圍。可用滑鼠或方向鍵選職，按 Enter 開始。這項設定不影響 NPC 或舊存檔。
+- 角色使用 `master_00` 等 ID，主角預設為 `hero_<gender>_<class_id>`。可在 `theme.json` 的 `hero_art` 按性別指定共用外觀。立繪放在 `portraits`，頭像放在 `avatars`。兩者缺圖時會顯示空框。
+- `sprites/<id>_motion.png` 每格 96×96 像素，每列 8 格，共 12 列。正背面各 48 格，依序是待機、移動、攻擊、施法、受擊、倒下。缺少圖集時使用 `<id>_front.png` 與 `<id>_back.png`，再缺圖就用元素色六角棋子。缺少的元素圖示也會顯示對應符號，其他圖示用問號。沒提供名稱的單位會顯示規則 ID。
+- `audio.json` 依關卡和階段指定曲目。音樂放在 `music/<id>.ogg`，音效放在 `sfx/<id>.wav`。找不到的音訊保持靜音。demo 的選單、對話與戰鬥共用 `title`。
+
+## 工具與匯出
+
+```sh
+python3 tools/scenes.py --check --theme=extended
+python3 tools/roster_check.py --theme=extended
+```
+
+過場檢查顯示 `0 scripts OK` 表示沒有獨立演出腳本，仍會檢查關卡的戰鬥對話。陣容報告中的 `tier gap` 是雙方階級差距提示。完整戰鬥數值驗證會在 Godot 載入主題時執行。
+
+- `tools/theme_pack.py` 讓離線工具按相同慣例選包。scenes、build_maps、pixelize、music_gen、sfx_synth 都接受 `--theme=<id>`。產生器只寫所選包。過場檢查只驗證戰役用到的腳本，並會回報包內多出的腳本。demo 全用對話，預期為 0 份演出腳本。
+- `tools/export_all.sh` 建立暫存專案，寫入選定 ID、開機圖、圖示與底色。只複製引擎、所選包及其需要的預設包，排除原稿、截圖和未使用的關卡。直接用編輯器匯出全部資源時不會執行此篩選。
+- `tools/make_engine_repo.sh <dest>` 產生可直接開啟的 Hexpact Engine 原始碼副本，包含 demo、測試、工具與文件。目標目錄須不存在或為空，且不能位於要複製的目錄內。腳本不執行 Git 操作。

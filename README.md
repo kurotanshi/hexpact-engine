@@ -30,9 +30,9 @@ godot --path .
 }
 ```
 
-想同時試用數值擴充、選職與戰鬥對話，可將 [tests/extended](tests/extended) 複製到 `themes/extended`，執行 `godot --path . -- --theme=extended`。範例提供第 7 種地系陣獸、12 種可選職業，以及低血量與佔領水晶兩種對話。
+想同時試用數值擴充、選職與戰鬥對話，可將 [tests/extended](tests/extended) 複製到 `themes/extended`，執行 `godot --path . -- --theme=extended`。範例提供第 7 種地系陣獸、12 種可選職業，以及六段戰鬥對話，涵蓋攻擊、相鄰、低血量、佔領水晶和陣亡五種條件。
 
-要完全獨立發行，可從 demo 複製整包，保留 `"standalone": true`，更新 ID 和名稱。複製時略過 `*.import`，讓 Godot 為新資源建立獨立識別碼。詳細格式與缺檔處理見[主題包文件](docs/ENGINE.md)。
+要完全獨立發行，可從 demo 複製整包，保留 `"standalone": true`，更新 ID 和名稱。複製時略過 `*.import`，讓 Godot 為新資源建立獨立識別碼。詳細格式與缺檔處理見[主題包文件](docs/THEME_PACK.md)。
 
 ## 開發工具：地圖編輯器
 
@@ -50,11 +50,17 @@ godot --path . res://tools/map_editor/editor.tscn -- --theme=demo --map=res://th
 
 ## 預設規則與主題擴充
 
-主題能選地形、開局配置、對手、援軍與解鎖順序。在 `themes/<id>/balance/` 放入 `creatures.json`、`spells.json` 或 `basics.json` 就能新增或覆寫陣獸、技能及基本攻擊。遭遇戰開放合併後的全部陣獸。詳見[主題包規格](docs/ENGINE.md)。
+主題能選地形、開局配置、對手、援軍與解鎖順序。在 `themes/<id>/balance/` 放入 `creatures.json`、`spells.json` 或 `basics.json` 就能新增或覆寫陣獸、技能及基本攻擊。遭遇戰開放合併後的全部陣獸。詳見[主題包規格](docs/THEME_PACK.md)。
 
 - `data/balance/` 預設定義 24 種生物、27 種職業、能力與成長、攻擊與法術、元素相剋、移動成本、地形效果和日夜週期。
 - `data/rules/masters.json` 定義 17 位角色的職業與起始召喚清單。戰役主角可依既有創角流程選職業。
 - `core/` 處理時間與行動順序、MP 收支、傷害、異常狀態、勝負與 AI 評分。公式見[戰鬥規則](docs/RULES.md)。
+
+## 開發文件
+
+- [引擎架構](docs/ENGINE.md)與[戰鬥規則](docs/RULES.md)
+- [製作主題包](docs/THEME_PACK.md)與[撰寫戰役對話](docs/CAMPAIGN.md)
+- [操作 BattleSession](docs/BATTLE_API.md)與[錄製及驗證重播](docs/REPLAY.md)
 
 ## 驗證與匯出
 

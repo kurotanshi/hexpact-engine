@@ -32,10 +32,12 @@ target.mkdir(parents=True, exist_ok=True)
 theme_pack.stage_export(pack, target)
 for name in ("tools", "tests"):
     shutil.copytree(root / name, target / name, ignore=shutil.ignore_patterns("__pycache__", "*.pyc", ".DS_Store"))
-shutil.copyfile(root / ".gitignore", target / ".gitignore")
+for name in (".gitignore", "LICENSE"):
+    shutil.copyfile(root / name, target / name)
 docs = target / "docs"
 docs.mkdir()
-shutil.copyfile(root / "docs/RULES.md", docs / "RULES.md")
+for name in ("RULES.md", "THEME_PACK.md", "CAMPAIGN.md", "BATTLE_API.md", "REPLAY.md"):
+    shutil.copyfile(root / "docs" / name, docs / name)
 guide = (root / "docs/ENGINE.md").read_text(encoding="utf-8")
 (docs / "ENGINE.md").write_text(guide.partition("## 搬移前盤點")[0].rstrip()+"\n", encoding="utf-8")
 readme = root / "docs/ENGINE_README.md"
