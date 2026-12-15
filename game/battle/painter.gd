@@ -1,0 +1,167 @@
+extends Control
+
+const STAT_KEYS := ["attack","defense","magic","resistance","speed","move"]
+const Style = preload("skin.gd")
+signal sound(id: String)
+var hovered_button: Rect2
+
+func hover_sound(item: Dictionary) -> void:
+	var area: Rect2 = item.rect if item.get("callback",Callable()).is_valid() else Rect2()
+	if area!=hovered_button and area.has_area():
+		sound.emit("ui_hover")
+	hovered_button = area
+
+func activate(item: Dictionary) -> void:
+	var callback: Callable = item.get("callback",Callable())
+	if callback.is_valid():
+		if callback.get_method()!=&"advance":
+			sound.emit(item.get("cue","ui_click"))
+		callback.call()
+	elif item.has("cue") or item.get("tag") in ["spell","summon"]:
+		sound.emit("ui_error")
+
+var offset: Vector2
+var cursor: Vector2
+var zones: Array[Dictionary] = []
+var boxes: Dictionary = {}
+var help: String
+var instant: bool
+var elapsed: float
+var hot: Rect2
+var hot_since: float
+var pressed: Rect2
+var alpha := 1.0
+var interactive := true
+
+func faded(color: Color) -> Color:
+	return Color(color,color.a*alpha)
+
+func c(key: String) -> Color:
+	return Style.c(key)
+
+func _has_point(point: Vector2) -> bool:
+	for zone: Dictionary in zones:
+		if zone.rect.has_point(point):
+			return true
+	return false
+
+func hit(point: Vector2) -> Dictionary:
+	for i: int in range(zones.size()-1,-1,-1):
+		if zones[i].rect.has_point(point):
+			return zones[i]
+	return {}
+
+func _get_tooltip(at_position: Vector2) -> String:
+	var item := hit(at_position)
+	var hint: String = item.get("hint","")
+	var shortcut: String = item.get("shortcut","")
+	return hint if shortcut.is_empty() else hint+"\n[ "+shortcut+" ]"
+
+func zone(r: Rect2, callback: Callable = Callable(), hint: String = "", tag: String = "", value: Variant = null, shortcut: String = "") -> void:
+	if not interactive:
+		return
+	r.position += offset
+	zones.append({"rect":r,"callback":callback,"tag":tag,"value":value,"hint":hint,"shortcut":shortcut})
+	if r.has_point(cursor) and hint!="":
+		help = hint
+
+func plate(rect: Rect2, kind: String = "panel", edge: String = "brass") -> void:
+	var key := kind+edge
+	if not boxes.has(key):
+		boxes[key] = Style.box(kind,edge)
+	var box: StyleBox = boxes[key]
+	rect.position += offset
+	if alpha<1.0:
+		box = box.duplicate()
+		if box is StyleBoxTexture:
+			box.modulate_color = faded(box.modulate_color)
+		else:
+			box.bg_color = faded(box.bg_color)
+			box.border_color = faded(box.border_color)
+	var ratio := 1.0
+	if box is StyleBoxTexture:
+		ratio = minf(0.5,rect.size.y/(box.get_minimum_size().y+2))
+	if ratio<1:
+		draw_set_transform(rect.position,0,Vector2.ONE*ratio)
+		draw_style_box(box,Rect2(Vector2.ZERO,rect.size/ratio))
+		draw_set_transform(Vector2.ZERO)
+	else:
+		draw_style_box(box,rect)
+		if kind in ["panel","drawer"] and alpha>=0.5:
+			var r := rect.grow(-3)
+			draw_line(r.position+Vector2(6,0),r.end-Vector2(6,r.size.y),c("inner"))
+			draw_line(r.position+Vector2(6,r.size.y),r.end-Vector2(6,0),c("bronze"))
+			for x: float in [r.position.x+1,r.end.x-1]:
+				for y: float in [r.position.y+1,r.end.y-1]:
+					draw_circle(Vector2(x,y),1.45,c("gold"),true,-1,true)
+
+func panel(x: float, y: float, width: float, height: float, kind: String = "panel") -> void:
+	offset = Vector2(x,y)
+	var r := Rect2(0,0,width,height)
+	plate(r,kind)
+	zone(r)
+
+func rect(x: float, y: float, w: float, h: float, color: Color) -> void:
+	draw_rect(Rect2(offset+Vector2(x,y),Vector2(w,h)),faded(color))
+
+func txt(value: String, x: float, y: float, width: float, px: int = 13, color: String = "paper", center: bool = false, role: String = "body") -> void:
+	var font := Style.font(role)
+	while px>11 and font.get_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x>width:
+		px -= 1
+	var pos := offset+Vector2(x,y+(font.get_ascent(px)-font.get_descent(px))/2)
+	draw_string(font,pos.round(),value,HORIZONTAL_ALIGNMENT_CENTER if center else HORIZONTAL_ALIGNMENT_LEFT,width,px,faded(c(color)),TextServer.JUSTIFICATION_NONE,TextServer.DIRECTION_LTR)
+
+# Allow breaks inside runs without dictionary word boundaries (Web CJK).
+const WRAP := TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE
+
+func paragraph(value: String, x: float, y: float, width: float, rows: int, px: int = 13, color: String = "paper") -> void:
+	var f := Style.font("body")
+	while px>11 and f.get_multiline_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,width,px,-1,WRAP).y>f.get_height(px)*rows+1:
+		px -= 1
+	draw_multiline_string(f,offset+Vector2(x,y+f.get_ascent(px)),value,HORIZONTAL_ALIGNMENT_LEFT,width,px,rows,faded(c(color)),WRAP)
+
+func image(tex: Texture2D, x: float, y: float, d: float, pixel: bool = false) -> void:
+	if not tex:
+		return
+	var dim := tex.get_size()*d/maxf(tex.get_width(),tex.get_height())
+	var dest := Rect2(offset+Vector2(x,y)+(Vector2.ONE*d-dim)/2,dim)
+	if pixel:
+		dest.position = dest.position.round()
+	draw_texture_rect(tex,dest,false,Color(Color.WHITE,alpha))
+
+func icon(id: String, x: float, y: float, d: float) -> void:
+	image(Style.icon(id),x,y,d)
+
+func portrait(id: String, master: bool, x: float, y: float, d: float, active: bool = false) -> void:
+	var tex := Style.art(id,"avatars") if master else Style.art(id+"_front","sprites")
+	if not tex:
+		tex = Style.token(Style.ELEMENTS.find(id.get_slice("_",0)))
+	if master:
+		plate(Rect2(x,y,d,d),"recess","gold" if active else "bronze")
+	image(tex,x+1,y+1,d-2,not master)
+	if master:
+		image(Style.art("frame_portrait_ring"),x,y,d)
+
+func button(value: String, x: float, y: float, w: float, h: float, click: Callable, primary: bool = false, enabled: bool = true, icon_id: String = "", hint: String = "", shortcut: String = "", danger: bool = false) -> void:
+	var r := Rect2(x,y,w,h)
+	zone(r,click if enabled else Callable(),hint if hint!="" else value,"",null,shortcut)
+	if interactive:
+		zones.back().cue = "ui_cancel" if click.get_method() in [&"back",&"title",&"resume",&"stages"] else ("ui_confirm" if primary else "ui_click")
+	var global := Rect2(offset+r.position,r.size)
+	var over := interactive and enabled and global.has_point(cursor)
+	var down := over and pressed==global
+	if down:
+		y += 1
+		r.position.y += 1
+	if over and hot!=global:
+		hot = global
+		hot_since = elapsed
+	plate(r,"recess" if down else ("button_primary" if primary else ("button" if enabled else "inner")),"bronze" if not enabled else "brass")
+	if danger and not down:
+		draw_rect(Rect2(offset+r.position,r.size).grow(-3),c("red"))
+	if over:
+		draw_rect(Rect2(offset+r.position,r.size).grow(-1),Color(c("gold"),1.0 if instant else minf(1,(elapsed-hot_since)/0.07)),false,1.5)
+	var d := minf(16 if w<82 else 22,h-6) if icon_id!="" and Style.icon(icon_id) else 0.0
+	if d>0:
+		icon(icon_id,x+5,y+(h-d)/2,d)
+	txt(value,x+d+4,y+h/2,w-d-8,18 if h>=50 else (14 if h>=28 else 12),"muted" if not enabled else ("ink" if primary and not down else "paper"),true)

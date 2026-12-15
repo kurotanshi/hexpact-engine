@@ -1,0 +1,75 @@
+{
+  "lighting": "outdoor",
+  "start_time": "00:39",
+  "day_cycle_hours": 4,
+  "width": 5,
+  "height": 3,
+  "terrain": [
+    [
+      "terrain_plain",
+      "terrain_grass",
+      "terrain_depth1",
+      "terrain_sand",
+      "terrain_plain"
+    ],
+    [
+      "terrain_crystal1",
+      "terrain_plain",
+      "terrain_surface",
+      "terrain_plain",
+      "terrain_crystal1"
+    ],
+    [
+      "terrain_plain",
+      "terrain_plain",
+      "terrain_depth1",
+      "terrain_plain",
+      "terrain_plain"
+    ]
+  ],
+  "heights": [
+    [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      1,
+      0,
+      0,
+      0,
+      1
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  ],
+  "crystals": [
+    [
+      0,
+      1,
+      -1
+    ],
+    [
+      4,
+      1,
+      -1
+    ]
+  ],
+  "starts": [
+    [
+      0,
+      1
+    ],
+    [
+      4,
+      1
+    ]
+  ]
+}

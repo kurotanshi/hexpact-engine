@@ -1,0 +1,92 @@
+[
+  {
+    "id": "earth_1",
+    "name": {
+      "zh": "石甲",
+      "en": "Rockback"
+    },
+    "attack_name": {
+      "zh": "滾擊",
+      "en": "Roll"
+    },
+    "skill_name": {
+      "zh": "",
+      "en": ""
+    }
+  },
+  {
+    "id": "earth_3",
+    "name": {
+      "zh": "礫龍",
+      "en": "Pebble Drake"
+    },
+    "attack_name": {
+      "zh": "飛礫",
+      "en": "Pebble Toss"
+    },
+    "skill_name": {
+      "zh": "",
+      "en": ""
+    }
+  },
+  {
+    "id": "earth_5",
+    "name": {
+      "zh": "河岸芽",
+      "en": "Bank Bud"
+    },
+    "attack_name": {
+      "zh": "枝打",
+      "en": "Branch Tap"
+    },
+    "skill_name": {
+      "zh": "綠意",
+      "en": "Regrowth"
+    }
+  },
+  {
+    "id": "water_1",
+    "name": {
+      "zh": "溪螈",
+      "en": "Brook Newt"
+    },
+    "attack_name": {
+      "zh": "水珠",
+      "en": "Spray"
+    },
+    "skill_name": {
+      "zh": "",
+      "en": ""
+    }
+  },
+  {
+    "id": "fire_1",
+    "name": {
+      "zh": "焰犬",
+      "en": "Flare Pup"
+    },
+    "attack_name": {
+      "zh": "撲咬",
+      "en": "Pounce"
+    },
+    "skill_name": {
+      "zh": "",
+      "en": ""
+    }
+  },
+  {
+    "id": "sky_1",
+    "name": {
+      "zh": "青雀",
+      "en": "Reed Finch"
+    },
+    "attack_name": {
+      "zh": "啄擊",
+      "en": "Peck"
+    },
+    "skill_name": {
+      "zh": "風鳴",
+      "en": "Whistle"
+    }
+  }
+]

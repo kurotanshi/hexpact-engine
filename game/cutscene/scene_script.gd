@@ -1,0 +1,156 @@
+extends RefCounted
+
+# Reads and checks the staging scripts in scenes. The text of
+# every line stays in dialogue; a script only says who moves,
+# where the camera looks and which line comes next. tools/scenes.py mirrors
+# check() so the scripts can be checked without the editor.
+
+const Board = preload("res://core/battle_map.gd")
+const Hex = preload("res://core/hex.gd")
+const Movement = preload("res://core/movement.gd")
+const B = preload("res://core/balance.gd")
+
+const Pack = preload("../theme_pack.gd")
+const EMOTES: Array[String] = ["exclaim","question","dots","note","sweat","anger","spark"]
+const MOTIONS: Array[String] = ["attack","cast","hit"]
+const COMMANDS := {
+	"fade":[], "camera":[], "enter":["who","at"], "walk":["who","to"], "leave":["who","to"],
+	"face":["who","to"], "act":["who","motion"], "emote":["who","icon"],
+	"summon":["who","by","at"], "dismiss":["who"], "sparkle":["at"], "shake":[],
+	"wait":["time"], "say":["line"], "tide":["level"], "wither":["at"],
+}
+const ON_STAGE: Array[String] = ["walk","leave","face","act","emote","dismiss"]
+const NONE := Vector2i(-1,-1)
+
+static func read(stage_id: String, phase: String) -> Dictionary:
+	var data: Variant = Pack.json_at(Pack.resolve("scenes/%s.json" % stage_id))
+	if data is Dictionary and data.get(phase) is Dictionary:
+		return data[phase]
+	return {}
+
+static func cell(value: Variant) -> Vector2i:
+	if value is Array and value.size()==2:
+		return Vector2i(int(value[0]),int(value[1]))
+	return NONE
+
+static func creature(id: String) -> bool:
+	return B.creatures.has(id)
+
+static func profile(id: String) -> Dictionary:
+	return B.creatures.get(id,{})
+
+static func stands(board: Board, id: String, p: Vector2i) -> bool:
+	return board.contains(p) and Movement.cost(board.tile(p),profile(id),true)>=0
+
+static func clock(value: String, fallback: int) -> int:
+	if value.contains(":"):
+		return value.get_slice(":",0).to_int()*60+value.get_slice(":",1).to_int()
+	return fallback
+
+# Breadth-first hex route that ignores other actors. Excludes the start.
+static func route(board: Board, id: String, a: Vector2i, b: Vector2i) -> Array[Vector2i]:
+	var path: Array[Vector2i] = []
+	if a==b:
+		return path
+	var came: Dictionary[Vector2i,Vector2i] = {a:a}
+	var queue: Array[Vector2i] = [a]
+	var head := 0
+	while head<queue.size():
+		var p := queue[head]
+		head += 1
+		for facing: int in 6:
+			var next := Hex.neighbor(p,facing)
+			if came.has(next) or not board.contains(next):
+				continue
+			if Movement.cost(board.tile(next),profile(id),next==b)<0:
+				continue
+			came[next] = p
+			if next==b:
+				path.append(next)
+				while came[path.back()]!=a:
+					path.append(came[path.back()])
+				path.reverse()
+				return path
+			queue.append(next)
+	return path
+
+# The advisor has no place of its own: it floats beside the hero while the hero is on stage.
+static func floats(here: Dictionary, who: String) -> bool:
+	return who=="advisor" and here.has("hero")
+
+# Readable problems. An empty result means the scene can play.
+static func check(scene: Dictionary, lines: Array, board: Board, characters: Dictionary) -> PackedStringArray:
+	var errors := PackedStringArray()
+	var here: Dictionary = {}
+	var cast: Dictionary = scene.get("cast",{})
+	for id: String in cast:
+		var p := cell(cast[id].get("at"))
+		if not stands(board,id,p):
+			errors.append("cast %s: bad position" % id)
+		here[id] = p
+	var expected := 0
+	var beats: Array = scene.get("beats",[])
+	for i: int in beats.size():
+		var beat: Dictionary = beats[i]
+		var kind: String = beat.get("do","")
+		var tag := "#%d %s" % [i,kind]
+		if not COMMANDS.has(kind):
+			errors.append(tag+": unknown command")
+			continue
+		var missing := false
+		for key: String in COMMANDS[kind]:
+			missing = missing or not beat.has(key)
+		if missing:
+			errors.append(tag+": missing field")
+			continue
+		var who: String = str(beat.get("who",""))
+		if kind in ON_STAGE and not (here.has(who) or kind=="emote" and floats(here,who)):
+			errors.append(tag+": %s is not on stage" % who)
+			continue
+		match kind:
+			"say":
+				var n := int(beat.line)
+				if beat.get("nowait",false):
+					errors.append(tag+": a line always waits")
+				if n!=expected or n<0 or n>=lines.size():
+					errors.append(tag+": expected line %d" % expected)
+					continue
+				expected = n+1
+				if beat.has("emote") and (str(beat.emote) not in EMOTES or not (here.has(lines[n].speaker) or floats(here,str(lines[n].speaker)))):
+					errors.append(tag+": bad emote")
+			"enter":
+				var p := cell(beat.at)
+				if here.has(who) or not (who=="hero" or characters.has(who)) or not stands(board,who,p):
+					errors.append(tag+": %s cannot enter there" % who)
+				here[who] = p
+			"summon":
+				var p := cell(beat.at)
+				if here.has(who) or not creature(who) or not here.has(str(beat.by)) or not stands(board,who,p):
+					errors.append(tag+": %s cannot be summoned there" % who)
+				here[who] = p
+			"walk","leave":
+				var goal := cell(beat.to)
+				if not stands(board,who,goal) or (goal!=here[who] and route(board,who,here[who],goal).is_empty()):
+					errors.append(tag+": %s cannot reach the cell" % who)
+				if kind=="leave":
+					here.erase(who)
+				else:
+					here[who] = goal
+			"dismiss":
+				here.erase(who)
+			"act":
+				if str(beat.motion) not in MOTIONS:
+					errors.append(tag+": unknown motion")
+			"emote":
+				if str(beat.icon) not in EMOTES:
+					errors.append(tag+": unknown emote")
+			"tide":
+				if int(beat.level) not in [-1,0,1]:
+					errors.append(tag+": bad level")
+			"wither":
+				var p := cell(beat.at)
+				if not board.contains(p) or not board.crystal(p):
+					errors.append(tag+": not a crystal")
+	if expected!=lines.size():
+		errors.append("uses %d of %d lines" % [expected,lines.size()])
+	return errors

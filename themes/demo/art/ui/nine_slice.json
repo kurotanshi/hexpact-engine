@@ -1,0 +1,32 @@
+{
+  "frame_panel": {
+    "left": 16,
+    "top": 16,
+    "right": 16,
+    "bottom": 16
+  },
+  "frame_drawer": {
+    "left": 28,
+    "top": 28,
+    "right": 28,
+    "bottom": 28
+  },
+  "frame_button": {
+    "left": 16,
+    "top": 14,
+    "right": 16,
+    "bottom": 14
+  },
+  "frame_button_primary": {
+    "left": 16,
+    "top": 14,
+    "right": 16,
+    "bottom": 14
+  },
+  "frame_portrait_ring": {
+    "left": 26,
+    "top": 26,
+    "right": 26,
+    "bottom": 26
+  }
+}

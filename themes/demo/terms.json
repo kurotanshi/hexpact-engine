@@ -1,0 +1,1200 @@
+{
+  "title": {
+    "zh": "渡口試陣",
+    "en": "Trial at the Ford"
+  },
+  "creature": {
+    "zh": "陣獸",
+    "en": "Guardian"
+  },
+  "crystal": {
+    "zh": "陣眼",
+    "en": "Beacon"
+  },
+  "mp": {
+    "zh": "MP",
+    "en": "MP"
+  },
+  "advisor": {
+    "zh": "渡口嚮導",
+    "en": "Ford Guide"
+  },
+  "elements": {
+    "zh": [
+      "無屬性",
+      "地",
+      "水",
+      "火",
+      "天"
+    ],
+    "en": [
+      "Neutral",
+      "Earth",
+      "Water",
+      "Fire",
+      "Sky"
+    ]
+  },
+  "periods": {
+    "zh": [
+      "晨",
+      "晝",
+      "昏",
+      "夜",
+      "室內"
+    ],
+    "en": [
+      "Dawn",
+      "Day",
+      "Dusk",
+      "Night",
+      "Indoor"
+    ]
+  },
+  "light": {
+    "zh": [
+      "微光",
+      "明亮",
+      "幽暗"
+    ],
+    "en": [
+      "Dim",
+      "Bright",
+      "Dark"
+    ]
+  },
+  "tides": {
+    "zh": [
+      "退潮",
+      "平水",
+      "漲潮"
+    ],
+    "en": [
+      "Ebb",
+      "Still",
+      "Rise"
+    ]
+  },
+  "water": {
+    "zh": "水位",
+    "en": "Tide"
+  },
+  "cycle": {
+    "zh": [
+      "恆常",
+      "日型",
+      "夜型"
+    ],
+    "en": [
+      "Steady",
+      "Day",
+      "Night"
+    ]
+  },
+  "terrain": {
+    "zh": [
+      "平地",
+      "沙地",
+      "草地",
+      "濕地",
+      "雪地",
+      "毒沼",
+      "水面",
+      "淺水",
+      "中水",
+      "深水",
+      "障礙",
+      "天空",
+      "",
+      "",
+      "",
+      "",
+      "牆"
+    ],
+    "en": [
+      "Plain",
+      "Sand",
+      "Grass",
+      "Wetland",
+      "Snow",
+      "Poison",
+      "Surface",
+      "Shallows",
+      "Water",
+      "Deep",
+      "Obstacle",
+      "Sky",
+      "",
+      "",
+      "",
+      "",
+      "Wall"
+    ]
+  },
+  "direction": {
+    "zh": [
+      "西",
+      "西北",
+      "東北",
+      "東",
+      "東南",
+      "西南"
+    ],
+    "en": [
+      "West",
+      "Northwest",
+      "Northeast",
+      "East",
+      "Southeast",
+      "Southwest"
+    ]
+  },
+  "movement": {
+    "zh": [
+      "步行型一",
+      "步行型二",
+      "游泳型一",
+      "游泳型二",
+      "飛行"
+    ],
+    "en": [
+      "Walk I",
+      "Walk II",
+      "Swim I",
+      "Swim II",
+      "Fly"
+    ]
+  },
+  "status": {
+    "zh": [
+      "正常",
+      "金屬化",
+      "石化",
+      "",
+      "凍結"
+    ],
+    "en": [
+      "Clear",
+      "Alloy",
+      "Stone",
+      "",
+      "Frost"
+    ]
+  },
+  "move": {
+    "zh": "移動",
+    "en": "Move"
+  },
+  "attack": {
+    "zh": "攻擊",
+    "en": "Attack"
+  },
+  "cast": {
+    "zh": "法術",
+    "en": "Magic"
+  },
+  "summon": {
+    "zh": "召喚",
+    "en": "Summon"
+  },
+  "wait": {
+    "zh": "待機",
+    "en": "Wait"
+  },
+  "dismiss": {
+    "zh": "遣散",
+    "en": "Dismiss"
+  },
+  "stay": {
+    "zh": "留在原地",
+    "en": "Stay here"
+  },
+  "auto": {
+    "zh": "自動朝向並執行",
+    "en": "Auto-face and act"
+  },
+  "back": {
+    "zh": "返回",
+    "en": "Back"
+  },
+  "analysis": {
+    "zh": "分析",
+    "en": "Analysis"
+  },
+  "pin": {
+    "zh": "釘選",
+    "en": "Pin"
+  },
+  "clear": {
+    "zh": "清除",
+    "en": "Clear"
+  },
+  "layers": {
+    "zh": [
+      "移動範圍",
+      "攻擊範圍",
+      "法術範圍",
+      "擴散範圍",
+      "詳情",
+      "威脅範圍",
+      "移動後攻擊範圍",
+      "移動後法術範圍",
+      "全域效果",
+      "全部敵人威脅"
+    ],
+    "en": [
+      "Move range",
+      "Attack range",
+      "Spell range",
+      "Splash area",
+      "Details",
+      "Threat range",
+      "Attack after move",
+      "Spells after move",
+      "All effects",
+      "All enemy threats"
+    ]
+  },
+  "resisted": {
+    "zh": "抵抗",
+    "en": "Resisted"
+  },
+  "matchup": {
+    "zh": "剋：%s　被剋：%s",
+    "en": "Beats %s · Weak to %s"
+  },
+  "on_field": {
+    "zh": "敵軍",
+    "en": "Foes"
+  },
+  "cycle_title": {
+    "zh": "元素相剋",
+    "en": "Element advantage"
+  },
+  "stat_names": {
+    "zh": [
+      "攻擊",
+      "防禦",
+      "魔力",
+      "魔法防禦",
+      "速度",
+      "移動",
+      "MP 上限"
+    ],
+    "en": [
+      "Attack",
+      "Defense",
+      "Magic",
+      "Magic Defense",
+      "Speed",
+      "Movement",
+      "Max MP"
+    ]
+  },
+  "range_distance": {
+    "zh": "%s　射程 %d 格",
+    "en": "%s, range %d"
+  },
+  "range": {
+    "zh": [
+      "近接（相鄰 1 格）",
+      "拋射・%s",
+      "直線",
+      "無視障礙",
+      "自身",
+      "全場"
+    ],
+    "en": [
+      "Melee (adjacent)",
+      "Arc (%s)",
+      "Line",
+      "Unblocked",
+      "Self",
+      "Global"
+    ]
+  },
+  "arc": {
+    "zh": [
+      "低弧",
+      "中弧",
+      "高弧"
+    ],
+    "en": [
+      "low",
+      "medium",
+      "high"
+    ]
+  },
+  "target": {
+    "zh": [
+      "單體",
+      "自身周圍 1",
+      "自身周圍 2",
+      "指定＋周圍 1",
+      "全場"
+    ],
+    "en": [
+      "Single",
+      "Self + 1",
+      "Self + 2",
+      "Tile + 1",
+      "Global"
+    ]
+  },
+  "kinds": {
+    "zh": [
+      "攻擊",
+      "回復",
+      "輔助",
+      "輔助",
+      "輔助",
+      "回復"
+    ],
+    "en": [
+      "Attack",
+      "Heal",
+      "Aid",
+      "Aid",
+      "Aid",
+      "Heal"
+    ]
+  },
+  "effects": {
+    "zh": [
+      "對範圍內的目標造成傷害。",
+      "回復友軍的生命。",
+      "對敵軍施加%s。",
+      "解除友軍的異常狀態。"
+    ],
+    "en": [
+      "Damage targets in range.",
+      "Restore an ally’s HP.",
+      "Inflict %s on an enemy.",
+      "Clear an ally’s status."
+    ]
+  },
+  "goal": {
+    "zh": "擊倒對方陣師即可獲勝",
+    "en": "Defeat the opposing strategist to win"
+  },
+  "active": {
+    "zh": "行動中",
+    "en": "Active"
+  },
+  "stranded": {
+    "zh": "受困 −3 HP",
+    "en": "Stranded −3 HP"
+  },
+  "poor": {
+    "zh": "MP 不足",
+    "en": "Low MP"
+  },
+  "blocked": {
+    "zh": "無立足格",
+    "en": "No space"
+  },
+  "tray_hint": {
+    "zh": "快捷列沒有空位。請用右欄，或按 1–4。",
+    "en": "No room for the quick bar. Use the right panel, or keys 1–4."
+  },
+  "refund": {
+    "zh": "遣散後不退還召喚 MP。",
+    "en": "Dismissal does not refund the summoning cost."
+  },
+  "tips": {
+    "zoc": {
+      "zh": "地面單位一走到敵人旁就得停下，飛行單位不受影響。",
+      "en": "Ground units stop when they enter a hex next to an enemy. Flyers ignore this."
+    },
+    "move": {
+      "zh": "藍青格是可落腳處。按住 Alt 指向敵人，查看威脅範圍。",
+      "en": "Choose a cyan hex. Hold Alt over a foe to see its threat zone."
+    },
+    "action": {
+      "zh": "點橘色格先看傷害，再點一次或按 Enter 出手並面向對方。點別處或 Esc 取消。想自選朝向，先按「攻擊」。",
+      "en": "Click a marked foe to preview damage. Click again or press Enter to attack and face it. Click elsewhere or Esc to cancel. Use Attack to choose facing."
+    },
+    "action_click": {
+      "zh": "指向橘色格可看傷害，點一下就出手並面向對方。想自選朝向，先按「攻擊」。",
+      "en": "Point at a marked foe to preview damage. One click attacks and faces it. Use Attack to choose facing."
+    },
+    "confirm_strike": {
+      "zh": "再點一次這個目標，或按 Enter，才會出手。點別處或 Esc 取消。",
+      "en": "Click this target again, or press Enter, to strike. Click elsewhere or Esc to cancel."
+    },
+    "face": {
+      "zh": "點角色旁的箭頭或棋盤選擇朝向並執行。按 Enter 自動選向，Esc 返回。",
+      "en": "Click an arrow by your unit or a hex to face that way and act. Enter for auto, Esc to go back."
+    },
+    "target": {
+      "zh": "選擇橘色格，先看預測再決定朝向。",
+      "en": "Pick an orange hex, check the forecast, then set facing."
+    },
+    "summon": {
+      "zh": "移到陣獸上試算費用，再選相鄰落腳處。",
+      "en": "Hover to check costs and adjacent landing sites."
+    },
+    "spell": {
+      "zh": "指向法術查看射程。按 1–6 選擇。",
+      "en": "Hover to preview range. Press 1–6 to select."
+    },
+    "dismiss": {
+      "zh": "點我方陣獸後確認。遣散不花時間，也不退還 MP。",
+      "en": "Choose an ally. Dismissal costs no time and refunds no MP."
+    },
+    "first": {
+      "zh": "第一隻陣獸到場了！每個整點都要支付維持費，留意上方橘條。",
+      "en": "First summon! Watch the orange upkeep bar. Payment is due on the hour."
+    },
+    "deficit": {
+      "zh": "下個整點 MP 不足，最早召喚的【%s】將先消散。",
+      "en": "MP shortfall next hour. %s will dissolve first."
+    },
+    "debt": {
+      "zh": "下個整點將欠費，最早召喚的陣獸會先消散。",
+      "en": "Shortfall next hour. The oldest summon will dissolve first."
+    },
+    "stranded": {
+      "zh": "水位改變，這名單位受困了！每次行動結束損失 3 HP。",
+      "en": "Stranded by the tide! This unit loses 3 HP after each action."
+    },
+    "friendly": {
+      "zh": "桃紅框內的友軍也會受到傷害，請確認擴散範圍。",
+      "en": "Friendly fire! Check allies inside the pink outlines."
+    },
+    "critical": {
+      "zh": "陣師生命危急，請避開敵方威脅範圍！",
+      "en": "Strategist at critical HP. Avoid hostile threat zones!"
+    },
+    "crystal": {
+      "zh": "停在陣眼上可佔領、減傷並回復 1 HP，每小時增加收入。",
+      "en": "Finish here to claim the beacon, reduce damage, recover 1 HP and raise income."
+    },
+    "cycle": {
+      "zh": "時段改變了。日型與夜型的攻防魔和魔防也會跟著變化。",
+      "en": "Light changed. Check day and night bonuses to attack, defense, magic and resistance."
+    },
+    "element": {
+      "zh": "箭頭指向被剋的元素。▲ 有利，▼ 不利，◇ 抵抗，＝ 中立。",
+      "en": "Arrows point to the weaker element. ▲ Strong, ▼ Weak, ◇ Resisted, = Neutral."
+    },
+    "analysis": {
+      "zh": "按 A 查看移動加攻擊範圍，P 釘選最多三名，C 清除。",
+      "en": "A shows move + attack. Pin up to three units with P. Clear with C."
+    },
+    "order": {
+      "zh": "順位越小，魔力不足時越早消散。",
+      "en": "Earlier summons dissolve first if MP runs out."
+    },
+    "none": {
+      "zh": "沒有可用的專用技。",
+      "en": "No special skill."
+    },
+    "flow": {
+      "zh": "魔力 %d × (2 + 陣眼 %d) = 每小時收入 %d，維持費 %d，場上 %d 隻。",
+      "en": "Magic %d × (2 + %d beacons) = %d MP per hour. Upkeep costs %d MP for %d summons."
+    },
+    "front": {
+      "zh": "按下方向立即執行。＋為正面迎敵，！為背向最近的敵人。",
+      "en": "Click to commit. + faces the nearest foe. ! exposes your back."
+    },
+    "status": {
+      "zh": "異常解除後才開始倒數行動等待時間。",
+      "en": "Wait time counts down after the status expires."
+    },
+    "move_cost": {
+      "zh": "各移動類型的落腳消耗，× 表示無法停留。火系不能涉水。",
+      "en": "Landing cost by movement type. × means impassable. Fire cannot wade."
+    },
+    "stats": {
+      "zh": [
+        "提高物理攻擊傷害。",
+        "降低受到的物理傷害。",
+        "影響法術效果與異常時間。",
+        "降低受到的魔法傷害。",
+        "速度越高，行動等待時間越短。",
+        "本次移動可花費的移動力。"
+      ],
+      "en": [
+        "Raises physical damage.",
+        "Reduces physical damage taken.",
+        "Affects magic and status duration.",
+        "Reduces magic damage taken.",
+        "Higher speed shortens the wait between actions.",
+        "Movement budget for this turn."
+      ]
+    },
+    "analyses": {
+      "zh": [
+        "可停留的格子，已計入高差與地形消耗。",
+        "目前站位的普攻範圍，已計入遮蔽。",
+        "目前站位可以瞄準的法術中心。",
+        "靛藍是法術中心，紫色是擴散範圍。",
+        "查看屬性、攻擊與法術詳情。",
+        "下次行動能造成傷害或異常的範圍。",
+        "移動後能以普通攻擊打到的範圍。",
+        "移動後可施法與擴散的範圍。",
+        "同時顯示移動、攻擊與法術範圍。",
+        "顯示全體敵軍的威脅範圍。"
+      ],
+      "en": [
+        "Landing sites after terrain and height costs.",
+        "Attack from here, accounting for cover.",
+        "Spell centers from this position.",
+        "Indigo marks centers, violet marks splash.",
+        "Inspect stats, attack and spells.",
+        "Damage or status reach on the next turn.",
+        "See where a basic attack can reach after moving.",
+        "Spell and splash reach after moving.",
+        "Show movement, attack and spell ranges together.",
+        "Threats from all enemies."
+      ]
+    }
+  },
+  "defeated": {
+    "zh": "擊破！",
+    "en": "Defeated!"
+  },
+  "strong": {
+    "zh": "剋制 ▲ ",
+    "en": "Strong ▲ "
+  },
+  "weak": {
+    "zh": "不利 ▼ ",
+    "en": "Weak ▼ "
+  },
+  "claimed": {
+    "zh": "佔領",
+    "en": "Claimed"
+  },
+  "fallen": {
+    "zh": "陣亡",
+    "en": "Fallen"
+  },
+  "language": {
+    "zh": "English",
+    "en": "繁體中文"
+  },
+  "hotseat": {
+    "zh": "本機雙人對戰",
+    "en": "Local hotseat"
+  },
+  "battlefield": {
+    "zh": "戰場",
+    "en": "Battlefield"
+  },
+  "start": {
+    "zh": "開始對戰",
+    "en": "Start battle"
+  },
+  "switch_lang": {
+    "zh": "英文",
+    "en": "中文"
+  },
+  "time_left": {
+    "zh": "剩餘 %d 分",
+    "en": "%d min left"
+  },
+  "tide_help": {
+    "zh": "水位將在 %d 分後復原，受困 %d 名。",
+    "en": "Tide resets in %d min. Stranded units: %d."
+  },
+  "map_help": {
+    "zh": "拖曳定位，滾輪縮放。",
+    "en": "Drag to pan. Scroll to zoom."
+  },
+  "rotate": {
+    "zh": "旋轉視角",
+    "en": "Rotate view"
+  },
+  "fit": {
+    "zh": "顯示全圖",
+    "en": "Show full map"
+  },
+  "expand": {
+    "zh": "放大地圖",
+    "en": "Enlarge minimap"
+  },
+  "damage": {
+    "zh": "高度 %d ・ 受到傷害 %d%%",
+    "en": "Height %d · Damage taken %d%%"
+  },
+  "neutral": {
+    "zh": "中立",
+    "en": "Neutral"
+  },
+  "poison": {
+    "zh": "行動末 −3 HP",
+    "en": "−3 HP after action"
+  },
+  "landing": {
+    "zh": "落腳消耗",
+    "en": "Landing cost"
+  },
+  "destination": {
+    "zh": "選擇目的地",
+    "en": "Choose destination"
+  },
+  "unavailable": {
+    "zh": "沒有合法目標或資源不足。",
+    "en": "No legal target or insufficient resources."
+  },
+  "lock": {
+    "zh": "確認後鎖定朝向",
+    "en": "Facing locks on confirm"
+  },
+  "radius": {
+    "zh": "半徑 %d 格",
+    "en": "Radius %d"
+  },
+  "direction_label": {
+    "zh": "朝向 ",
+    "en": "Facing "
+  },
+  "depth": {
+    "zh": "景深",
+    "en": "Depth of field"
+  },
+  "all": {
+    "zh": "全部",
+    "en": "All"
+  },
+  "cost": {
+    "zh": "成本",
+    "en": "Cost"
+  },
+  "speed": {
+    "zh": "速度",
+    "en": "Speed"
+  },
+  "element": {
+    "zh": "元素",
+    "en": "Element"
+  },
+  "hazard": {
+    "zh": "行動結束損失 3 HP。",
+    "en": "Lose 3 HP at action end."
+  },
+  "wins": {
+    "zh": "P%d 勝利",
+    "en": "P%d wins"
+  },
+  "rematch": {
+    "zh": "再戰一場",
+    "en": "Rematch"
+  },
+  "setup": {
+    "zh": "返回整備",
+    "en": "Return to setup"
+  },
+  "settings": {
+    "zh": "戰鬥設定",
+    "en": "Battle settings"
+  },
+  "compact": {
+    "zh": "緊湊模式 85%",
+    "en": "Compact 85%"
+  },
+  "instant": {
+    "zh": "減少動態效果",
+    "en": "Reduce motion"
+  },
+  "click_attack": {
+    "zh": "單擊攻擊",
+    "en": "Single-click attack"
+  },
+  "roles": {
+    "zh": {
+      "heal": "治療",
+      "ranged": "遠攻",
+      "cast": "施法"
+    },
+    "en": {
+      "heal": "Heal",
+      "ranged": "Ranged",
+      "cast": "Cast"
+    }
+  },
+  "short_spells": {
+    "zh": [
+      "水位升一階，持續 120 分鐘。",
+      "水位降一階，持續 120 分鐘。",
+      "無視障礙，傷害三格內一名敵人。",
+      "己方全體陣獸回復 1 HP。",
+      "解除一名友軍的異常狀態。",
+      "使一名敵人金屬化，延後行動。"
+    ],
+    "en": [
+      "Raise water one level for 120 min.",
+      "Lower water one level for 120 min.",
+      "Damage one foe within 3 hexes, ignoring cover.",
+      "Restore 1 HP to every allied guardian.",
+      "Clear one ally’s status.",
+      "Delay one enemy with alloy."
+    ]
+  },
+  "new": {
+    "zh": "開始新遊戲",
+    "en": "New Game"
+  },
+  "continue": {
+    "zh": "繼續遊戲",
+    "en": "Continue"
+  },
+  "skirmish": {
+    "zh": "自由對戰",
+    "en": "Skirmish"
+  },
+  "quit": {
+    "zh": "離開遊戲",
+    "en": "Quit"
+  },
+  "human": {
+    "zh": "玩家",
+    "en": "Human"
+  },
+  "menu": {
+    "zh": "存檔與設定",
+    "en": "Save & Settings"
+  },
+  "home": {
+    "zh": "回標題",
+    "en": "Title Screen"
+  },
+  "male": {
+    "zh": "男",
+    "en": "Male"
+  },
+  "female": {
+    "zh": "女",
+    "en": "Female"
+  },
+  "name": {
+    "zh": "名字",
+    "en": "Name"
+  },
+  "job": {
+    "zh": "職業",
+    "en": "Class"
+  },
+  "campaign": {
+    "zh": "戰役",
+    "en": "Campaign"
+  },
+  "cleared": {
+    "zh": "戰役完成",
+    "en": "Campaign complete"
+  },
+  "unlocked": {
+    "zh": "新解鎖",
+    "en": "Unlocked"
+  },
+  "next": {
+    "zh": "下一句",
+    "en": "Next"
+  },
+  "skip": {
+    "zh": "略過對話",
+    "en": "Skip dialogue"
+  },
+  "auto_play": {
+    "zh": "自動播放",
+    "en": "Auto"
+  },
+  "fast_forward": {
+    "zh": "快轉",
+    "en": "Fast"
+  },
+  "log": {
+    "zh": "對話紀錄",
+    "en": "Dialogue history"
+  },
+  "retry": {
+    "zh": "再戰",
+    "en": "Retry"
+  },
+  "narrator": {
+    "zh": "旁白",
+    "en": "Narrator"
+  },
+  "pre": {
+    "zh": "我是{hero}。準備好了，出發吧！",
+    "en": "I'm {hero}. Ready when you are!"
+  },
+  "post": {
+    "zh": "總算贏了，下一戰也要全力以赴。",
+    "en": "We won. Let's keep going."
+  },
+  "defeat": {
+    "zh": "下次再試一次。",
+    "en": "Let's try again."
+  },
+  "save": {
+    "zh": "儲存進度",
+    "en": "Save Game"
+  },
+  "autosave": {
+    "zh": "自動存檔",
+    "en": "Autosave"
+  },
+  "slot": {
+    "zh": "存檔",
+    "en": "Slot"
+  },
+  "empty": {
+    "zh": "空白",
+    "en": "Empty"
+  },
+  "failed": {
+    "zh": "儲存失敗",
+    "en": "Save failed"
+  },
+  "saved": {
+    "zh": "已儲存",
+    "en": "Saved"
+  },
+  "resume": {
+    "zh": "繼續戰鬥",
+    "en": "Resume"
+  },
+  "battle": {
+    "zh": "戰鬥中",
+    "en": "In battle"
+  },
+  "scale": {
+    "zh": "介面大小",
+    "en": "UI scale"
+  },
+  "standard": {
+    "zh": "標準",
+    "en": "Standard"
+  },
+  "cpu_speed": {
+    "zh": "電腦動畫速度",
+    "en": "Computer animation speed"
+  },
+  "fullscreen": {
+    "zh": "全螢幕",
+    "en": "Fullscreen"
+  },
+  "master_volume": {
+    "zh": "總音量",
+    "en": "Master volume"
+  },
+  "ui_volume": {
+    "zh": "介面音量",
+    "en": "Interface volume"
+  },
+  "mute": {
+    "zh": "靜音",
+    "en": "Mute"
+  },
+  "music": {
+    "zh": "音樂",
+    "en": "Music"
+  },
+  "sound": {
+    "zh": "音效",
+    "en": "Effects"
+  },
+  "on": {
+    "zh": "開",
+    "en": "On"
+  },
+  "off": {
+    "zh": "關",
+    "en": "Off"
+  },
+  "locale": {
+    "zh": "語言",
+    "en": "Language"
+  },
+  "overwrite": {
+    "zh": "覆寫存檔？",
+    "en": "Overwrite save?"
+  },
+  "center_actor": {
+    "zh": "回到行動單位",
+    "en": "Center on actor"
+  },
+  "shrink": {
+    "zh": "縮小地圖",
+    "en": "Shrink minimap"
+  },
+  "rotate_tip": {
+    "zh": "將戰場視角旋轉 180°。",
+    "en": "Rotate the battlefield by 180°."
+  },
+  "center_tip": {
+    "zh": "對準行動單位，連按兩次回到己方陣師。",
+    "en": "Center on the acting unit. Press twice to center on its strategist."
+  },
+  "fit_tip": {
+    "zh": "調整視角，讓整張戰場地圖入鏡。",
+    "en": "Zoom out to show the entire battlefield."
+  },
+  "hourly_net": {
+    "zh": "%+d/小時",
+    "en": "%+d/h"
+  },
+  "next_action": {
+    "zh": "下次行動 %d 分後",
+    "en": "Next action in %d min"
+  },
+  "reach": {
+    "zh": "射程 %d 格",
+    "en": "Range %d"
+  },
+  "targets_scroll": {
+    "zh": "滾輪切換目標",
+    "en": "Scroll through targets"
+  },
+  "net": {
+    "zh": "每小時淨收支",
+    "en": "Net per hour"
+  },
+  "income": {
+    "zh": "收入",
+    "en": "Income"
+  },
+  "upkeep": {
+    "zh": "維持",
+    "en": "Upkeep"
+  },
+  "hourly_cost": {
+    "zh": "每小時維持費",
+    "en": "Hourly upkeep"
+  },
+  "gauge": {
+    "zh": "由上而下為目前 MP、每小時收入、每小時維持費。",
+    "en": "From top to bottom, current MP, hourly income and hourly upkeep."
+  },
+  "height_diff": {
+    "zh": "高差",
+    "en": "Height change"
+  },
+  "terrain_rate": {
+    "zh": "地形傷害倍率 %d%%",
+    "en": "Terrain ×%d%%"
+  },
+  "experience": {
+    "zh": "經驗",
+    "en": "Experience"
+  },
+  "level": {
+    "zh": "等級",
+    "en": "Level"
+  },
+  "minutes": {
+    "zh": "%d 分",
+    "en": "%d min"
+  },
+  "wait_time": {
+    "zh": "%d 分後",
+    "en": "In %d min"
+  },
+  "adjacent": {
+    "zh": "相鄰 1 格",
+    "en": "Adjacent hex"
+  },
+  "computer": {
+    "zh": "電腦",
+    "en": "Computer"
+  },
+  "controller": {
+    "zh": "切換玩家或電腦操控。",
+    "en": "Switch between human and computer control."
+  },
+  "select_master": {
+    "zh": "選擇陣師",
+    "en": "Choose a strategist"
+  },
+  "select_map": {
+    "zh": "選擇戰場",
+    "en": "Choose a battlefield"
+  },
+  "focus": {
+    "zh": "將視角移至此單位。",
+    "en": "Center the view on this unit."
+  },
+  "pin_tip": {
+    "zh": "釘選或取消釘選分析範圍，最多三名單位。",
+    "en": "Pin or unpin a range for up to three units."
+  },
+  "clear_tip": {
+    "zh": "清除所有分析範圍與釘選。",
+    "en": "Clear all ranges and pins."
+  },
+  "remove_layer": {
+    "zh": "移除此分析範圍",
+    "en": "Remove this overlay"
+  },
+  "hide_help": {
+    "zh": "收合提示",
+    "en": "Hide tips"
+  },
+  "show_help": {
+    "zh": "展開提示",
+    "en": "Show tips"
+  },
+  "filter": {
+    "zh": "篩選召喚清單",
+    "en": "Filter summons"
+  },
+  "toggle_cycle": {
+    "zh": "釘選或收合元素相剋圖。",
+    "en": "Pin or collapse the element chart."
+  },
+  "switch_language": {
+    "zh": "切換為英文",
+    "en": "Switch to Traditional Chinese"
+  },
+  "start_story": {
+    "zh": "開始戰役",
+    "en": "Start campaign"
+  },
+  "choose_class": {
+    "zh": "選擇職業",
+    "en": "Choose class"
+  },
+  "choose_stage": {
+    "zh": "選擇關卡",
+    "en": "Choose stage"
+  },
+  "change": {
+    "zh": "切換",
+    "en": "Change"
+  },
+  "inspect_tip": {
+    "zh": "連按兩下查看單位詳情。",
+    "en": "Double-click to inspect this unit."
+  },
+  "summon_order": {
+    "zh": "召喚順序",
+    "en": "Summon order"
+  },
+  "base_income": {
+    "zh": "每小時基本收入",
+    "en": "Base hourly income"
+  },
+  "close": {
+    "zh": "關閉",
+    "en": "Close"
+  },
+  "hotkeys": {
+    "rotate": "R",
+    "center_actor": "Space",
+    "fit": "F",
+    "expand": "M",
+    "shrink": "M",
+    "language": "L",
+    "settings": "F10",
+    "back": "Esc",
+    "pin": "P",
+    "clear": "C",
+    "help": "H",
+    "dismiss": "X",
+    "stay": "S",
+    "confirm": "Enter",
+    "auto": "Enter / Space",
+    "detail": "Esc / I",
+    "next": "Space / Enter",
+    "auto_play": "A",
+    "fast_forward": "F / Ctrl",
+    "log": "Tab",
+    "layers": [
+      "V",
+      "Shift+A",
+      "Shift+G",
+      "E",
+      "I",
+      "T",
+      "A",
+      "G",
+      "Q",
+      "Tab"
+    ],
+    "direction": [
+      "A",
+      "Q",
+      "W",
+      "D",
+      "E",
+      "S"
+    ],
+    "numbers": [
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6"
+    ]
+  },
+  "attack_angles": {
+    "zh": [
+      "正面攻擊",
+      "前側攻擊",
+      "後側攻擊",
+      "背後攻擊"
+    ],
+    "en": [
+      "Front",
+      "Front flank",
+      "Rear flank",
+      "Back"
+    ]
+  },
+  "north": {
+    "zh": "北",
+    "en": "North"
+  },
+  "options": {
+    "zh": "選單",
+    "en": "Menu"
+  },
+  "remove": {
+    "zh": "移除",
+    "en": "Remove"
+  },
+  "select_gender": {
+    "zh": "選擇性別",
+    "en": "Choose gender"
+  },
+  "cast_tip": {
+    "zh": "選擇要施放的法術。",
+    "en": "Choose a spell to cast."
+  },
+  "wait_tip": {
+    "zh": "結束行動前選擇朝向。",
+    "en": "Choose a facing to end the turn."
+  },
+  "move_tip": {
+    "zh": "留在目前位置，選擇下一個指令。",
+    "en": "Stay on this hex and choose an action."
+  },
+  "auto_tip": {
+    "zh": "自動決定朝向並立即執行指令。",
+    "en": "Choose a facing automatically and carry out the action."
+  },
+  "summon_tip": {
+    "zh": "選擇要召喚的陣獸。",
+    "en": "Choose a guardian to summon."
+  },
+  "choose_target": {
+    "zh": "選擇目標，查看攻擊結果。",
+    "en": "Choose a target to preview the attack."
+  },
+  "picker_spell": {
+    "zh": "選擇法術，查看可用目標。",
+    "en": "Select this spell to see available targets."
+  },
+  "forecast_help": {
+    "zh": "攻擊方向修正傷害指數，地形倍率決定受到的傷害。",
+    "en": "Facing changes the damage index. Terrain multiplies the damage taken."
+  },
+  "master": {
+    "zh": "陣師",
+    "en": "Strategist"
+  }
+}

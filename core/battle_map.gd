@@ -1,0 +1,84 @@
+class_name PactMap
+extends RefCounted
+
+const B = preload("balance.gd")
+
+var lighting: String = "outdoor"
+var start_time: int = B.tuning.start_clock
+var day_cycle_hours: int = 24
+var size: Vector2i
+var terrain: Array = []
+var heights: Array
+var starts: Array[Vector2i] = []
+var placements: Array = []
+var owners: Dictionary[Vector2i, int] = {}
+var offset: int = 0
+var remaining: int = 0
+
+func read(path: String) -> void:
+	var data: Dictionary = B.integers(JSON.parse_string(FileAccess.get_file_as_string(path)))
+	terrain = []
+	starts = []
+	owners = {}
+	offset = 0
+	remaining = 0
+	placements = data.get("units", [])
+	lighting = data.get("lighting", "outdoor")
+	day_cycle_hours = data.get("day_cycle_hours", 24)
+	start_time = B.tuning.start_clock
+	if data.has("start_time"):
+		var parts: PackedStringArray = data.start_time.split(":")
+		start_time = parts[0].to_int() * 60 + parts[1].to_int()
+	size = Vector2i(data.width, data.height)
+	heights = data.heights
+	for row: Array in heights:
+		row.make_read_only()
+	heights.make_read_only()
+	for row: Array in data.terrain:
+		var ids: Array[int] = []
+		for id: String in row:
+			ids.append(B.tiles[id])
+		ids.make_read_only()
+		terrain.append(ids)
+	terrain.make_read_only()
+	for entry: Array in data.crystals:
+		owners[Vector2i(entry[0], entry[1])] = entry[2]
+	for p: Array in data.starts:
+		starts.append(Vector2i(p[0], p[1]))
+	starts.make_read_only()
+
+func clone() -> PactMap:
+	var copy: PactMap = get_script().new()
+	# Immutable map layers are shared between simulations.
+	copy.lighting = lighting
+	copy.start_time = start_time
+	copy.day_cycle_hours = day_cycle_hours
+	copy.size = size
+	copy.terrain = terrain
+	copy.heights = heights
+	copy.starts = starts
+	copy.placements = placements
+	copy.owners = owners.duplicate()
+	copy.offset = offset
+	copy.remaining = remaining
+	return copy
+
+func contains(p: Vector2i) -> bool:
+	return Rect2i(Vector2i.ZERO, size).has_point(p)
+
+func tile(p: Vector2i) -> int:
+	# D-3
+	var base: int = terrain[p.y][p.x]
+	return clampi(base + offset, 6, 9) if base >= 6 and base <= 9 else base
+
+func elevation(p: Vector2i) -> int:
+	return heights[p.y][p.x] + tile(p) - terrain[p.y][p.x]
+
+func crystal(p: Vector2i) -> bool:
+	return tile(p) in [12, 13, 14, 15]
+
+func tide(sign_value: int) -> void:
+	# D-3: only matching casts extend the current duration.
+	var next: int = sign_value * B.tuning.water_step
+	remaining = (remaining if next == offset else 0) + B.tuning.water_minutes
+	offset = next

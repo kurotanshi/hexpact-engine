@@ -1,0 +1,167 @@
+{
+  "music": {
+    "title": {
+      "name": {
+        "zh": "渡口試陣",
+        "en": "Trial at the Ford"
+      },
+      "mood": "majestic, adventurous, craft-forged wonder",
+      "bpm": 104,
+      "key": "D Dorian",
+      "duration_s": 120,
+      "caption": "Instrumental symphonic fantasy overture in D minor at 104 BPM, a grand cinematic orchestral main theme. Celesta and concert harp state a rising four-note motif, then warm French horns, expressive cellos and soaring full strings build into a noble, adventurous anthem with resonant timpani and cymbal swells. Lush concert-hall orchestra recording, Clear ABA form: a powerful A section, a contrasting quieter B section that builds back, then A returns at full strength; seamless loop.",
+      "negative": "vocals, singing, lyrics, choir, spoken word, modern EDM synths, distorted electric guitar, trap beats, harsh clipping, abrupt cutoff, country, folk, bluegrass, americana, banjo, acoustic guitar, fiddle, hammered dulcimer, lute, celtic jig",
+      "loop": true,
+      "structure": "[Intro - soft]\n\n[Theme A - main melody]\n\n[Theme B - contrasting middle section, different instruments]\n\n[Theme A - melody returns, fuller]\n\n[Outro - fade]"
+    }
+  },
+  "stages": {
+    "ford": {
+      "pre": "title",
+      "battle": "title",
+      "post": "title"
+    }
+  },
+  "skirmish": {
+    "ford": {
+      "battle": "title"
+    },
+    "gorge": {
+      "battle": "title"
+    }
+  },
+  "sfx": {
+    "ui_hover": {
+      "length_ms": 28,
+      "volume_db": -22
+    },
+    "ui_click": {
+      "length_ms": 55,
+      "volume_db": -16
+    },
+    "ui_confirm": {
+      "length_ms": 155,
+      "volume_db": -13
+    },
+    "ui_cancel": {
+      "length_ms": 95,
+      "volume_db": -15
+    },
+    "ui_error": {
+      "length_ms": 165,
+      "volume_db": -13
+    },
+    "ui_open": {
+      "length_ms": 135,
+      "volume_db": -15
+    },
+    "ui_close": {
+      "length_ms": 115,
+      "volume_db": -16
+    },
+    "turn_ready": {
+      "length_ms": 240,
+      "volume_db": -11
+    },
+    "hour_chime": {
+      "length_ms": 520,
+      "volume_db": -10
+    },
+    "mp_upkeep": {
+      "length_ms": 320,
+      "volume_db": -12
+    },
+    "step_walk": {
+      "length_ms": 75,
+      "volume_db": -14
+    },
+    "step_water": {
+      "length_ms": 145,
+      "volume_db": -13
+    },
+    "step_fly": {
+      "length_ms": 165,
+      "volume_db": -14
+    },
+    "attack_melee": {
+      "length_ms": 185,
+      "volume_db": -9
+    },
+    "attack_arc": {
+      "length_ms": 240,
+      "volume_db": -10
+    },
+    "attack_line": {
+      "length_ms": 220,
+      "volume_db": -9
+    },
+    "hit": {
+      "length_ms": 150,
+      "volume_db": -8
+    },
+    "hit_strong": {
+      "length_ms": 245,
+      "volume_db": -6
+    },
+    "hit_weak": {
+      "length_ms": 120,
+      "volume_db": -11
+    },
+    "hit_resist": {
+      "length_ms": 175,
+      "volume_db": -10
+    },
+    "unit_death": {
+      "length_ms": 460,
+      "volume_db": -8
+    },
+    "master_death": {
+      "length_ms": 880,
+      "volume_db": -5
+    },
+    "summon": {
+      "length_ms": 540,
+      "volume_db": -7
+    },
+    "dismiss": {
+      "length_ms": 340,
+      "volume_db": -11
+    },
+    "spell_earth": {
+      "length_ms": 520,
+      "volume_db": -7
+    },
+    "spell_water": {
+      "length_ms": 500,
+      "volume_db": -8
+    },
+    "spell_fire": {
+      "length_ms": 480,
+      "volume_db": -7
+    },
+    "spell_sky": {
+      "length_ms": 490,
+      "volume_db": -7
+    },
+    "spell_heal": {
+      "length_ms": 540,
+      "volume_db": -9
+    },
+    "spell_status": {
+      "length_ms": 440,
+      "volume_db": -8
+    },
+    "level_up": {
+      "length_ms": 620,
+      "volume_db": -7
+    },
+    "tide_change": {
+      "length_ms": 760,
+      "volume_db": -7
+    },
+    "dialogue_advance": {
+      "length_ms": 32,
+      "volume_db": -20
+    }
+  }
+}

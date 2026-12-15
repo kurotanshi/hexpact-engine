@@ -1,0 +1,344 @@
+extends "battle/painter.gd"
+
+const Main = preload("main.gd")
+const Campaign = preload("campaign.gd")
+const B = preload("../core/balance.gd")
+const Saves = preload("saves.gd")
+const VOLUMES := ["master_volume","music","effects","ui_volume"]
+const LABELS := ["master_volume","music","sound","ui_volume"]
+const BASIC_COUNT := 18
+const SETTINGS_ORIGIN := Vector2(322,36)
+const SETTINGS_STEP := 40
+const SETTING_LABELS := ["locale","scale","cpu_speed","fullscreen","instant","click_attack","depth","mute","master_volume","music","sound","ui_volume"]
+const SETTING_KEYS := ["lang","compact","speed","fullscreen","instant","click_attack","depth","mute","master_volume","music","effects","ui_volume"]
+var previous_job := ""
+var changed_at := 0.0
+var previews: Dictionary = {}
+var game: Main
+var edit: LineEdit
+var classes: Dictionary = Style.Pack.records("classes")
+var creatures: Dictionary = Style.Pack.records("creatures")
+
+func t(key: String) -> String:
+	return Style.terms[key][game.prefs.lang]
+
+func reset() -> void:
+	for control: Node in get_children():
+		remove_child(control)
+		control.queue_free()
+	zones.clear()
+	pressed = Rect2()
+	if game.page=="new":
+		previous_job = ""
+		edit = LineEdit.new()
+		edit.position = Vector2(672,99)
+		edit.size = Vector2(292,44)
+		edit.max_length = 24
+		edit.tooltip_text = t("name")
+		edit.text = Campaign.default_name(game.gender,game.prefs.lang)
+		edit.add_theme_stylebox_override("normal",Style.box("recess"))
+		edit.add_theme_color_override("font_color",c("paper"))
+		edit.add_theme_font_size_override("font_size",20)
+		add_child(edit)
+	if game.page=="settings":
+		for i: int in VOLUMES.size():
+			var key: String = VOLUMES[i]
+			var slider := HSlider.new()
+			var row := 8+i
+			slider.position = SETTINGS_ORIGIN+Vector2(314,88+row*SETTINGS_STEP+2)
+			slider.size = Vector2(207,32)
+			slider.value = game.prefs[key]
+			slider.add_theme_stylebox_override("slider",Style.box("recess"))
+			slider.add_theme_stylebox_override("grabber_area",Style.box("brass"))
+			slider.add_theme_stylebox_override("grabber_area_highlight",Style.box("gold"))
+			slider.tooltip_text = t(LABELS[i])
+			slider.value_changed.connect(game.volume.bind(key))
+			add_child(slider)
+	if game.page=="log":
+		var log_box := RichTextLabel.new()
+		log_box.position = Vector2(244,128)
+		log_box.size = Vector2(792,444)
+		log_box.add_theme_color_override("default_color",c("paper"))
+		log_box.add_theme_font_size_override("normal_font_size",19)
+		for line: Dictionary in game.lines.slice(0,game.index+1):
+			log_box.text += speaker(line.speaker)+"\n"+line.text+"\n\n"
+		log_box.scroll_following = true
+		add_child(log_box)
+		log_box.scroll_to_line.call_deferred(log_box.get_line_count()-1)
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion:
+		hover_sound(hit(event.position))
+	if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT:
+		var item := hit(event.position)
+		if event.pressed:
+			pressed = item.get("rect",Rect2())
+		else:
+			var old := pressed
+			pressed = Rect2()
+			if old.has_point(event.position):
+				activate(item)
+	queue_redraw()
+
+func _process(delta: float) -> void:
+	elapsed += delta
+	if visible:
+		queue_redraw()
+
+func _draw() -> void:
+	cursor = get_local_mouse_position()
+	offset = Vector2.ZERO
+	zones.clear()
+	var margin := position/scale
+	var background := Rect2(-margin,size+2*margin)
+	draw_rect(background,c("recess"))
+	var center := Vector2(354,372) if game.page in ["title","new","dialogue"] else size/2
+	# Dialogue has no depth buffer. Soften the rings behind the portrait when depth is on.
+	var soften := game.page=="dialogue" and bool(game.prefs.get("depth",true))
+	var rings := 6+ceili(margin.length()/48)
+	for pass_index: int in (5 if soften else 1):
+		var shift := Vector2.ZERO if pass_index==0 else Vector2.from_angle((pass_index-1)*TAU/4)*2.4
+		var gain := 1.0 if not soften else (0.42 if pass_index==0 else 0.16)
+		var origin := center+shift
+		for i: int in rings:
+			var radius := 238+i*24 if i<6 else 358+(i-5)*48
+			draw_arc(origin,radius,0,TAU,128,Color(c("brass"),(0.24 if i<6 else 0.08)*gain),1,true)
+		for i: int in 12:
+			var dir := Vector2.from_angle(i*TAU/12)
+			draw_line(origin+dir*238,origin+dir*358,Color(c("bronze"),gain),1,true)
+			draw_circle(origin+dir*358,3,Color(c("gold"),gain))
+	draw_rect(background.grow(-18),c("bronze"),false,1)
+	match game.page:
+		"title": title()
+		"new": new_game()
+		"stages","defeat": stages()
+		"dialogue": dialogue()
+		"log":
+			panel(202,46,876,628,"drawer")
+			txt(t("log"),40,43,796,24,"gold",true)
+			button(t("back"),298,545,280,46,game.back,false,true,"","",Style.terms.hotkeys.back)
+		"settings": settings()
+		"save","continue": slots()
+		"pause":
+			panel(382,132,516,456,"drawer")
+			txt(t("menu"),36,62,444,26,"gold",true)
+			for i: int in 4:
+				var actions := [game.resume,game.slot_page.bind("save"),game.show_page.bind("settings"),game.title]
+				button(t(["resume","save","settings","home"][i]),82,108+i*72,352,52,actions[i],i==0,true,"","",Style.terms.hotkeys.back if i==0 else "")
+	if game.notice!="":
+		offset = Vector2.ZERO
+		txt(t(game.notice),400,684,480,16,"gold",true)
+
+func illustration(id: String,x: float,y: float,d: float) -> void:
+	var tex := Style.art(id,"portraits")
+	if tex:
+		draw_texture_rect(tex,Rect2(x,y,d*0.8,d),false)
+
+func title() -> void:
+	illustration(Style.hero_id(game.gender,game.job),84,31,657)
+	txt(t("title"),658,135,528,58,"gold",true,"display")
+	var other: String = Style.terms.title["en" if game.prefs.lang=="zh" else "zh"]
+	txt(other,658,197,528,23,"mist",true,"display")
+	for i: int in 4:
+		icon(Style.ELEMENTS[i+1],805+i*62,230,46)
+		zone(Rect2(805+i*62,230,46,46),Callable(),Style.terms.elements[game.prefs.lang][i+1]+" · "+t("cycle_title"))
+	var choices := [game.new_game,game.slot_page.bind("continue"),game.fight,game.show_page.bind("settings"),get_tree().quit]
+	for i: int in (5 if OS.has_feature("pc") and not OS.has_feature("web") else 4):
+		button(t(["new","continue","skirmish","settings","quit"][i]),735,304+64*i,370,51,choices[i],i==0)
+
+func new_game() -> void:
+	var lang: String = game.prefs.lang
+	var job := game.job
+	var row: Dictionary = classes[job]
+	illustration(Style.hero_id(game.gender,job),110,42,607)
+	panel(564,36,656,648,"drawer")
+	txt(t("new"),40,35,560,26,"gold",false,"display")
+	txt(t("name"),40,84,64,16)
+	for i: int in 2:
+		var gender: String = ["male","female"][i]
+		button(t(gender),411+i*102,63,96,44,game.choose_gender.bind(gender),game.gender==gender,true,"",t("select_gender")+" · "+t(gender))
+	for i: int in BASIC_COUNT:
+		var id := "class_%02d"%i
+		button(classes[id].name[lang],38+i%3*195,119+i/3*38,189,34,select_job.bind(id),id==job,true,"",t("choose_class")+" · "+classes[id].name[lang])
+	var basic: Dictionary = B.basics[B.classes[job].type_code]
+	radar(job,lang)
+	rect(351,359,1,188,c("bronze"))
+	icon("act_attack",367,360,22)
+	zone(Rect2(367,360,22,22),Callable(),t("attack")+" · "+Style.trajectory(basic,lang))
+	txt(row.weapon[lang],395,371,218,16,"gold")
+	txt(Style.trajectory(basic,lang),369,396,245,15)
+	var stats: Dictionary = B.classes[job].adjustments[B.tuning.adjustment]
+	txt(Style.terms.stat_names[lang][6]+"   "+str(stats.max_mp),369,422,245,15,"move")
+	paragraph(row.description[lang],369,442,245,6,14,"mist")
+	button(t("back"),38,565,202,50,game.title,false,true,"",t("home"),Style.terms.hotkeys.back)
+	button(t("start_story"),252,565,362,50,game.start,true)
+
+func select_job(id: String) -> void:
+	if game.job!=id:
+		previous_job = game.job
+		game.job = id
+		changed_at = elapsed
+
+static func stat_preview(job: String) -> PackedFloat32Array:
+	var adjustment: int = B.tuning.adjustment
+	var stats: Dictionary = B.classes[job].adjustments[adjustment]
+	var result := PackedFloat32Array()
+	for key: String in STAT_KEYS:
+		var value: int = stats[key]
+		var low := value
+		var high := value
+		for i: int in BASIC_COUNT:
+			var other: int = B.classes["class_%02d"%i].adjustments[adjustment][key]
+			low = mini(low,other)
+			high = maxi(high,other)
+		result.append(inverse_lerp(low,high,value) if high>low else 0.5)
+	return result
+
+func radar(job: String,lang: String) -> void:
+	const CENTER := Vector2(190,453)
+	const RADIUS := 74.0
+	for id: String in [job,previous_job]:
+		if id!="" and not previews.has(id):
+			previews[id] = stat_preview(id)
+	var stats: Dictionary = B.classes[job].adjustments[B.tuning.adjustment]
+	var progress := 1.0 if game.prefs.instant else 1.0-pow(maxf(0,1-(elapsed-changed_at)/0.22),3)
+	var origin := offset+CENTER
+	var prior := PackedVector2Array()
+	var shape := PackedVector2Array()
+	for ring: int in range(1,5):
+		var grid := PackedVector2Array()
+		for i: int in 6:
+			var axis := Vector2.UP.rotated(i*TAU/6)
+			grid.append(origin+axis*RADIUS*ring/4)
+			if ring!=4:
+				continue
+			draw_line(origin,grid[i],c("muted"),1,true)
+			# Reserve a small hub so minimum values remain distinct vertices.
+			var value: float = previews[job][i]
+			if previous_job!="":
+				var old: float = previews[previous_job][i]
+				prior.append(origin+axis*lerpf(10,RADIUS,old))
+				value = lerpf(old,value,progress)
+			shape.append(origin+axis*lerpf(10,RADIUS,value))
+			var label := "%s %d"%[Style.terms.stat_names[lang][i],stats[STAT_KEYS[i]]]
+			if i%3==0:
+				txt(label,CENTER.x-90,CENTER.y+axis.y*90,180,15,"paper",true)
+			else:
+				txt(label,32 if axis.x<0 else 257,CENTER.y+axis.y*RADIUS,91,14,"paper",true)
+		grid.append(grid[0])
+		draw_polyline(grid,c("brass" if ring==4 else "inner"),1,true)
+	draw_colored_polygon(shape,Color(c("move"),0.32))
+	if not prior.is_empty():
+		prior.append(prior[0])
+		draw_polyline(prior,Color(c("gold"),0.58),1.5,true)
+	shape.append(shape[0])
+	draw_polyline(shape,c("move"),2,true)
+	for i: int in 6:
+		draw_circle(shape[i],3,c("core"),true,-1,true)
+
+func stages() -> void:
+	var lang: String = game.prefs.lang
+	var done := game.story.selected==Campaign.stages.size()
+	var defeat := game.page=="defeat"
+	panel(96,59,1088,602,"drawer")
+	txt(t("campaign")+"   /   "+game.story.progress.name,48,53,690,25,"gold",false,"display")
+	button(t("save"),720,32,156,44,game.slot_page.bind("save"))
+	button(t("home"),886,32,156,44,game.title)
+	for i: int in Campaign.stages.size():
+		var x := 46+i%10*100
+		var y := 102+i/10*51
+		if not defeat and i<=game.story.progress.cleared:
+			button("%02d"%(i+1),x,y,94,42,game.select_stage.bind(i),i==game.story.selected,true,"",t("choose_stage")+" · "+Campaign.stages[i].name[lang])
+		else:
+			plate(Rect2(x,y,94,42),"recess")
+			txt("%02d"%(i+1),x,y+21,94,17,"gold" if i==game.story.selected else "muted",true,"digits")
+	if done:
+		txt(t("cleared"),44,300,1000,40,"gold",true,"display")
+	else:
+		var stage: Dictionary = Campaign.stages[game.story.selected]
+		var player := game.story.player(stage)
+		var opponent: Dictionary = Campaign.masters[stage.opponent_id]
+		portrait(player.get("art_id",player.id),true,60,246,124)
+		portrait(opponent.id,true,906,246,124)
+		zone(Rect2(60,246,124,124),Callable(),player.name[lang])
+		zone(Rect2(906,246,124,124),Callable(),opponent.name[lang])
+		txt(stage.name[lang],192,256,704,30,"gold",true,"display")
+		txt(player.name[lang]+"    ×    "+opponent.name[lang],192,311,704,20,"paper",true)
+		txt(stage.victory_condition[lang],192,356,704,17,"mist",true)
+		button(t("retry" if defeat else "start"),376,489,336,60,game.dialogue.bind("pre"),true)
+		if defeat:
+			button(t("back"),200,489,156,60,game.stages,false,true,"","",Style.terms.hotkeys.back)
+	var labels: PackedStringArray = []
+	for id: String in game.unlocked:
+		labels.append(creatures[id].name[lang])
+	if labels.size()>0 and not defeat:
+		txt(t("unlocked")+"   ·   "+"   /   ".join(labels),46,424,996,20,"move",true)
+
+func speaker(id: String) -> String:
+	if id=="hero":
+		return game.story.progress.name
+	if Campaign.masters.has(id):
+		return Campaign.masters[id].name[game.prefs.lang]
+	return t("advisor" if id=="advisor" else "narrator")
+
+func dialogue() -> void:
+	var line: Dictionary = game.lines[game.index]
+	var id: String = line.speaker
+	if id=="advisor":
+		image(Style.art(Style.config.advisor+"tip"),144,75,386)
+	elif id!="narrator":
+		illustration(game.story.art_id() if id=="hero" else id,98,24,640)
+	var stage: Dictionary = Campaign.stages[game.story.selected]
+	txt("%02d   /   "%(game.story.selected+1)+stage.name[game.prefs.lang],642,131,544,29,"gold",true,"display")
+	var bottom := position.y/scale.y
+	button(t("log"),904,370+bottom,142,44,game.show_page.bind("log"))
+	button(t("skip"),1056,370+bottom,140,44,game.advance.bind(true),false,true,"","",Style.terms.hotkeys.back)
+	panel(74,433+bottom,1132,229,"drawer")
+	plate(Rect2(32,-28,390,54),"panel")
+	txt(speaker(id),46,-1,362,21,"gold",true,"display")
+	paragraph(line.text,46,46,1036,4,22)
+	txt("%02d  /  %02d"%[game.index+1,game.lines.size()],50,183,200,15,"mist")
+	button(t("next")+"   ›",872,160,214,46,game.advance,true,true,"","",Style.terms.hotkeys.next)
+
+func setting_value(index: int) -> String:
+	var key: String = SETTING_KEYS[index]
+	var p := game.prefs
+	match key:
+		"lang": return t("language")
+		"compact": return t("compact" if p.compact else "standard")
+		"speed": return "%d ×"%p.speed
+		"master_volume","music","effects","ui_volume": return "%d%%"%p[key]
+		_: return t("on" if p[key] else "off")
+
+func settings() -> void:
+	panel(SETTINGS_ORIGIN.x,SETTINGS_ORIGIN.y,636,640,"drawer")
+	txt(t("settings"),40,40,556,27,"gold",true,"display")
+	for i: int in SETTING_LABELS.size():
+		var label := t(SETTING_LABELS[i])
+		var row := 88+i*SETTINGS_STEP
+		txt(label,60,row+18,238,16)
+		var key: String = SETTING_KEYS[i]
+		if key in VOLUMES:
+			txt(setting_value(i),526,row+18,62,15,"gold")
+		else:
+			button(setting_value(i),314,row,260,36,game.option.bind(key),false,true,"",t("change")+" · "+label)
+	button(t("back"),175,576,286,48,game.back,true,true,"","",Style.terms.hotkeys.back)
+
+func slots() -> void:
+	panel(232,78,816,564,"drawer")
+	txt(t(game.page),40,55,736,28,"gold",true,"display")
+	for i: int in 4:
+		var id: String = Saves.SLOTS[i]
+		var data: Dictionary = game.slots[id]
+		var label := t("autosave") if i==0 else t("slot")+"  %d"%i
+		if data.is_empty():
+			label += "    ·    "+t("empty")
+		elif data.progress.is_empty():
+			label += "    ·    "+t("skirmish")
+		else:
+			label += "    ·    %s    %02d / %02d"%[data.progress.name,data.progress.cleared,Campaign.stages.size()]
+		if data.has("battle"):
+			label += "    ·    "+t("battle")
+		var enabled := i!=0 if game.page=="save" else not data.is_empty()
+		button(t("overwrite") if game.overwrite==id else label,65,108+i*80,686,62,game.slot.bind(id),game.overwrite==id,enabled,"",t(game.page)+" · "+label)
+	button(t("back"),263,453,290,52,game.back,false,true,"","",Style.terms.hotkeys.back)

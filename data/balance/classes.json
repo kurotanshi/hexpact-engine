@@ -1,0 +1,9884 @@
+[
+  {
+    "id": "class_00",
+    "type_code": 1,
+    "adjustments": [
+      {
+        "max_mp": 60,
+        "attack": 9,
+        "defense": 7,
+        "magic": 5,
+        "resistance": 5,
+        "speed": 11,
+        "move": 5
+      },
+      {
+        "max_mp": 62,
+        "attack": 10,
+        "defense": 7,
+        "magic": 5,
+        "resistance": 5,
+        "speed": 11,
+        "move": 5
+      },
+      {
+        "max_mp": 64,
+        "attack": 10,
+        "defense": 8,
+        "magic": 5,
+        "resistance": 6,
+        "speed": 11,
+        "move": 5
+      },
+      {
+        "max_mp": 66,
+        "attack": 10,
+        "defense": 8,
+        "magic": 5,
+        "resistance": 6,
+        "speed": 12,
+        "move": 5
+      },
+      {
+        "max_mp": 68,
+        "attack": 10,
+        "defense": 8,
+        "magic": 6,
+        "resistance": 6,
+        "speed": 12,
+        "move": 5
+      },
+      {
+        "max_mp": 70,
+        "attack": 11,
+        "defense": 8,
+        "magic": 6,
+        "resistance": 6,
+        "speed": 12,
+        "move": 5
+      },
+      {
+        "max_mp": 72,
+        "attack": 11,
+        "defense": 9,
+        "magic": 6,
+        "resistance": 6,
+        "speed": 12,
+        "move": 5
+      },
+      {
+        "max_mp": 74,
+        "attack": 11,
+        "defense": 9,
+        "magic": 6,
+        "resistance": 7,
+        "speed": 12,
+        "move": 5
+      },
+      {
+        "max_mp": 76,
+        "attack": 11,
+        "defense": 9,
+        "magic": 7,
+        "resistance": 7,
+        "speed": 12,
+        "move": 5
+      },
+      {
+        "max_mp": 78,
+        "attack": 11,
+        "defense": 9,
+        "magic": 7,
+        "resistance": 7,
+        "speed": 13,
+        "move": 5
+      },
+      {
+        "max_mp": 80,
+        "attack": 12,
+        "defense": 9,
+        "magic": 7,
+        "resistance": 7,
+        "speed": 13,
+        "move": 5
+      },
+      {
+        "max_mp": 82,
+        "attack": 12,
+        "defense": 10,
+        "magic": 7,
+        "resistance": 8,
+        "speed": 13,
+        "move": 5
+      },
+      {
+        "max_mp": 84,
+        "attack": 12,
+        "defense": 10,
+        "magic": 8,
+        "resistance": 8,
+        "speed": 13,
+        "move": 5
+      },
+      {
+        "max_mp": 86,
+        "attack": 12,
+        "defense": 11,
+        "magic": 8,
+        "resistance": 8,
+        "speed": 13,
+        "move": 5
+      },
+      {
+        "max_mp": 88,
+        "attack": 13,
+        "defense": 11,
+        "magic": 8,
+        "resistance": 8,
+        "speed": 13,
+        "move": 5
+      },
+      {
+        "max_mp": 90,
+        "attack": 13,
+        "defense": 11,
+        "magic": 8,
+        "resistance": 8,
+        "speed": 14,
+        "move": 5
+      },
+      {
+        "max_mp": 93,
+        "attack": 13,
+        "defense": 11,
+        "magic": 8,
+        "resistance": 9,
+        "speed": 14,
+        "move": 5
+      },
+      {
+        "max_mp": 96,
+        "attack": 13,
+        "defense": 11,
+        "magic": 9,
+        "resistance": 9,
+        "speed": 14,
+        "move": 5
+      },
+      {
+        "max_mp": 99,
+        "attack": 14,
+        "defense": 11,
+        "magic": 9,
+        "resistance": 9,
+        "speed": 14,
+        "move": 5
+      },
+      {
+        "max_mp": 102,
+        "attack": 14,
+        "defense": 12,
+        "magic": 9,
+        "resistance": 9,
+        "speed": 14,
+        "move": 5
+      },
+      {
+        "max_mp": 105,
+        "attack": 15,
+        "defense": 12,
+        "magic": 9,
+        "resistance": 10,
+        "speed": 14,
+        "move": 5
+      },
+      {
+        "max_mp": 108,
+        "attack": 15,
+        "defense": 12,
+        "magic": 9,
+        "resistance": 10,
+        "speed": 15,
+        "move": 5
+      },
+      {
+        "max_mp": 112,
+        "attack": 15,
+        "defense": 12,
+        "magic": 10,
+        "resistance": 10,
+        "speed": 15,
+        "move": 5
+      },
+      {
+        "max_mp": 116,
+        "attack": 15,
+        "defense": 13,
+        "magic": 10,
+        "resistance": 10,
+        "speed": 15,
+        "move": 5
+      },
+      {
+        "max_mp": 120,
+        "attack": 15,
+        "defense": 13,
+        "magic": 10,
+        "resistance": 11,
+        "speed": 15,
+        "move": 5
+      },
+      {
+        "max_mp": 124,
+        "attack": 16,
+        "defense": 13,
+        "magic": 10,
+        "resistance": 11,
+        "speed": 15,
+        "move": 5
+      },
+      {
+        "max_mp": 128,
+        "attack": 16,
+        "defense": 14,
+        "magic": 10,
+        "resistance": 12,
+        "speed": 15,
+        "move": 5
+      },
+      {
+        "max_mp": 133,
+        "attack": 16,
+        "defense": 14,
+        "magic": 10,
+        "resistance": 12,
+        "speed": 16,
+        "move": 5
+      },
+      {
+        "max_mp": 138,
+        "attack": 16,
+        "defense": 14,
+        "magic": 11,
+        "resistance": 12,
+        "speed": 16,
+        "move": 5
+      },
+      {
+        "max_mp": 143,
+        "attack": 16,
+        "defense": 14,
+        "magic": 11,
+        "resistance": 13,
+        "speed": 16,
+        "move": 5
+      },
+      {
+        "max_mp": 148,
+        "attack": 17,
+        "defense": 14,
+        "magic": 11,
+        "resistance": 13,
+        "speed": 16,
+        "move": 5
+      },
+      {
+        "max_mp": 153,
+        "attack": 17,
+        "defense": 14,
+        "magic": 12,
+        "resistance": 13,
+        "speed": 16,
+        "move": 5
+      },
+      {
+        "max_mp": 158,
+        "attack": 17,
+        "defense": 15,
+        "magic": 12,
+        "resistance": 14,
+        "speed": 16,
+        "move": 5
+      },
+      {
+        "max_mp": 164,
+        "attack": 17,
+        "defense": 15,
+        "magic": 12,
+        "resistance": 14,
+        "speed": 17,
+        "move": 5
+      },
+      {
+        "max_mp": 170,
+        "attack": 18,
+        "defense": 15,
+        "magic": 12,
+        "resistance": 14,
+        "speed": 17,
+        "move": 5
+      },
+      {
+        "max_mp": 176,
+        "attack": 18,
+        "defense": 16,
+        "magic": 12,
+        "resistance": 14,
+        "speed": 17,
+        "move": 5
+      },
+      {
+        "max_mp": 182,
+        "attack": 18,
+        "defense": 16,
+        "magic": 13,
+        "resistance": 14,
+        "speed": 17,
+        "move": 5
+      },
+      {
+        "max_mp": 188,
+        "attack": 18,
+        "defense": 16,
+        "magic": 13,
+        "resistance": 15,
+        "speed": 17,
+        "move": 5
+      },
+      {
+        "max_mp": 194,
+        "attack": 19,
+        "defense": 17,
+        "magic": 13,
+        "resistance": 15,
+        "speed": 17,
+        "move": 5
+      },
+      {
+        "max_mp": 200,
+        "attack": 19,
+        "defense": 17,
+        "magic": 13,
+        "resistance": 15,
+        "speed": 18,
+        "move": 5
+      }
+    ]
+  },
+  {
+    "id": "class_01",
+    "type_code": 1,
+    "adjustments": [
+      {
+        "max_mp": 60,
+        "attack": 4,
+        "defense": 3,
+        "magic": 6,
+        "resistance": 4,
+        "speed": 11,
+        "move": 3
+      },
+      {
+        "max_mp": 62,
+        "attack": 4,
+        "defense": 3,
+        "magic": 7,
+        "resistance": 4,
+        "speed": 11,
+        "move": 3
+      },
+      {
+        "max_mp": 64,
+        "attack": 4,
+        "defense": 4,
+        "magic": 7,
+        "resistance": 4,
+        "speed": 11,
+        "move": 3
+      },
+      {
+        "max_mp": 66,
+        "attack": 5,
+        "defense": 4,
+        "magic": 7,
+        "resistance": 4,
+        "speed": 12,
+        "move": 3
+      },
+      {
+        "max_mp": 68,
+        "attack": 5,
+        "defense": 4,
+        "magic": 7,
+        "resistance": 5,
+        "speed": 12,
+        "move": 3
+      },
+      {
+        "max_mp": 70,
+        "attack": 5,
+        "defense": 4,
+        "magic": 8,
+        "resistance": 5,
+        "speed": 12,
+        "move": 3
+      },
+      {
+        "max_mp": 72,
+        "attack": 5,
+        "defense": 5,
+        "magic": 8,
+        "resistance": 5,
+        "speed": 12,
+        "move": 3
+      },
+      {
+        "max_mp": 74,
+        "attack": 6,
+        "defense": 5,
+        "magic": 8,
+        "resistance": 5,
+        "speed": 12,
+        "move": 3
+      },
+      {
+        "max_mp": 76,
+        "attack": 6,
+        "defense": 5,
+        "magic": 8,
+        "resistance": 6,
+        "speed": 12,
+        "move": 3
+      },
+      {
+        "max_mp": 78,
+        "attack": 6,
+        "defense": 5,
+        "magic": 8,
+        "resistance": 6,
+        "speed": 13,
+        "move": 3
+      },
+      {
+        "max_mp": 80,
+        "attack": 6,
+        "defense": 5,
+        "magic": 9,
+        "resistance": 6,
+        "speed": 13,
+        "move": 3
+      },
+      {
+        "max_mp": 82,
+        "attack": 6,
+        "defense": 6,
+        "magic": 9,
+        "resistance": 6,
+        "speed": 13,
+        "move": 3
+      },
+      {
+        "max_mp": 84,
+        "attack": 7,
+        "defense": 6,
+        "magic": 9,
+        "resistance": 6,
+        "speed": 13,
+        "move": 3
+      },
+      {
+        "max_mp": 86,
+        "attack": 7,
+        "defense": 6,
+        "magic": 9,
+        "resistance": 7,
+        "speed": 13,
+        "move": 3
+      },
+      {
+        "max_mp": 88,
+        "attack": 7,
+        "defense": 6,
+        "magic": 10,
+        "resistance": 7,
+        "speed": 13,
+        "move": 3
+      },
+      {
+        "max_mp": 90,
+        "attack": 7,
+        "defense": 6,
+        "magic": 10,
+        "resistance": 7,
+        "speed": 14,
+        "move": 3
+      },
+      {
+        "max_mp": 93,
+        "attack": 7,
+        "defense": 7,
+        "magic": 10,
+        "resistance": 7,
+        "speed": 14,
+        "move": 3
+      },
+      {
+        "max_mp": 96,
+        "attack": 8,
+        "defense": 7,
+        "magic": 10,
+        "resistance": 7,
+        "speed": 14,
+        "move": 3
+      },
+      {
+        "max_mp": 99,
+        "attack": 8,
+        "defense": 7,
+        "magic": 10,
+        "resistance": 8,
+        "speed": 14,
+        "move": 3
+      },
+      {
+        "max_mp": 102,
+        "attack": 8,
+        "defense": 7,
+        "magic": 11,
+        "resistance": 8,
+        "speed": 14,
+        "move": 3
+      },
+      {
+        "max_mp": 105,
+        "attack": 8,
+        "defense": 8,
+        "magic": 11,
+        "resistance": 8,
+        "speed": 14,
+        "move": 3
+      },
+      {
+        "max_mp": 108,
+        "attack": 8,
+        "defense": 8,
+        "magic": 11,
+        "resistance": 8,
+        "speed": 15,
+        "move": 3
+      },
+      {
+        "max_mp": 112,
+        "attack": 9,
+        "defense": 8,
+        "magic": 11,
+        "resistance": 8,
+        "speed": 15,
+        "move": 3
+      },
+      {
+        "max_mp": 116,
+        "attack": 9,
+        "defense": 8,
+        "magic": 12,
+        "resistance": 8,
+        "speed": 15,
+        "move": 3
+      },
+      {
+        "max_mp": 120,
+        "attack": 9,
+        "defense": 8,
+        "magic": 12,
+        "resistance": 9,
+        "speed": 15,
+        "move": 3
+      },
+      {
+        "max_mp": 124,
+        "attack": 9,
+        "defense": 9,
+        "magic": 12,
+        "resistance": 9,
+        "speed": 15,
+        "move": 3
+      },
+      {
+        "max_mp": 128,
+        "attack": 9,
+        "defense": 9,
+        "magic": 13,
+        "resistance": 9,
+        "speed": 15,
+        "move": 3
+      },
+      {
+        "max_mp": 133,
+        "attack": 10,
+        "defense": 9,
+        "magic": 13,
+        "resistance": 9,
+        "speed": 16,
+        "move": 3
+      },
+      {
+        "max_mp": 138,
+        "attack": 10,
+        "defense": 9,
+        "magic": 13,
+        "resistance": 10,
+        "speed": 16,
+        "move": 3
+      },
+      {
+        "max_mp": 143,
+        "attack": 10,
+        "defense": 10,
+        "magic": 13,
+        "resistance": 10,
+        "speed": 16,
+        "move": 3
+      },
+      {
+        "max_mp": 148,
+        "attack": 10,
+        "defense": 10,
+        "magic": 14,
+        "resistance": 10,
+        "speed": 16,
+        "move": 3
+      },
+      {
+        "max_mp": 153,
+        "attack": 11,
+        "defense": 10,
+        "magic": 14,
+        "resistance": 10,
+        "speed": 16,
+        "move": 3
+      },
+      {
+        "max_mp": 158,
+        "attack": 11,
+        "defense": 10,
+        "magic": 14,
+        "resistance": 11,
+        "speed": 16,
+        "move": 3
+      },
+      {
+        "max_mp": 164,
+        "attack": 11,
+        "defense": 10,
+        "magic": 14,
+        "resistance": 11,
+        "speed": 17,
+        "move": 3
+      },
+      {
+        "max_mp": 170,
+        "attack": 11,
+        "defense": 10,
+        "magic": 15,
+        "resistance": 11,
+        "speed": 17,
+        "move": 3
+      },
+      {
+        "max_mp": 176,
+        "attack": 11,
+        "defense": 11,
+        "magic": 15,
+        "resistance": 11,
+        "speed": 17,
+        "move": 3
+      },
+      {
+        "max_mp": 182,
+        "attack": 12,
+        "defense": 11,
+        "magic": 15,
+        "resistance": 11,
+        "speed": 17,
+        "move": 3
+      },
+      {
+        "max_mp": 188,
+        "attack": 12,
+        "defense": 11,
+        "magic": 15,
+        "resistance": 12,
+        "speed": 17,
+        "move": 3
+      },
+      {
+        "max_mp": 194,
+        "attack": 12,
+        "defense": 11,
+        "magic": 16,
+        "resistance": 12,
+        "speed": 17,
+        "move": 3
+      },
+      {
+        "max_mp": 200,
+        "attack": 12,
+        "defense": 11,
+        "magic": 16,
+        "resistance": 12,
+        "speed": 18,
+        "move": 3
+      }
+    ]
+  },
+  {
+    "id": "class_02",
+    "type_code": 1,
+    "adjustments": [
+      {
+        "max_mp": 60,
+        "attack": 6,
+        "defense": 3,
+        "magic": 6,
+        "resistance": 5,
+        "speed": 10,
+        "move": 4
+      },
+      {
+        "max_mp": 62,
+        "attack": 7,
+        "defense": 3,
+        "magic": 6,
+        "resistance": 5,
+        "speed": 10,
+        "move": 4
+      },
+      {
+        "max_mp": 64,
+        "attack": 7,
+        "defense": 3,
+        "magic": 7,
+        "resistance": 5,
+        "speed": 10,
+        "move": 4
+      },
+      {
+        "max_mp": 66,
+        "attack": 7,
+        "defense": 3,
+        "magic": 7,
+        "resistance": 5,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 68,
+        "attack": 7,
+        "defense": 4,
+        "magic": 7,
+        "resistance": 5,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 70,
+        "attack": 8,
+        "defense": 4,
+        "magic": 7,
+        "resistance": 6,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 72,
+        "attack": 8,
+        "defense": 4,
+        "magic": 8,
+        "resistance": 6,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 74,
+        "attack": 8,
+        "defense": 5,
+        "magic": 8,
+        "resistance": 6,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 76,
+        "attack": 8,
+        "defense": 5,
+        "magic": 8,
+        "resistance": 7,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 78,
+        "attack": 8,
+        "defense": 5,
+        "magic": 8,
+        "resistance": 7,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 80,
+        "attack": 8,
+        "defense": 5,
+        "magic": 9,
+        "resistance": 7,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 82,
+        "attack": 9,
+        "defense": 5,
+        "magic": 9,
+        "resistance": 7,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 84,
+        "attack": 9,
+        "defense": 6,
+        "magic": 9,
+        "resistance": 7,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 86,
+        "attack": 9,
+        "defense": 6,
+        "magic": 9,
+        "resistance": 8,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 88,
+        "attack": 9,
+        "defense": 6,
+        "magic": 10,
+        "resistance": 8,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 90,
+        "attack": 9,
+        "defense": 6,
+        "magic": 10,
+        "resistance": 8,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 93,
+        "attack": 9,
+        "defense": 7,
+        "magic": 10,
+        "resistance": 9,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 96,
+        "attack": 10,
+        "defense": 7,
+        "magic": 10,
+        "resistance": 9,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 99,
+        "attack": 10,
+        "defense": 7,
+        "magic": 11,
+        "resistance": 9,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 102,
+        "attack": 11,
+        "defense": 7,
+        "magic": 11,
+        "resistance": 9,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 105,
+        "attack": 11,
+        "defense": 7,
+        "magic": 11,
+        "resistance": 10,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 108,
+        "attack": 11,
+        "defense": 7,
+        "magic": 11,
+        "resistance": 10,
+        "speed": 14,
+        "move": 4
+      },
+      {
+        "max_mp": 112,
+        "attack": 11,
+        "defense": 7,
+        "magic": 12,
+        "resistance": 10,
+        "speed": 14,
+        "move": 4
+      },
+      {
+        "max_mp": 116,
+        "attack": 12,
+        "defense": 8,
+        "magic": 12,
+        "resistance": 10,
+        "speed": 14,
+        "move": 4
+      },
+      {
+        "max_mp": 120,
+        "attack": 12,
+        "defense": 8,
+        "magic": 12,
+        "resistance": 11,
+        "speed": 14,
+        "move": 4
+      },
+      {
+        "max_mp": 124,
+        "attack": 13,
+        "defense": 8,
+        "magic": 12,
+        "resistance": 11,
+        "speed": 14,
+        "move": 4
+      },
+      {
+        "max_mp": 128,
+        "attack": 13,
+        "defense": 8,
+        "magic": 13,
+        "resistance": 11,
+        "speed": 14,
+        "move": 4
+      },
+      {
+        "max_mp": 133,
+        "attack": 13,
+        "defense": 8,
+        "magic": 13,
+        "resistance": 11,
+        "speed": 15,
+        "move": 4
+      },
+      {
+        "max_mp": 138,
+        "attack": 13,
+        "defense": 9,
+        "magic": 13,
+        "resistance": 12,
+        "speed": 15,
+        "move": 4
+      },
+      {
+        "max_mp": 143,
+        "attack": 14,
+        "defense": 9,
+        "magic": 13,
+        "resistance": 12,
+        "speed": 15,
+        "move": 4
+      },
+      {
+        "max_mp": 148,
+        "attack": 14,
+        "defense": 9,
+        "magic": 14,
+        "resistance": 12,
+        "speed": 15,
+        "move": 4
+      },
+      {
+        "max_mp": 153,
+        "attack": 14,
+        "defense": 9,
+        "magic": 14,
+        "resistance": 13,
+        "speed": 15,
+        "move": 4
+      },
+      {
+        "max_mp": 158,
+        "attack": 15,
+        "defense": 10,
+        "magic": 14,
+        "resistance": 13,
+        "speed": 15,
+        "move": 4
+      },
+      {
+        "max_mp": 164,
+        "attack": 15,
+        "defense": 10,
+        "magic": 14,
+        "resistance": 13,
+        "speed": 16,
+        "move": 4
+      },
+      {
+        "max_mp": 170,
+        "attack": 15,
+        "defense": 10,
+        "magic": 15,
+        "resistance": 13,
+        "speed": 16,
+        "move": 4
+      },
+      {
+        "max_mp": 176,
+        "attack": 15,
+        "defense": 10,
+        "magic": 15,
+        "resistance": 14,
+        "speed": 16,
+        "move": 4
+      },
+      {
+        "max_mp": 182,
+        "attack": 15,
+        "defense": 11,
+        "magic": 15,
+        "resistance": 14,
+        "speed": 16,
+        "move": 4
+      },
+      {
+        "max_mp": 188,
+        "attack": 16,
+        "defense": 11,
+        "magic": 15,
+        "resistance": 15,
+        "speed": 16,
+        "move": 4
+      },
+      {
+        "max_mp": 194,
+        "attack": 16,
+        "defense": 11,
+        "magic": 16,
+        "resistance": 15,
+        "speed": 16,
+        "move": 4
+      },
+      {
+        "max_mp": 200,
+        "attack": 16,
+        "defense": 11,
+        "magic": 16,
+        "resistance": 15,
+        "speed": 17,
+        "move": 4
+      }
+    ]
+  },
+  {
+    "id": "class_03",
+    "type_code": 1,
+    "adjustments": [
+      {
+        "max_mp": 60,
+        "attack": 10,
+        "defense": 9,
+        "magic": 5,
+        "resistance": 9,
+        "speed": 9,
+        "move": 4
+      },
+      {
+        "max_mp": 62,
+        "attack": 11,
+        "defense": 10,
+        "magic": 5,
+        "resistance": 9,
+        "speed": 9,
+        "move": 4
+      },
+      {
+        "max_mp": 64,
+        "attack": 11,
+        "defense": 10,
+        "magic": 6,
+        "resistance": 9,
+        "speed": 9,
+        "move": 4
+      },
+      {
+        "max_mp": 66,
+        "attack": 11,
+        "defense": 10,
+        "magic": 6,
+        "resistance": 9,
+        "speed": 10,
+        "move": 4
+      },
+      {
+        "max_mp": 68,
+        "attack": 11,
+        "defense": 10,
+        "magic": 6,
+        "resistance": 10,
+        "speed": 10,
+        "move": 4
+      },
+      {
+        "max_mp": 70,
+        "attack": 12,
+        "defense": 11,
+        "magic": 6,
+        "resistance": 10,
+        "speed": 10,
+        "move": 4
+      },
+      {
+        "max_mp": 72,
+        "attack": 12,
+        "defense": 11,
+        "magic": 7,
+        "resistance": 10,
+        "speed": 10,
+        "move": 4
+      },
+      {
+        "max_mp": 74,
+        "attack": 12,
+        "defense": 11,
+        "magic": 7,
+        "resistance": 11,
+        "speed": 10,
+        "move": 4
+      },
+      {
+        "max_mp": 76,
+        "attack": 13,
+        "defense": 12,
+        "magic": 7,
+        "resistance": 11,
+        "speed": 10,
+        "move": 4
+      },
+      {
+        "max_mp": 78,
+        "attack": 13,
+        "defense": 12,
+        "magic": 7,
+        "resistance": 11,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 80,
+        "attack": 13,
+        "defense": 12,
+        "magic": 7,
+        "resistance": 12,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 82,
+        "attack": 14,
+        "defense": 13,
+        "magic": 7,
+        "resistance": 12,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 84,
+        "attack": 14,
+        "defense": 13,
+        "magic": 8,
+        "resistance": 12,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 86,
+        "attack": 14,
+        "defense": 13,
+        "magic": 8,
+        "resistance": 13,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 88,
+        "attack": 14,
+        "defense": 14,
+        "magic": 8,
+        "resistance": 13,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 90,
+        "attack": 15,
+        "defense": 14,
+        "magic": 8,
+        "resistance": 13,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 93,
+        "attack": 15,
+        "defense": 14,
+        "magic": 9,
+        "resistance": 13,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 96,
+        "attack": 15,
+        "defense": 15,
+        "magic": 9,
+        "resistance": 13,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 99,
+        "attack": 15,
+        "defense": 15,
+        "magic": 9,
+        "resistance": 14,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 102,
+        "attack": 16,
+        "defense": 15,
+        "magic": 9,
+        "resistance": 14,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 105,
+        "attack": 16,
+        "defense": 16,
+        "magic": 9,
+        "resistance": 14,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 108,
+        "attack": 16,
+        "defense": 16,
+        "magic": 9,
+        "resistance": 14,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 112,
+        "attack": 16,
+        "defense": 16,
+        "magic": 10,
+        "resistance": 14,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 116,
+        "attack": 17,
+        "defense": 16,
+        "magic": 10,
+        "resistance": 14,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 120,
+        "attack": 17,
+        "defense": 16,
+        "magic": 10,
+        "resistance": 15,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 124,
+        "attack": 18,
+        "defense": 17,
+        "magic": 10,
+        "resistance": 15,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 128,
+        "attack": 18,
+        "defense": 17,
+        "magic": 10,
+        "resistance": 16,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 133,
+        "attack": 18,
+        "defense": 17,
+        "magic": 10,
+        "resistance": 16,
+        "speed": 14,
+        "move": 4
+      },
+      {
+        "max_mp": 138,
+        "attack": 18,
+        "defense": 17,
+        "magic": 11,
+        "resistance": 16,
+        "speed": 14,
+        "move": 4
+      },
+      {
+        "max_mp": 143,
+        "attack": 19,
+        "defense": 18,
+        "magic": 11,
+        "resistance": 16,
+        "speed": 14,
+        "move": 4
+      },
+      {
+        "max_mp": 148,
+        "attack": 19,
+        "defense": 18,
+        "magic": 11,
+        "resistance": 17,
+        "speed": 14,
+        "move": 4
+      },
+      {
+        "max_mp": 153,
+        "attack": 19,
+        "defense": 18,
+        "magic": 12,
+        "resistance": 17,
+        "speed": 14,
+        "move": 4
+      },
+      {
+        "max_mp": 158,
+        "attack": 19,
+        "defense": 19,
+        "magic": 12,
+        "resistance": 17,
+        "speed": 14,
+        "move": 4
+      },
+      {
+        "max_mp": 164,
+        "attack": 19,
+        "defense": 19,
+        "magic": 12,
+        "resistance": 17,
+        "speed": 15,
+        "move": 4
+      },
+      {
+        "max_mp": 170,
+        "attack": 19,
+        "defense": 19,
+        "magic": 12,
+        "resistance": 18,
+        "speed": 15,
+        "move": 4
+      },
+      {
+        "max_mp": 176,
+        "attack": 20,
+        "defense": 19,
+        "magic": 12,
+        "resistance": 18,
+        "speed": 15,
+        "move": 4
+      },
+      {
+        "max_mp": 182,
+        "attack": 20,
+        "defense": 19,
+        "magic": 13,
+        "resistance": 18,
+        "speed": 15,
+        "move": 4
+      },
+      {
+        "max_mp": 188,
+        "attack": 20,
+        "defense": 20,
+        "magic": 13,
+        "resistance": 18,
+        "speed": 15,
+        "move": 4
+      },
+      {
+        "max_mp": 194,
+        "attack": 20,
+        "defense": 20,
+        "magic": 13,
+        "resistance": 19,
+        "speed": 15,
+        "move": 4
+      },
+      {
+        "max_mp": 200,
+        "attack": 20,
+        "defense": 20,
+        "magic": 13,
+        "resistance": 19,
+        "speed": 16,
+        "move": 4
+      }
+    ]
+  },
+  {
+    "id": "class_04",
+    "type_code": 1,
+    "adjustments": [
+      {
+        "max_mp": 60,
+        "attack": 8,
+        "defense": 6,
+        "magic": 7,
+        "resistance": 5,
+        "speed": 7,
+        "move": 4
+      },
+      {
+        "max_mp": 62,
+        "attack": 8,
+        "defense": 7,
+        "magic": 7,
+        "resistance": 5,
+        "speed": 7,
+        "move": 4
+      },
+      {
+        "max_mp": 64,
+        "attack": 8,
+        "defense": 7,
+        "magic": 8,
+        "resistance": 5,
+        "speed": 7,
+        "move": 4
+      },
+      {
+        "max_mp": 66,
+        "attack": 8,
+        "defense": 7,
+        "magic": 8,
+        "resistance": 5,
+        "speed": 8,
+        "move": 4
+      },
+      {
+        "max_mp": 68,
+        "attack": 9,
+        "defense": 7,
+        "magic": 8,
+        "resistance": 6,
+        "speed": 8,
+        "move": 4
+      },
+      {
+        "max_mp": 70,
+        "attack": 9,
+        "defense": 8,
+        "magic": 8,
+        "resistance": 6,
+        "speed": 8,
+        "move": 4
+      },
+      {
+        "max_mp": 72,
+        "attack": 9,
+        "defense": 8,
+        "magic": 9,
+        "resistance": 6,
+        "speed": 8,
+        "move": 4
+      },
+      {
+        "max_mp": 74,
+        "attack": 9,
+        "defense": 8,
+        "magic": 9,
+        "resistance": 7,
+        "speed": 8,
+        "move": 4
+      },
+      {
+        "max_mp": 76,
+        "attack": 10,
+        "defense": 8,
+        "magic": 9,
+        "resistance": 7,
+        "speed": 8,
+        "move": 4
+      },
+      {
+        "max_mp": 78,
+        "attack": 10,
+        "defense": 8,
+        "magic": 9,
+        "resistance": 7,
+        "speed": 9,
+        "move": 4
+      },
+      {
+        "max_mp": 80,
+        "attack": 10,
+        "defense": 9,
+        "magic": 10,
+        "resistance": 7,
+        "speed": 9,
+        "move": 4
+      },
+      {
+        "max_mp": 82,
+        "attack": 11,
+        "defense": 9,
+        "magic": 10,
+        "resistance": 7,
+        "speed": 9,
+        "move": 4
+      },
+      {
+        "max_mp": 84,
+        "attack": 11,
+        "defense": 9,
+        "magic": 10,
+        "resistance": 8,
+        "speed": 9,
+        "move": 4
+      },
+      {
+        "max_mp": 86,
+        "attack": 11,
+        "defense": 10,
+        "magic": 10,
+        "resistance": 8,
+        "speed": 9,
+        "move": 4
+      },
+      {
+        "max_mp": 88,
+        "attack": 11,
+        "defense": 10,
+        "magic": 11,
+        "resistance": 8,
+        "speed": 9,
+        "move": 4
+      },
+      {
+        "max_mp": 90,
+        "attack": 11,
+        "defense": 10,
+        "magic": 11,
+        "resistance": 8,
+        "speed": 10,
+        "move": 4
+      },
+      {
+        "max_mp": 93,
+        "attack": 12,
+        "defense": 10,
+        "magic": 11,
+        "resistance": 8,
+        "speed": 10,
+        "move": 4
+      },
+      {
+        "max_mp": 96,
+        "attack": 12,
+        "defense": 11,
+        "magic": 11,
+        "resistance": 9,
+        "speed": 10,
+        "move": 4
+      },
+      {
+        "max_mp": 99,
+        "attack": 12,
+        "defense": 11,
+        "magic": 12,
+        "resistance": 9,
+        "speed": 10,
+        "move": 4
+      },
+      {
+        "max_mp": 102,
+        "attack": 13,
+        "defense": 11,
+        "magic": 12,
+        "resistance": 9,
+        "speed": 10,
+        "move": 4
+      },
+      {
+        "max_mp": 105,
+        "attack": 13,
+        "defense": 12,
+        "magic": 12,
+        "resistance": 9,
+        "speed": 10,
+        "move": 4
+      },
+      {
+        "max_mp": 108,
+        "attack": 13,
+        "defense": 12,
+        "magic": 12,
+        "resistance": 9,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 112,
+        "attack": 13,
+        "defense": 12,
+        "magic": 13,
+        "resistance": 9,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 116,
+        "attack": 13,
+        "defense": 12,
+        "magic": 13,
+        "resistance": 10,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 120,
+        "attack": 14,
+        "defense": 12,
+        "magic": 13,
+        "resistance": 10,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 124,
+        "attack": 14,
+        "defense": 13,
+        "magic": 13,
+        "resistance": 10,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 128,
+        "attack": 14,
+        "defense": 13,
+        "magic": 14,
+        "resistance": 10,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 133,
+        "attack": 14,
+        "defense": 13,
+        "magic": 14,
+        "resistance": 10,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 138,
+        "attack": 14,
+        "defense": 14,
+        "magic": 14,
+        "resistance": 11,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 143,
+        "attack": 15,
+        "defense": 14,
+        "magic": 14,
+        "resistance": 11,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 148,
+        "attack": 15,
+        "defense": 14,
+        "magic": 15,
+        "resistance": 11,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 153,
+        "attack": 16,
+        "defense": 14,
+        "magic": 15,
+        "resistance": 11,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 158,
+        "attack": 16,
+        "defense": 15,
+        "magic": 15,
+        "resistance": 12,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 164,
+        "attack": 16,
+        "defense": 15,
+        "magic": 15,
+        "resistance": 12,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 170,
+        "attack": 16,
+        "defense": 15,
+        "magic": 16,
+        "resistance": 12,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 176,
+        "attack": 17,
+        "defense": 15,
+        "magic": 16,
+        "resistance": 12,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 182,
+        "attack": 17,
+        "defense": 15,
+        "magic": 16,
+        "resistance": 13,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 188,
+        "attack": 18,
+        "defense": 16,
+        "magic": 16,
+        "resistance": 13,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 194,
+        "attack": 18,
+        "defense": 16,
+        "magic": 17,
+        "resistance": 13,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 200,
+        "attack": 18,
+        "defense": 16,
+        "magic": 17,
+        "resistance": 13,
+        "speed": 14,
+        "move": 4
+      }
+    ]
+  },
+  {
+    "id": "class_05",
+    "type_code": 6,
+    "adjustments": [
+      {
+        "max_mp": 60,
+        "attack": 5,
+        "defense": 3,
+        "magic": 5,
+        "resistance": 4,
+        "speed": 11,
+        "move": 5
+      },
+      {
+        "max_mp": 62,
+        "attack": 6,
+        "defense": 3,
+        "magic": 5,
+        "resistance": 4,
+        "speed": 11,
+        "move": 5
+      },
+      {
+        "max_mp": 64,
+        "attack": 6,
+        "defense": 3,
+        "magic": 6,
+        "resistance": 4,
+        "speed": 11,
+        "move": 5
+      },
+      {
+        "max_mp": 66,
+        "attack": 6,
+        "defense": 3,
+        "magic": 6,
+        "resistance": 4,
+        "speed": 12,
+        "move": 5
+      },
+      {
+        "max_mp": 68,
+        "attack": 6,
+        "defense": 4,
+        "magic": 6,
+        "resistance": 4,
+        "speed": 12,
+        "move": 5
+      },
+      {
+        "max_mp": 70,
+        "attack": 7,
+        "defense": 4,
+        "magic": 6,
+        "resistance": 4,
+        "speed": 12,
+        "move": 5
+      },
+      {
+        "max_mp": 72,
+        "attack": 7,
+        "defense": 4,
+        "magic": 6,
+        "resistance": 5,
+        "speed": 12,
+        "move": 5
+      },
+      {
+        "max_mp": 74,
+        "attack": 7,
+        "defense": 4,
+        "magic": 7,
+        "resistance": 5,
+        "speed": 12,
+        "move": 5
+      },
+      {
+        "max_mp": 76,
+        "attack": 7,
+        "defense": 5,
+        "magic": 7,
+        "resistance": 5,
+        "speed": 12,
+        "move": 5
+      },
+      {
+        "max_mp": 78,
+        "attack": 7,
+        "defense": 5,
+        "magic": 7,
+        "resistance": 5,
+        "speed": 13,
+        "move": 5
+      },
+      {
+        "max_mp": 80,
+        "attack": 7,
+        "defense": 5,
+        "magic": 7,
+        "resistance": 6,
+        "speed": 13,
+        "move": 5
+      },
+      {
+        "max_mp": 82,
+        "attack": 8,
+        "defense": 5,
+        "magic": 7,
+        "resistance": 6,
+        "speed": 13,
+        "move": 5
+      },
+      {
+        "max_mp": 84,
+        "attack": 8,
+        "defense": 5,
+        "magic": 8,
+        "resistance": 6,
+        "speed": 13,
+        "move": 5
+      },
+      {
+        "max_mp": 86,
+        "attack": 8,
+        "defense": 6,
+        "magic": 8,
+        "resistance": 6,
+        "speed": 13,
+        "move": 5
+      },
+      {
+        "max_mp": 88,
+        "attack": 9,
+        "defense": 6,
+        "magic": 8,
+        "resistance": 7,
+        "speed": 13,
+        "move": 5
+      },
+      {
+        "max_mp": 90,
+        "attack": 9,
+        "defense": 6,
+        "magic": 8,
+        "resistance": 7,
+        "speed": 14,
+        "move": 5
+      },
+      {
+        "max_mp": 93,
+        "attack": 9,
+        "defense": 7,
+        "magic": 8,
+        "resistance": 7,
+        "speed": 14,
+        "move": 5
+      },
+      {
+        "max_mp": 96,
+        "attack": 9,
+        "defense": 7,
+        "magic": 9,
+        "resistance": 7,
+        "speed": 14,
+        "move": 5
+      },
+      {
+        "max_mp": 99,
+        "attack": 10,
+        "defense": 7,
+        "magic": 9,
+        "resistance": 7,
+        "speed": 14,
+        "move": 5
+      },
+      {
+        "max_mp": 102,
+        "attack": 10,
+        "defense": 7,
+        "magic": 9,
+        "resistance": 8,
+        "speed": 14,
+        "move": 5
+      },
+      {
+        "max_mp": 105,
+        "attack": 10,
+        "defense": 7,
+        "magic": 10,
+        "resistance": 8,
+        "speed": 14,
+        "move": 5
+      },
+      {
+        "max_mp": 108,
+        "attack": 10,
+        "defense": 7,
+        "magic": 10,
+        "resistance": 8,
+        "speed": 15,
+        "move": 5
+      },
+      {
+        "max_mp": 112,
+        "attack": 11,
+        "defense": 7,
+        "magic": 10,
+        "resistance": 8,
+        "speed": 15,
+        "move": 5
+      },
+      {
+        "max_mp": 116,
+        "attack": 11,
+        "defense": 8,
+        "magic": 10,
+        "resistance": 8,
+        "speed": 15,
+        "move": 5
+      },
+      {
+        "max_mp": 120,
+        "attack": 11,
+        "defense": 8,
+        "magic": 10,
+        "resistance": 9,
+        "speed": 15,
+        "move": 5
+      },
+      {
+        "max_mp": 124,
+        "attack": 12,
+        "defense": 8,
+        "magic": 10,
+        "resistance": 9,
+        "speed": 15,
+        "move": 5
+      },
+      {
+        "max_mp": 128,
+        "attack": 12,
+        "defense": 8,
+        "magic": 11,
+        "resistance": 9,
+        "speed": 15,
+        "move": 5
+      },
+      {
+        "max_mp": 133,
+        "attack": 12,
+        "defense": 8,
+        "magic": 11,
+        "resistance": 9,
+        "speed": 16,
+        "move": 5
+      },
+      {
+        "max_mp": 138,
+        "attack": 12,
+        "defense": 9,
+        "magic": 11,
+        "resistance": 9,
+        "speed": 16,
+        "move": 5
+      },
+      {
+        "max_mp": 143,
+        "attack": 13,
+        "defense": 9,
+        "magic": 11,
+        "resistance": 10,
+        "speed": 16,
+        "move": 5
+      },
+      {
+        "max_mp": 148,
+        "attack": 13,
+        "defense": 10,
+        "magic": 11,
+        "resistance": 10,
+        "speed": 16,
+        "move": 5
+      },
+      {
+        "max_mp": 153,
+        "attack": 13,
+        "defense": 10,
+        "magic": 12,
+        "resistance": 10,
+        "speed": 16,
+        "move": 5
+      },
+      {
+        "max_mp": 158,
+        "attack": 13,
+        "defense": 10,
+        "magic": 12,
+        "resistance": 11,
+        "speed": 16,
+        "move": 5
+      },
+      {
+        "max_mp": 164,
+        "attack": 13,
+        "defense": 10,
+        "magic": 12,
+        "resistance": 11,
+        "speed": 17,
+        "move": 5
+      },
+      {
+        "max_mp": 170,
+        "attack": 14,
+        "defense": 10,
+        "magic": 12,
+        "resistance": 11,
+        "speed": 17,
+        "move": 5
+      },
+      {
+        "max_mp": 176,
+        "attack": 14,
+        "defense": 11,
+        "magic": 12,
+        "resistance": 11,
+        "speed": 17,
+        "move": 5
+      },
+      {
+        "max_mp": 182,
+        "attack": 14,
+        "defense": 11,
+        "magic": 13,
+        "resistance": 11,
+        "speed": 17,
+        "move": 5
+      },
+      {
+        "max_mp": 188,
+        "attack": 14,
+        "defense": 11,
+        "magic": 13,
+        "resistance": 12,
+        "speed": 17,
+        "move": 5
+      },
+      {
+        "max_mp": 194,
+        "attack": 15,
+        "defense": 11,
+        "magic": 13,
+        "resistance": 12,
+        "speed": 17,
+        "move": 5
+      },
+      {
+        "max_mp": 200,
+        "attack": 15,
+        "defense": 11,
+        "magic": 13,
+        "resistance": 12,
+        "speed": 18,
+        "move": 5
+      }
+    ]
+  },
+  {
+    "id": "class_06",
+    "type_code": 7,
+    "adjustments": [
+      {
+        "max_mp": 60,
+        "attack": 4,
+        "defense": 4,
+        "magic": 5,
+        "resistance": 4,
+        "speed": 10,
+        "move": 4
+      },
+      {
+        "max_mp": 62,
+        "attack": 4,
+        "defense": 5,
+        "magic": 5,
+        "resistance": 4,
+        "speed": 10,
+        "move": 4
+      },
+      {
+        "max_mp": 64,
+        "attack": 4,
+        "defense": 5,
+        "magic": 6,
+        "resistance": 4,
+        "speed": 10,
+        "move": 4
+      },
+      {
+        "max_mp": 66,
+        "attack": 4,
+        "defense": 5,
+        "magic": 6,
+        "resistance": 4,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 68,
+        "attack": 5,
+        "defense": 5,
+        "magic": 6,
+        "resistance": 4,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 70,
+        "attack": 5,
+        "defense": 5,
+        "magic": 6,
+        "resistance": 5,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 72,
+        "attack": 5,
+        "defense": 5,
+        "magic": 7,
+        "resistance": 5,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 74,
+        "attack": 5,
+        "defense": 6,
+        "magic": 7,
+        "resistance": 5,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 76,
+        "attack": 6,
+        "defense": 6,
+        "magic": 7,
+        "resistance": 6,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 78,
+        "attack": 6,
+        "defense": 6,
+        "magic": 7,
+        "resistance": 6,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 80,
+        "attack": 6,
+        "defense": 6,
+        "magic": 8,
+        "resistance": 6,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 82,
+        "attack": 6,
+        "defense": 7,
+        "magic": 8,
+        "resistance": 6,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 84,
+        "attack": 7,
+        "defense": 7,
+        "magic": 8,
+        "resistance": 6,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 86,
+        "attack": 7,
+        "defense": 7,
+        "magic": 8,
+        "resistance": 7,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 88,
+        "attack": 7,
+        "defense": 7,
+        "magic": 9,
+        "resistance": 7,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 90,
+        "attack": 7,
+        "defense": 7,
+        "magic": 9,
+        "resistance": 7,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 93,
+        "attack": 7,
+        "defense": 8,
+        "magic": 9,
+        "resistance": 7,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 96,
+        "attack": 8,
+        "defense": 8,
+        "magic": 9,
+        "resistance": 7,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 99,
+        "attack": 8,
+        "defense": 8,
+        "magic": 10,
+        "resistance": 7,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 102,
+        "attack": 8,
+        "defense": 8,
+        "magic": 10,
+        "resistance": 8,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 105,
+        "attack": 8,
+        "defense": 9,
+        "magic": 10,
+        "resistance": 8,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 108,
+        "attack": 8,
+        "defense": 9,
+        "magic": 10,
+        "resistance": 8,
+        "speed": 14,
+        "move": 4
+      },
+      {
+        "max_mp": 112,
+        "attack": 8,
+        "defense": 9,
+        "magic": 11,
+        "resistance": 8,
+        "speed": 14,
+        "move": 4
+      },
+      {
+        "max_mp": 116,
+        "attack": 9,
+        "defense": 9,
+        "magic": 11,
+        "resistance": 8,
+        "speed": 14,
+        "move": 4
+      },
+      {
+        "max_mp": 120,
+        "attack": 9,
+        "defense": 9,
+        "magic": 11,
+        "resistance": 9,
+        "speed": 14,
+        "move": 4
+      },
+      {
+        "max_mp": 124,
+        "attack": 9,
+        "defense": 10,
+        "magic": 11,
+        "resistance": 9,
+        "speed": 14,
+        "move": 4
+      },
+      {
+        "max_mp": 128,
+        "attack": 9,
+        "defense": 10,
+        "magic": 12,
+        "resistance": 9,
+        "speed": 14,
+        "move": 4
+      },
+      {
+        "max_mp": 133,
+        "attack": 9,
+        "defense": 10,
+        "magic": 12,
+        "resistance": 9,
+        "speed": 15,
+        "move": 4
+      },
+      {
+        "max_mp": 138,
+        "attack": 10,
+        "defense": 10,
+        "magic": 12,
+        "resistance": 9,
+        "speed": 15,
+        "move": 4
+      },
+      {
+        "max_mp": 143,
+        "attack": 10,
+        "defense": 10,
+        "magic": 12,
+        "resistance": 10,
+        "speed": 15,
+        "move": 4
+      },
+      {
+        "max_mp": 148,
+        "attack": 10,
+        "defense": 10,
+        "magic": 13,
+        "resistance": 10,
+        "speed": 15,
+        "move": 4
+      },
+      {
+        "max_mp": 153,
+        "attack": 11,
+        "defense": 11,
+        "magic": 13,
+        "resistance": 10,
+        "speed": 15,
+        "move": 4
+      },
+      {
+        "max_mp": 158,
+        "attack": 11,
+        "defense": 11,
+        "magic": 13,
+        "resistance": 11,
+        "speed": 15,
+        "move": 4
+      },
+      {
+        "max_mp": 164,
+        "attack": 11,
+        "defense": 11,
+        "magic": 13,
+        "resistance": 11,
+        "speed": 16,
+        "move": 4
+      },
+      {
+        "max_mp": 170,
+        "attack": 11,
+        "defense": 11,
+        "magic": 14,
+        "resistance": 11,
+        "speed": 16,
+        "move": 4
+      },
+      {
+        "max_mp": 176,
+        "attack": 12,
+        "defense": 11,
+        "magic": 14,
+        "resistance": 11,
+        "speed": 16,
+        "move": 4
+      },
+      {
+        "max_mp": 182,
+        "attack": 12,
+        "defense": 12,
+        "magic": 14,
+        "resistance": 11,
+        "speed": 16,
+        "move": 4
+      },
+      {
+        "max_mp": 188,
+        "attack": 12,
+        "defense": 12,
+        "magic": 14,
+        "resistance": 12,
+        "speed": 16,
+        "move": 4
+      },
+      {
+        "max_mp": 194,
+        "attack": 12,
+        "defense": 12,
+        "magic": 15,
+        "resistance": 12,
+        "speed": 16,
+        "move": 4
+      },
+      {
+        "max_mp": 200,
+        "attack": 12,
+        "defense": 12,
+        "magic": 15,
+        "resistance": 12,
+        "speed": 17,
+        "move": 4
+      }
+    ]
+  },
+  {
+    "id": "class_07",
+    "type_code": 8,
+    "adjustments": [
+      {
+        "max_mp": 60,
+        "attack": 8,
+        "defense": 9,
+        "magic": 4,
+        "resistance": 6,
+        "speed": 12,
+        "move": 5
+      },
+      {
+        "max_mp": 62,
+        "attack": 8,
+        "defense": 10,
+        "magic": 4,
+        "resistance": 7,
+        "speed": 12,
+        "move": 5
+      },
+      {
+        "max_mp": 64,
+        "attack": 9,
+        "defense": 10,
+        "magic": 4,
+        "resistance": 7,
+        "speed": 12,
+        "move": 5
+      },
+      {
+        "max_mp": 66,
+        "attack": 9,
+        "defense": 10,
+        "magic": 4,
+        "resistance": 7,
+        "speed": 13,
+        "move": 5
+      },
+      {
+        "max_mp": 68,
+        "attack": 9,
+        "defense": 10,
+        "magic": 5,
+        "resistance": 7,
+        "speed": 13,
+        "move": 5
+      },
+      {
+        "max_mp": 70,
+        "attack": 9,
+        "defense": 11,
+        "magic": 5,
+        "resistance": 7,
+        "speed": 13,
+        "move": 5
+      },
+      {
+        "max_mp": 72,
+        "attack": 9,
+        "defense": 11,
+        "magic": 5,
+        "resistance": 8,
+        "speed": 13,
+        "move": 5
+      },
+      {
+        "max_mp": 74,
+        "attack": 10,
+        "defense": 11,
+        "magic": 5,
+        "resistance": 8,
+        "speed": 13,
+        "move": 5
+      },
+      {
+        "max_mp": 76,
+        "attack": 10,
+        "defense": 11,
+        "magic": 6,
+        "resistance": 8,
+        "speed": 13,
+        "move": 5
+      },
+      {
+        "max_mp": 78,
+        "attack": 10,
+        "defense": 11,
+        "magic": 6,
+        "resistance": 8,
+        "speed": 14,
+        "move": 5
+      },
+      {
+        "max_mp": 80,
+        "attack": 10,
+        "defense": 12,
+        "magic": 6,
+        "resistance": 8,
+        "speed": 14,
+        "move": 5
+      },
+      {
+        "max_mp": 82,
+        "attack": 11,
+        "defense": 12,
+        "magic": 6,
+        "resistance": 8,
+        "speed": 14,
+        "move": 5
+      },
+      {
+        "max_mp": 84,
+        "attack": 11,
+        "defense": 12,
+        "magic": 6,
+        "resistance": 9,
+        "speed": 14,
+        "move": 5
+      },
+      {
+        "max_mp": 86,
+        "attack": 11,
+        "defense": 13,
+        "magic": 6,
+        "resistance": 9,
+        "speed": 14,
+        "move": 5
+      },
+      {
+        "max_mp": 88,
+        "attack": 12,
+        "defense": 13,
+        "magic": 6,
+        "resistance": 10,
+        "speed": 14,
+        "move": 5
+      },
+      {
+        "max_mp": 90,
+        "attack": 12,
+        "defense": 13,
+        "magic": 6,
+        "resistance": 10,
+        "speed": 15,
+        "move": 5
+      },
+      {
+        "max_mp": 93,
+        "attack": 12,
+        "defense": 13,
+        "magic": 7,
+        "resistance": 10,
+        "speed": 15,
+        "move": 5
+      },
+      {
+        "max_mp": 96,
+        "attack": 12,
+        "defense": 14,
+        "magic": 7,
+        "resistance": 10,
+        "speed": 15,
+        "move": 5
+      },
+      {
+        "max_mp": 99,
+        "attack": 13,
+        "defense": 14,
+        "magic": 7,
+        "resistance": 10,
+        "speed": 15,
+        "move": 5
+      },
+      {
+        "max_mp": 102,
+        "attack": 13,
+        "defense": 14,
+        "magic": 7,
+        "resistance": 11,
+        "speed": 15,
+        "move": 5
+      },
+      {
+        "max_mp": 105,
+        "attack": 13,
+        "defense": 14,
+        "magic": 8,
+        "resistance": 11,
+        "speed": 15,
+        "move": 5
+      },
+      {
+        "max_mp": 108,
+        "attack": 13,
+        "defense": 14,
+        "magic": 8,
+        "resistance": 11,
+        "speed": 16,
+        "move": 5
+      },
+      {
+        "max_mp": 112,
+        "attack": 13,
+        "defense": 15,
+        "magic": 8,
+        "resistance": 11,
+        "speed": 16,
+        "move": 5
+      },
+      {
+        "max_mp": 116,
+        "attack": 14,
+        "defense": 15,
+        "magic": 8,
+        "resistance": 11,
+        "speed": 16,
+        "move": 5
+      },
+      {
+        "max_mp": 120,
+        "attack": 14,
+        "defense": 15,
+        "magic": 8,
+        "resistance": 12,
+        "speed": 16,
+        "move": 5
+      },
+      {
+        "max_mp": 124,
+        "attack": 14,
+        "defense": 16,
+        "magic": 8,
+        "resistance": 12,
+        "speed": 16,
+        "move": 5
+      },
+      {
+        "max_mp": 128,
+        "attack": 15,
+        "defense": 16,
+        "magic": 9,
+        "resistance": 12,
+        "speed": 16,
+        "move": 5
+      },
+      {
+        "max_mp": 133,
+        "attack": 15,
+        "defense": 16,
+        "magic": 9,
+        "resistance": 12,
+        "speed": 17,
+        "move": 5
+      },
+      {
+        "max_mp": 138,
+        "attack": 15,
+        "defense": 16,
+        "magic": 9,
+        "resistance": 13,
+        "speed": 17,
+        "move": 5
+      },
+      {
+        "max_mp": 143,
+        "attack": 15,
+        "defense": 17,
+        "magic": 9,
+        "resistance": 13,
+        "speed": 17,
+        "move": 5
+      },
+      {
+        "max_mp": 148,
+        "attack": 15,
+        "defense": 17,
+        "magic": 9,
+        "resistance": 14,
+        "speed": 17,
+        "move": 5
+      },
+      {
+        "max_mp": 153,
+        "attack": 16,
+        "defense": 17,
+        "magic": 9,
+        "resistance": 14,
+        "speed": 17,
+        "move": 5
+      },
+      {
+        "max_mp": 158,
+        "attack": 16,
+        "defense": 17,
+        "magic": 10,
+        "resistance": 14,
+        "speed": 17,
+        "move": 5
+      },
+      {
+        "max_mp": 164,
+        "attack": 16,
+        "defense": 17,
+        "magic": 10,
+        "resistance": 14,
+        "speed": 18,
+        "move": 5
+      },
+      {
+        "max_mp": 170,
+        "attack": 17,
+        "defense": 18,
+        "magic": 10,
+        "resistance": 14,
+        "speed": 18,
+        "move": 5
+      },
+      {
+        "max_mp": 176,
+        "attack": 17,
+        "defense": 18,
+        "magic": 10,
+        "resistance": 15,
+        "speed": 18,
+        "move": 5
+      },
+      {
+        "max_mp": 182,
+        "attack": 17,
+        "defense": 19,
+        "magic": 10,
+        "resistance": 15,
+        "speed": 18,
+        "move": 5
+      },
+      {
+        "max_mp": 188,
+        "attack": 17,
+        "defense": 19,
+        "magic": 11,
+        "resistance": 15,
+        "speed": 18,
+        "move": 5
+      },
+      {
+        "max_mp": 194,
+        "attack": 18,
+        "defense": 19,
+        "magic": 11,
+        "resistance": 16,
+        "speed": 18,
+        "move": 5
+      },
+      {
+        "max_mp": 200,
+        "attack": 18,
+        "defense": 19,
+        "magic": 11,
+        "resistance": 16,
+        "speed": 19,
+        "move": 5
+      }
+    ]
+  },
+  {
+    "id": "class_08",
+    "type_code": 9,
+    "adjustments": [
+      {
+        "max_mp": 60,
+        "attack": 3,
+        "defense": 4,
+        "magic": 4,
+        "resistance": 5,
+        "speed": 13,
+        "move": 6
+      },
+      {
+        "max_mp": 62,
+        "attack": 3,
+        "defense": 5,
+        "magic": 4,
+        "resistance": 6,
+        "speed": 13,
+        "move": 6
+      },
+      {
+        "max_mp": 64,
+        "attack": 3,
+        "defense": 5,
+        "magic": 5,
+        "resistance": 6,
+        "speed": 13,
+        "move": 6
+      },
+      {
+        "max_mp": 66,
+        "attack": 3,
+        "defense": 5,
+        "magic": 5,
+        "resistance": 6,
+        "speed": 14,
+        "move": 6
+      },
+      {
+        "max_mp": 68,
+        "attack": 4,
+        "defense": 5,
+        "magic": 5,
+        "resistance": 6,
+        "speed": 14,
+        "move": 6
+      },
+      {
+        "max_mp": 70,
+        "attack": 4,
+        "defense": 5,
+        "magic": 5,
+        "resistance": 7,
+        "speed": 14,
+        "move": 6
+      },
+      {
+        "max_mp": 72,
+        "attack": 4,
+        "defense": 6,
+        "magic": 5,
+        "resistance": 7,
+        "speed": 14,
+        "move": 6
+      },
+      {
+        "max_mp": 74,
+        "attack": 4,
+        "defense": 6,
+        "magic": 6,
+        "resistance": 7,
+        "speed": 14,
+        "move": 6
+      },
+      {
+        "max_mp": 76,
+        "attack": 5,
+        "defense": 6,
+        "magic": 6,
+        "resistance": 7,
+        "speed": 14,
+        "move": 6
+      },
+      {
+        "max_mp": 78,
+        "attack": 5,
+        "defense": 6,
+        "magic": 6,
+        "resistance": 7,
+        "speed": 15,
+        "move": 6
+      },
+      {
+        "max_mp": 80,
+        "attack": 5,
+        "defense": 6,
+        "magic": 6,
+        "resistance": 8,
+        "speed": 15,
+        "move": 6
+      },
+      {
+        "max_mp": 82,
+        "attack": 5,
+        "defense": 7,
+        "magic": 6,
+        "resistance": 8,
+        "speed": 15,
+        "move": 6
+      },
+      {
+        "max_mp": 84,
+        "attack": 5,
+        "defense": 7,
+        "magic": 7,
+        "resistance": 8,
+        "speed": 15,
+        "move": 6
+      },
+      {
+        "max_mp": 86,
+        "attack": 6,
+        "defense": 7,
+        "magic": 7,
+        "resistance": 8,
+        "speed": 15,
+        "move": 6
+      },
+      {
+        "max_mp": 88,
+        "attack": 6,
+        "defense": 7,
+        "magic": 7,
+        "resistance": 9,
+        "speed": 15,
+        "move": 6
+      },
+      {
+        "max_mp": 90,
+        "attack": 6,
+        "defense": 7,
+        "magic": 7,
+        "resistance": 9,
+        "speed": 16,
+        "move": 6
+      },
+      {
+        "max_mp": 93,
+        "attack": 6,
+        "defense": 8,
+        "magic": 7,
+        "resistance": 9,
+        "speed": 16,
+        "move": 6
+      },
+      {
+        "max_mp": 96,
+        "attack": 6,
+        "defense": 8,
+        "magic": 8,
+        "resistance": 9,
+        "speed": 16,
+        "move": 6
+      },
+      {
+        "max_mp": 99,
+        "attack": 7,
+        "defense": 8,
+        "magic": 8,
+        "resistance": 9,
+        "speed": 16,
+        "move": 6
+      },
+      {
+        "max_mp": 102,
+        "attack": 7,
+        "defense": 8,
+        "magic": 8,
+        "resistance": 10,
+        "speed": 16,
+        "move": 6
+      },
+      {
+        "max_mp": 105,
+        "attack": 7,
+        "defense": 8,
+        "magic": 9,
+        "resistance": 10,
+        "speed": 16,
+        "move": 6
+      },
+      {
+        "max_mp": 108,
+        "attack": 7,
+        "defense": 8,
+        "magic": 9,
+        "resistance": 10,
+        "speed": 17,
+        "move": 6
+      },
+      {
+        "max_mp": 112,
+        "attack": 7,
+        "defense": 9,
+        "magic": 9,
+        "resistance": 10,
+        "speed": 17,
+        "move": 6
+      },
+      {
+        "max_mp": 116,
+        "attack": 7,
+        "defense": 9,
+        "magic": 9,
+        "resistance": 11,
+        "speed": 17,
+        "move": 6
+      },
+      {
+        "max_mp": 120,
+        "attack": 8,
+        "defense": 9,
+        "magic": 9,
+        "resistance": 11,
+        "speed": 17,
+        "move": 6
+      },
+      {
+        "max_mp": 124,
+        "attack": 8,
+        "defense": 10,
+        "magic": 9,
+        "resistance": 12,
+        "speed": 17,
+        "move": 6
+      },
+      {
+        "max_mp": 128,
+        "attack": 8,
+        "defense": 10,
+        "magic": 10,
+        "resistance": 12,
+        "speed": 17,
+        "move": 6
+      },
+      {
+        "max_mp": 133,
+        "attack": 8,
+        "defense": 10,
+        "magic": 10,
+        "resistance": 12,
+        "speed": 18,
+        "move": 6
+      },
+      {
+        "max_mp": 138,
+        "attack": 8,
+        "defense": 11,
+        "magic": 10,
+        "resistance": 12,
+        "speed": 18,
+        "move": 6
+      },
+      {
+        "max_mp": 143,
+        "attack": 9,
+        "defense": 11,
+        "magic": 10,
+        "resistance": 12,
+        "speed": 18,
+        "move": 6
+      },
+      {
+        "max_mp": 148,
+        "attack": 9,
+        "defense": 11,
+        "magic": 10,
+        "resistance": 13,
+        "speed": 18,
+        "move": 6
+      },
+      {
+        "max_mp": 153,
+        "attack": 9,
+        "defense": 11,
+        "magic": 11,
+        "resistance": 13,
+        "speed": 18,
+        "move": 6
+      },
+      {
+        "max_mp": 158,
+        "attack": 10,
+        "defense": 11,
+        "magic": 11,
+        "resistance": 13,
+        "speed": 18,
+        "move": 6
+      },
+      {
+        "max_mp": 164,
+        "attack": 10,
+        "defense": 11,
+        "magic": 11,
+        "resistance": 13,
+        "speed": 19,
+        "move": 6
+      },
+      {
+        "max_mp": 170,
+        "attack": 10,
+        "defense": 11,
+        "magic": 11,
+        "resistance": 14,
+        "speed": 19,
+        "move": 6
+      },
+      {
+        "max_mp": 176,
+        "attack": 10,
+        "defense": 12,
+        "magic": 11,
+        "resistance": 14,
+        "speed": 19,
+        "move": 6
+      },
+      {
+        "max_mp": 182,
+        "attack": 10,
+        "defense": 12,
+        "magic": 12,
+        "resistance": 14,
+        "speed": 19,
+        "move": 6
+      },
+      {
+        "max_mp": 188,
+        "attack": 11,
+        "defense": 12,
+        "magic": 12,
+        "resistance": 14,
+        "speed": 19,
+        "move": 6
+      },
+      {
+        "max_mp": 194,
+        "attack": 11,
+        "defense": 12,
+        "magic": 12,
+        "resistance": 15,
+        "speed": 19,
+        "move": 6
+      },
+      {
+        "max_mp": 200,
+        "attack": 11,
+        "defense": 12,
+        "magic": 12,
+        "resistance": 15,
+        "speed": 20,
+        "move": 6
+      }
+    ]
+  },
+  {
+    "id": "class_09",
+    "type_code": 1,
+    "adjustments": [
+      {
+        "max_mp": 60,
+        "attack": 2,
+        "defense": 1,
+        "magic": 7,
+        "resistance": 2,
+        "speed": 10,
+        "move": 4
+      },
+      {
+        "max_mp": 62,
+        "attack": 2,
+        "defense": 1,
+        "magic": 8,
+        "resistance": 2,
+        "speed": 10,
+        "move": 4
+      },
+      {
+        "max_mp": 64,
+        "attack": 2,
+        "defense": 1,
+        "magic": 8,
+        "resistance": 3,
+        "speed": 10,
+        "move": 4
+      },
+      {
+        "max_mp": 66,
+        "attack": 2,
+        "defense": 1,
+        "magic": 8,
+        "resistance": 3,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 68,
+        "attack": 3,
+        "defense": 1,
+        "magic": 8,
+        "resistance": 3,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 70,
+        "attack": 3,
+        "defense": 2,
+        "magic": 8,
+        "resistance": 3,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 72,
+        "attack": 3,
+        "defense": 2,
+        "magic": 9,
+        "resistance": 3,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 74,
+        "attack": 3,
+        "defense": 2,
+        "magic": 9,
+        "resistance": 3,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 76,
+        "attack": 3,
+        "defense": 2,
+        "magic": 9,
+        "resistance": 4,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 78,
+        "attack": 3,
+        "defense": 2,
+        "magic": 9,
+        "resistance": 4,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 80,
+        "attack": 3,
+        "defense": 2,
+        "magic": 10,
+        "resistance": 4,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 82,
+        "attack": 3,
+        "defense": 3,
+        "magic": 10,
+        "resistance": 4,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 84,
+        "attack": 4,
+        "defense": 3,
+        "magic": 10,
+        "resistance": 4,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 86,
+        "attack": 4,
+        "defense": 3,
+        "magic": 10,
+        "resistance": 4,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 88,
+        "attack": 4,
+        "defense": 3,
+        "magic": 11,
+        "resistance": 4,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 90,
+        "attack": 4,
+        "defense": 3,
+        "magic": 11,
+        "resistance": 4,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 93,
+        "attack": 4,
+        "defense": 3,
+        "magic": 11,
+        "resistance": 5,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 96,
+        "attack": 4,
+        "defense": 3,
+        "magic": 11,
+        "resistance": 5,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 99,
+        "attack": 4,
+        "defense": 3,
+        "magic": 12,
+        "resistance": 5,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 102,
+        "attack": 4,
+        "defense": 4,
+        "magic": 12,
+        "resistance": 5,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 105,
+        "attack": 4,
+        "defense": 4,
+        "magic": 12,
+        "resistance": 6,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 108,
+        "attack": 4,
+        "defense": 4,
+        "magic": 12,
+        "resistance": 6,
+        "speed": 14,
+        "move": 4
+      },
+      {
+        "max_mp": 112,
+        "attack": 4,
+        "defense": 4,
+        "magic": 13,
+        "resistance": 6,
+        "speed": 14,
+        "move": 4
+      },
+      {
+        "max_mp": 116,
+        "attack": 5,
+        "defense": 4,
+        "magic": 13,
+        "resistance": 6,
+        "speed": 14,
+        "move": 4
+      },
+      {
+        "max_mp": 120,
+        "attack": 5,
+        "defense": 4,
+        "magic": 13,
+        "resistance": 6,
+        "speed": 14,
+        "move": 4
+      },
+      {
+        "max_mp": 124,
+        "attack": 5,
+        "defense": 4,
+        "magic": 13,
+        "resistance": 7,
+        "speed": 14,
+        "move": 4
+      },
+      {
+        "max_mp": 128,
+        "attack": 5,
+        "defense": 4,
+        "magic": 14,
+        "resistance": 7,
+        "speed": 14,
+        "move": 4
+      },
+      {
+        "max_mp": 133,
+        "attack": 5,
+        "defense": 4,
+        "magic": 14,
+        "resistance": 7,
+        "speed": 15,
+        "move": 4
+      },
+      {
+        "max_mp": 138,
+        "attack": 6,
+        "defense": 4,
+        "magic": 14,
+        "resistance": 7,
+        "speed": 15,
+        "move": 4
+      },
+      {
+        "max_mp": 143,
+        "attack": 6,
+        "defense": 5,
+        "magic": 14,
+        "resistance": 7,
+        "speed": 15,
+        "move": 4
+      },
+      {
+        "max_mp": 148,
+        "attack": 6,
+        "defense": 5,
+        "magic": 15,
+        "resistance": 7,
+        "speed": 15,
+        "move": 4
+      },
+      {
+        "max_mp": 153,
+        "attack": 6,
+        "defense": 5,
+        "magic": 15,
+        "resistance": 7,
+        "speed": 15,
+        "move": 4
+      },
+      {
+        "max_mp": 158,
+        "attack": 6,
+        "defense": 5,
+        "magic": 15,
+        "resistance": 8,
+        "speed": 15,
+        "move": 4
+      },
+      {
+        "max_mp": 164,
+        "attack": 6,
+        "defense": 5,
+        "magic": 15,
+        "resistance": 8,
+        "speed": 16,
+        "move": 4
+      },
+      {
+        "max_mp": 170,
+        "attack": 6,
+        "defense": 5,
+        "magic": 16,
+        "resistance": 8,
+        "speed": 16,
+        "move": 4
+      },
+      {
+        "max_mp": 176,
+        "attack": 6,
+        "defense": 6,
+        "magic": 16,
+        "resistance": 8,
+        "speed": 16,
+        "move": 4
+      },
+      {
+        "max_mp": 182,
+        "attack": 7,
+        "defense": 6,
+        "magic": 16,
+        "resistance": 8,
+        "speed": 16,
+        "move": 4
+      },
+      {
+        "max_mp": 188,
+        "attack": 7,
+        "defense": 6,
+        "magic": 16,
+        "resistance": 9,
+        "speed": 16,
+        "move": 4
+      },
+      {
+        "max_mp": 194,
+        "attack": 7,
+        "defense": 6,
+        "magic": 17,
+        "resistance": 9,
+        "speed": 16,
+        "move": 4
+      },
+      {
+        "max_mp": 200,
+        "attack": 7,
+        "defense": 6,
+        "magic": 17,
+        "resistance": 9,
+        "speed": 17,
+        "move": 4
+      }
+    ]
+  },
+  {
+    "id": "class_10",
+    "type_code": 1,
+    "adjustments": [
+      {
+        "max_mp": 60,
+        "attack": 1,
+        "defense": 4,
+        "magic": 7,
+        "resistance": 6,
+        "speed": 7,
+        "move": 4
+      },
+      {
+        "max_mp": 62,
+        "attack": 1,
+        "defense": 4,
+        "magic": 8,
+        "resistance": 6,
+        "speed": 7,
+        "move": 4
+      },
+      {
+        "max_mp": 64,
+        "attack": 1,
+        "defense": 4,
+        "magic": 8,
+        "resistance": 7,
+        "speed": 7,
+        "move": 4
+      },
+      {
+        "max_mp": 66,
+        "attack": 1,
+        "defense": 4,
+        "magic": 8,
+        "resistance": 7,
+        "speed": 8,
+        "move": 4
+      },
+      {
+        "max_mp": 68,
+        "attack": 1,
+        "defense": 5,
+        "magic": 8,
+        "resistance": 7,
+        "speed": 8,
+        "move": 4
+      },
+      {
+        "max_mp": 70,
+        "attack": 2,
+        "defense": 5,
+        "magic": 8,
+        "resistance": 7,
+        "speed": 8,
+        "move": 4
+      },
+      {
+        "max_mp": 72,
+        "attack": 2,
+        "defense": 5,
+        "magic": 9,
+        "resistance": 7,
+        "speed": 8,
+        "move": 4
+      },
+      {
+        "max_mp": 74,
+        "attack": 2,
+        "defense": 5,
+        "magic": 9,
+        "resistance": 8,
+        "speed": 8,
+        "move": 4
+      },
+      {
+        "max_mp": 76,
+        "attack": 2,
+        "defense": 6,
+        "magic": 9,
+        "resistance": 8,
+        "speed": 8,
+        "move": 4
+      },
+      {
+        "max_mp": 78,
+        "attack": 2,
+        "defense": 6,
+        "magic": 9,
+        "resistance": 8,
+        "speed": 9,
+        "move": 4
+      },
+      {
+        "max_mp": 80,
+        "attack": 2,
+        "defense": 6,
+        "magic": 10,
+        "resistance": 8,
+        "speed": 9,
+        "move": 4
+      },
+      {
+        "max_mp": 82,
+        "attack": 2,
+        "defense": 6,
+        "magic": 10,
+        "resistance": 9,
+        "speed": 9,
+        "move": 4
+      },
+      {
+        "max_mp": 84,
+        "attack": 2,
+        "defense": 7,
+        "magic": 10,
+        "resistance": 9,
+        "speed": 9,
+        "move": 4
+      },
+      {
+        "max_mp": 86,
+        "attack": 3,
+        "defense": 7,
+        "magic": 10,
+        "resistance": 9,
+        "speed": 9,
+        "move": 4
+      },
+      {
+        "max_mp": 88,
+        "attack": 3,
+        "defense": 7,
+        "magic": 11,
+        "resistance": 9,
+        "speed": 9,
+        "move": 4
+      },
+      {
+        "max_mp": 90,
+        "attack": 3,
+        "defense": 7,
+        "magic": 11,
+        "resistance": 9,
+        "speed": 10,
+        "move": 4
+      },
+      {
+        "max_mp": 93,
+        "attack": 3,
+        "defense": 7,
+        "magic": 11,
+        "resistance": 10,
+        "speed": 10,
+        "move": 4
+      },
+      {
+        "max_mp": 96,
+        "attack": 3,
+        "defense": 8,
+        "magic": 11,
+        "resistance": 10,
+        "speed": 10,
+        "move": 4
+      },
+      {
+        "max_mp": 99,
+        "attack": 3,
+        "defense": 8,
+        "magic": 12,
+        "resistance": 10,
+        "speed": 10,
+        "move": 4
+      },
+      {
+        "max_mp": 102,
+        "attack": 4,
+        "defense": 8,
+        "magic": 12,
+        "resistance": 10,
+        "speed": 10,
+        "move": 4
+      },
+      {
+        "max_mp": 105,
+        "attack": 4,
+        "defense": 8,
+        "magic": 12,
+        "resistance": 11,
+        "speed": 10,
+        "move": 4
+      },
+      {
+        "max_mp": 108,
+        "attack": 4,
+        "defense": 8,
+        "magic": 12,
+        "resistance": 11,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 112,
+        "attack": 4,
+        "defense": 8,
+        "magic": 13,
+        "resistance": 11,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 116,
+        "attack": 4,
+        "defense": 8,
+        "magic": 13,
+        "resistance": 12,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 120,
+        "attack": 4,
+        "defense": 9,
+        "magic": 13,
+        "resistance": 12,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 124,
+        "attack": 4,
+        "defense": 9,
+        "magic": 13,
+        "resistance": 12,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 128,
+        "attack": 4,
+        "defense": 9,
+        "magic": 14,
+        "resistance": 12,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 133,
+        "attack": 4,
+        "defense": 9,
+        "magic": 14,
+        "resistance": 12,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 138,
+        "attack": 4,
+        "defense": 9,
+        "magic": 14,
+        "resistance": 13,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 143,
+        "attack": 5,
+        "defense": 10,
+        "magic": 14,
+        "resistance": 13,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 148,
+        "attack": 5,
+        "defense": 10,
+        "magic": 15,
+        "resistance": 13,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 153,
+        "attack": 5,
+        "defense": 10,
+        "magic": 15,
+        "resistance": 14,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 158,
+        "attack": 5,
+        "defense": 11,
+        "magic": 15,
+        "resistance": 14,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 164,
+        "attack": 5,
+        "defense": 11,
+        "magic": 15,
+        "resistance": 14,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 170,
+        "attack": 5,
+        "defense": 11,
+        "magic": 16,
+        "resistance": 14,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 176,
+        "attack": 6,
+        "defense": 11,
+        "magic": 16,
+        "resistance": 15,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 182,
+        "attack": 6,
+        "defense": 12,
+        "magic": 16,
+        "resistance": 15,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 188,
+        "attack": 6,
+        "defense": 12,
+        "magic": 16,
+        "resistance": 16,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 194,
+        "attack": 6,
+        "defense": 12,
+        "magic": 17,
+        "resistance": 16,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 200,
+        "attack": 6,
+        "defense": 12,
+        "magic": 17,
+        "resistance": 16,
+        "speed": 14,
+        "move": 4
+      }
+    ]
+  },
+  {
+    "id": "class_11",
+    "type_code": 1,
+    "adjustments": [
+      {
+        "max_mp": 60,
+        "attack": 1,
+        "defense": 1,
+        "magic": 8,
+        "resistance": 5,
+        "speed": 8,
+        "move": 3
+      },
+      {
+        "max_mp": 62,
+        "attack": 1,
+        "defense": 1,
+        "magic": 9,
+        "resistance": 5,
+        "speed": 8,
+        "move": 3
+      },
+      {
+        "max_mp": 64,
+        "attack": 1,
+        "defense": 1,
+        "magic": 9,
+        "resistance": 6,
+        "speed": 8,
+        "move": 3
+      },
+      {
+        "max_mp": 66,
+        "attack": 1,
+        "defense": 1,
+        "magic": 9,
+        "resistance": 6,
+        "speed": 9,
+        "move": 3
+      },
+      {
+        "max_mp": 68,
+        "attack": 1,
+        "defense": 2,
+        "magic": 9,
+        "resistance": 6,
+        "speed": 9,
+        "move": 3
+      },
+      {
+        "max_mp": 70,
+        "attack": 1,
+        "defense": 2,
+        "magic": 10,
+        "resistance": 6,
+        "speed": 9,
+        "move": 3
+      },
+      {
+        "max_mp": 72,
+        "attack": 1,
+        "defense": 2,
+        "magic": 10,
+        "resistance": 6,
+        "speed": 9,
+        "move": 3
+      },
+      {
+        "max_mp": 74,
+        "attack": 1,
+        "defense": 2,
+        "magic": 10,
+        "resistance": 7,
+        "speed": 9,
+        "move": 3
+      },
+      {
+        "max_mp": 76,
+        "attack": 1,
+        "defense": 2,
+        "magic": 11,
+        "resistance": 7,
+        "speed": 9,
+        "move": 3
+      },
+      {
+        "max_mp": 78,
+        "attack": 1,
+        "defense": 2,
+        "magic": 11,
+        "resistance": 7,
+        "speed": 10,
+        "move": 3
+      },
+      {
+        "max_mp": 80,
+        "attack": 2,
+        "defense": 2,
+        "magic": 11,
+        "resistance": 7,
+        "speed": 10,
+        "move": 3
+      },
+      {
+        "max_mp": 82,
+        "attack": 2,
+        "defense": 3,
+        "magic": 11,
+        "resistance": 7,
+        "speed": 10,
+        "move": 3
+      },
+      {
+        "max_mp": 84,
+        "attack": 2,
+        "defense": 3,
+        "magic": 12,
+        "resistance": 7,
+        "speed": 10,
+        "move": 3
+      },
+      {
+        "max_mp": 86,
+        "attack": 2,
+        "defense": 3,
+        "magic": 12,
+        "resistance": 7,
+        "speed": 10,
+        "move": 3
+      },
+      {
+        "max_mp": 88,
+        "attack": 2,
+        "defense": 3,
+        "magic": 12,
+        "resistance": 8,
+        "speed": 10,
+        "move": 3
+      },
+      {
+        "max_mp": 90,
+        "attack": 2,
+        "defense": 3,
+        "magic": 12,
+        "resistance": 8,
+        "speed": 11,
+        "move": 3
+      },
+      {
+        "max_mp": 93,
+        "attack": 2,
+        "defense": 3,
+        "magic": 13,
+        "resistance": 8,
+        "speed": 11,
+        "move": 3
+      },
+      {
+        "max_mp": 96,
+        "attack": 2,
+        "defense": 3,
+        "magic": 13,
+        "resistance": 9,
+        "speed": 11,
+        "move": 3
+      },
+      {
+        "max_mp": 99,
+        "attack": 2,
+        "defense": 3,
+        "magic": 13,
+        "resistance": 9,
+        "speed": 11,
+        "move": 3
+      },
+      {
+        "max_mp": 102,
+        "attack": 2,
+        "defense": 3,
+        "magic": 14,
+        "resistance": 9,
+        "speed": 11,
+        "move": 3
+      },
+      {
+        "max_mp": 105,
+        "attack": 2,
+        "defense": 4,
+        "magic": 14,
+        "resistance": 9,
+        "speed": 11,
+        "move": 3
+      },
+      {
+        "max_mp": 108,
+        "attack": 2,
+        "defense": 4,
+        "magic": 14,
+        "resistance": 9,
+        "speed": 12,
+        "move": 3
+      },
+      {
+        "max_mp": 112,
+        "attack": 2,
+        "defense": 4,
+        "magic": 14,
+        "resistance": 10,
+        "speed": 12,
+        "move": 3
+      },
+      {
+        "max_mp": 116,
+        "attack": 2,
+        "defense": 4,
+        "magic": 15,
+        "resistance": 10,
+        "speed": 12,
+        "move": 3
+      },
+      {
+        "max_mp": 120,
+        "attack": 2,
+        "defense": 4,
+        "magic": 15,
+        "resistance": 10,
+        "speed": 12,
+        "move": 3
+      },
+      {
+        "max_mp": 124,
+        "attack": 2,
+        "defense": 4,
+        "magic": 15,
+        "resistance": 11,
+        "speed": 12,
+        "move": 3
+      },
+      {
+        "max_mp": 128,
+        "attack": 2,
+        "defense": 4,
+        "magic": 16,
+        "resistance": 11,
+        "speed": 12,
+        "move": 3
+      },
+      {
+        "max_mp": 133,
+        "attack": 2,
+        "defense": 4,
+        "magic": 16,
+        "resistance": 11,
+        "speed": 13,
+        "move": 3
+      },
+      {
+        "max_mp": 138,
+        "attack": 2,
+        "defense": 5,
+        "magic": 16,
+        "resistance": 11,
+        "speed": 13,
+        "move": 3
+      },
+      {
+        "max_mp": 143,
+        "attack": 2,
+        "defense": 5,
+        "magic": 17,
+        "resistance": 11,
+        "speed": 13,
+        "move": 3
+      },
+      {
+        "max_mp": 148,
+        "attack": 2,
+        "defense": 5,
+        "magic": 17,
+        "resistance": 11,
+        "speed": 13,
+        "move": 3
+      },
+      {
+        "max_mp": 153,
+        "attack": 2,
+        "defense": 5,
+        "magic": 17,
+        "resistance": 12,
+        "speed": 13,
+        "move": 3
+      },
+      {
+        "max_mp": 158,
+        "attack": 2,
+        "defense": 5,
+        "magic": 18,
+        "resistance": 12,
+        "speed": 13,
+        "move": 3
+      },
+      {
+        "max_mp": 164,
+        "attack": 2,
+        "defense": 5,
+        "magic": 18,
+        "resistance": 12,
+        "speed": 14,
+        "move": 3
+      },
+      {
+        "max_mp": 170,
+        "attack": 2,
+        "defense": 6,
+        "magic": 18,
+        "resistance": 12,
+        "speed": 14,
+        "move": 3
+      },
+      {
+        "max_mp": 176,
+        "attack": 3,
+        "defense": 6,
+        "magic": 18,
+        "resistance": 12,
+        "speed": 14,
+        "move": 3
+      },
+      {
+        "max_mp": 182,
+        "attack": 3,
+        "defense": 6,
+        "magic": 19,
+        "resistance": 12,
+        "speed": 14,
+        "move": 3
+      },
+      {
+        "max_mp": 188,
+        "attack": 3,
+        "defense": 6,
+        "magic": 19,
+        "resistance": 13,
+        "speed": 14,
+        "move": 3
+      },
+      {
+        "max_mp": 194,
+        "attack": 3,
+        "defense": 6,
+        "magic": 20,
+        "resistance": 13,
+        "speed": 14,
+        "move": 3
+      },
+      {
+        "max_mp": 200,
+        "attack": 3,
+        "defense": 6,
+        "magic": 20,
+        "resistance": 13,
+        "speed": 15,
+        "move": 3
+      }
+    ]
+  },
+  {
+    "id": "class_12",
+    "type_code": 1,
+    "adjustments": [
+      {
+        "max_mp": 60,
+        "attack": 1,
+        "defense": 2,
+        "magic": 7,
+        "resistance": 3,
+        "speed": 8,
+        "move": 4
+      },
+      {
+        "max_mp": 62,
+        "attack": 1,
+        "defense": 2,
+        "magic": 8,
+        "resistance": 3,
+        "speed": 8,
+        "move": 4
+      },
+      {
+        "max_mp": 64,
+        "attack": 1,
+        "defense": 2,
+        "magic": 8,
+        "resistance": 4,
+        "speed": 8,
+        "move": 4
+      },
+      {
+        "max_mp": 66,
+        "attack": 1,
+        "defense": 2,
+        "magic": 8,
+        "resistance": 4,
+        "speed": 9,
+        "move": 4
+      },
+      {
+        "max_mp": 68,
+        "attack": 1,
+        "defense": 3,
+        "magic": 8,
+        "resistance": 4,
+        "speed": 9,
+        "move": 4
+      },
+      {
+        "max_mp": 70,
+        "attack": 1,
+        "defense": 3,
+        "magic": 9,
+        "resistance": 4,
+        "speed": 9,
+        "move": 4
+      },
+      {
+        "max_mp": 72,
+        "attack": 2,
+        "defense": 3,
+        "magic": 9,
+        "resistance": 4,
+        "speed": 9,
+        "move": 4
+      },
+      {
+        "max_mp": 74,
+        "attack": 2,
+        "defense": 3,
+        "magic": 9,
+        "resistance": 4,
+        "speed": 9,
+        "move": 4
+      },
+      {
+        "max_mp": 76,
+        "attack": 2,
+        "defense": 3,
+        "magic": 10,
+        "resistance": 4,
+        "speed": 9,
+        "move": 4
+      },
+      {
+        "max_mp": 78,
+        "attack": 2,
+        "defense": 3,
+        "magic": 10,
+        "resistance": 4,
+        "speed": 10,
+        "move": 4
+      },
+      {
+        "max_mp": 80,
+        "attack": 2,
+        "defense": 3,
+        "magic": 10,
+        "resistance": 5,
+        "speed": 10,
+        "move": 4
+      },
+      {
+        "max_mp": 82,
+        "attack": 2,
+        "defense": 4,
+        "magic": 10,
+        "resistance": 5,
+        "speed": 10,
+        "move": 4
+      },
+      {
+        "max_mp": 84,
+        "attack": 2,
+        "defense": 4,
+        "magic": 11,
+        "resistance": 5,
+        "speed": 10,
+        "move": 4
+      },
+      {
+        "max_mp": 86,
+        "attack": 2,
+        "defense": 4,
+        "magic": 11,
+        "resistance": 5,
+        "speed": 10,
+        "move": 4
+      },
+      {
+        "max_mp": 88,
+        "attack": 2,
+        "defense": 4,
+        "magic": 11,
+        "resistance": 6,
+        "speed": 10,
+        "move": 4
+      },
+      {
+        "max_mp": 90,
+        "attack": 2,
+        "defense": 4,
+        "magic": 11,
+        "resistance": 6,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 93,
+        "attack": 2,
+        "defense": 4,
+        "magic": 12,
+        "resistance": 6,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 96,
+        "attack": 3,
+        "defense": 4,
+        "magic": 12,
+        "resistance": 6,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 99,
+        "attack": 3,
+        "defense": 4,
+        "magic": 12,
+        "resistance": 6,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 102,
+        "attack": 3,
+        "defense": 4,
+        "magic": 13,
+        "resistance": 6,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 105,
+        "attack": 3,
+        "defense": 5,
+        "magic": 13,
+        "resistance": 6,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 108,
+        "attack": 3,
+        "defense": 5,
+        "magic": 13,
+        "resistance": 6,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 112,
+        "attack": 3,
+        "defense": 5,
+        "magic": 13,
+        "resistance": 7,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 116,
+        "attack": 3,
+        "defense": 5,
+        "magic": 14,
+        "resistance": 7,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 120,
+        "attack": 3,
+        "defense": 5,
+        "magic": 14,
+        "resistance": 7,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 124,
+        "attack": 3,
+        "defense": 6,
+        "magic": 14,
+        "resistance": 7,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 128,
+        "attack": 3,
+        "defense": 6,
+        "magic": 15,
+        "resistance": 7,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 133,
+        "attack": 3,
+        "defense": 6,
+        "magic": 15,
+        "resistance": 7,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 138,
+        "attack": 3,
+        "defense": 6,
+        "magic": 15,
+        "resistance": 8,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 143,
+        "attack": 3,
+        "defense": 6,
+        "magic": 16,
+        "resistance": 8,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 148,
+        "attack": 4,
+        "defense": 6,
+        "magic": 16,
+        "resistance": 8,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 153,
+        "attack": 4,
+        "defense": 6,
+        "magic": 16,
+        "resistance": 8,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 158,
+        "attack": 4,
+        "defense": 6,
+        "magic": 17,
+        "resistance": 8,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 164,
+        "attack": 4,
+        "defense": 6,
+        "magic": 17,
+        "resistance": 8,
+        "speed": 14,
+        "move": 4
+      },
+      {
+        "max_mp": 170,
+        "attack": 4,
+        "defense": 6,
+        "magic": 17,
+        "resistance": 9,
+        "speed": 14,
+        "move": 4
+      },
+      {
+        "max_mp": 176,
+        "attack": 4,
+        "defense": 6,
+        "magic": 18,
+        "resistance": 9,
+        "speed": 14,
+        "move": 4
+      },
+      {
+        "max_mp": 182,
+        "attack": 4,
+        "defense": 7,
+        "magic": 18,
+        "resistance": 9,
+        "speed": 14,
+        "move": 4
+      },
+      {
+        "max_mp": 188,
+        "attack": 4,
+        "defense": 7,
+        "magic": 18,
+        "resistance": 10,
+        "speed": 14,
+        "move": 4
+      },
+      {
+        "max_mp": 194,
+        "attack": 4,
+        "defense": 7,
+        "magic": 19,
+        "resistance": 10,
+        "speed": 14,
+        "move": 4
+      },
+      {
+        "max_mp": 200,
+        "attack": 4,
+        "defense": 7,
+        "magic": 19,
+        "resistance": 10,
+        "speed": 15,
+        "move": 4
+      }
+    ]
+  },
+  {
+    "id": "class_13",
+    "type_code": 1,
+    "adjustments": [
+      {
+        "max_mp": 60,
+        "attack": 6,
+        "defense": 6,
+        "magic": 5,
+        "resistance": 6,
+        "speed": 10,
+        "move": 4
+      },
+      {
+        "max_mp": 62,
+        "attack": 7,
+        "defense": 6,
+        "magic": 5,
+        "resistance": 7,
+        "speed": 10,
+        "move": 4
+      },
+      {
+        "max_mp": 64,
+        "attack": 7,
+        "defense": 6,
+        "magic": 6,
+        "resistance": 7,
+        "speed": 10,
+        "move": 4
+      },
+      {
+        "max_mp": 66,
+        "attack": 7,
+        "defense": 6,
+        "magic": 6,
+        "resistance": 7,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 68,
+        "attack": 7,
+        "defense": 7,
+        "magic": 6,
+        "resistance": 7,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 70,
+        "attack": 8,
+        "defense": 7,
+        "magic": 6,
+        "resistance": 7,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 72,
+        "attack": 8,
+        "defense": 7,
+        "magic": 7,
+        "resistance": 7,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 74,
+        "attack": 8,
+        "defense": 7,
+        "magic": 7,
+        "resistance": 8,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 76,
+        "attack": 8,
+        "defense": 8,
+        "magic": 7,
+        "resistance": 8,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 78,
+        "attack": 8,
+        "defense": 8,
+        "magic": 7,
+        "resistance": 8,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 80,
+        "attack": 8,
+        "defense": 8,
+        "magic": 8,
+        "resistance": 8,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 82,
+        "attack": 9,
+        "defense": 9,
+        "magic": 8,
+        "resistance": 8,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 84,
+        "attack": 9,
+        "defense": 9,
+        "magic": 8,
+        "resistance": 9,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 86,
+        "attack": 9,
+        "defense": 10,
+        "magic": 8,
+        "resistance": 9,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 88,
+        "attack": 9,
+        "defense": 10,
+        "magic": 9,
+        "resistance": 9,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 90,
+        "attack": 9,
+        "defense": 10,
+        "magic": 9,
+        "resistance": 9,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 93,
+        "attack": 10,
+        "defense": 10,
+        "magic": 9,
+        "resistance": 9,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 96,
+        "attack": 10,
+        "defense": 10,
+        "magic": 9,
+        "resistance": 10,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 99,
+        "attack": 10,
+        "defense": 10,
+        "magic": 10,
+        "resistance": 10,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 102,
+        "attack": 11,
+        "defense": 11,
+        "magic": 10,
+        "resistance": 10,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 105,
+        "attack": 11,
+        "defense": 11,
+        "magic": 10,
+        "resistance": 11,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 108,
+        "attack": 11,
+        "defense": 11,
+        "magic": 10,
+        "resistance": 11,
+        "speed": 14,
+        "move": 4
+      },
+      {
+        "max_mp": 112,
+        "attack": 12,
+        "defense": 11,
+        "magic": 11,
+        "resistance": 11,
+        "speed": 14,
+        "move": 4
+      },
+      {
+        "max_mp": 116,
+        "attack": 12,
+        "defense": 11,
+        "magic": 11,
+        "resistance": 12,
+        "speed": 14,
+        "move": 4
+      },
+      {
+        "max_mp": 120,
+        "attack": 12,
+        "defense": 12,
+        "magic": 11,
+        "resistance": 12,
+        "speed": 14,
+        "move": 4
+      },
+      {
+        "max_mp": 124,
+        "attack": 13,
+        "defense": 12,
+        "magic": 11,
+        "resistance": 13,
+        "speed": 14,
+        "move": 4
+      },
+      {
+        "max_mp": 128,
+        "attack": 13,
+        "defense": 12,
+        "magic": 12,
+        "resistance": 13,
+        "speed": 14,
+        "move": 4
+      },
+      {
+        "max_mp": 133,
+        "attack": 13,
+        "defense": 12,
+        "magic": 12,
+        "resistance": 13,
+        "speed": 15,
+        "move": 4
+      },
+      {
+        "max_mp": 138,
+        "attack": 13,
+        "defense": 13,
+        "magic": 12,
+        "resistance": 13,
+        "speed": 15,
+        "move": 4
+      },
+      {
+        "max_mp": 143,
+        "attack": 14,
+        "defense": 13,
+        "magic": 12,
+        "resistance": 13,
+        "speed": 15,
+        "move": 4
+      },
+      {
+        "max_mp": 148,
+        "attack": 14,
+        "defense": 13,
+        "magic": 13,
+        "resistance": 13,
+        "speed": 15,
+        "move": 4
+      },
+      {
+        "max_mp": 153,
+        "attack": 14,
+        "defense": 14,
+        "magic": 13,
+        "resistance": 14,
+        "speed": 15,
+        "move": 4
+      },
+      {
+        "max_mp": 158,
+        "attack": 15,
+        "defense": 14,
+        "magic": 13,
+        "resistance": 14,
+        "speed": 15,
+        "move": 4
+      },
+      {
+        "max_mp": 164,
+        "attack": 15,
+        "defense": 14,
+        "magic": 13,
+        "resistance": 14,
+        "speed": 16,
+        "move": 4
+      },
+      {
+        "max_mp": 170,
+        "attack": 15,
+        "defense": 15,
+        "magic": 13,
+        "resistance": 15,
+        "speed": 16,
+        "move": 4
+      },
+      {
+        "max_mp": 176,
+        "attack": 15,
+        "defense": 15,
+        "magic": 14,
+        "resistance": 15,
+        "speed": 16,
+        "move": 4
+      },
+      {
+        "max_mp": 182,
+        "attack": 15,
+        "defense": 16,
+        "magic": 14,
+        "resistance": 15,
+        "speed": 16,
+        "move": 4
+      },
+      {
+        "max_mp": 188,
+        "attack": 16,
+        "defense": 16,
+        "magic": 14,
+        "resistance": 16,
+        "speed": 16,
+        "move": 4
+      },
+      {
+        "max_mp": 194,
+        "attack": 16,
+        "defense": 16,
+        "magic": 15,
+        "resistance": 16,
+        "speed": 16,
+        "move": 4
+      },
+      {
+        "max_mp": 200,
+        "attack": 16,
+        "defense": 16,
+        "magic": 15,
+        "resistance": 16,
+        "speed": 17,
+        "move": 4
+      }
+    ]
+  },
+  {
+    "id": "class_14",
+    "type_code": 1,
+    "adjustments": [
+      {
+        "max_mp": 60,
+        "attack": 1,
+        "defense": 1,
+        "magic": 6,
+        "resistance": 3,
+        "speed": 10,
+        "move": 6
+      },
+      {
+        "max_mp": 62,
+        "attack": 1,
+        "defense": 1,
+        "magic": 6,
+        "resistance": 4,
+        "speed": 10,
+        "move": 6
+      },
+      {
+        "max_mp": 64,
+        "attack": 1,
+        "defense": 1,
+        "magic": 7,
+        "resistance": 4,
+        "speed": 10,
+        "move": 6
+      },
+      {
+        "max_mp": 66,
+        "attack": 1,
+        "defense": 1,
+        "magic": 7,
+        "resistance": 4,
+        "speed": 11,
+        "move": 6
+      },
+      {
+        "max_mp": 68,
+        "attack": 1,
+        "defense": 2,
+        "magic": 7,
+        "resistance": 4,
+        "speed": 11,
+        "move": 6
+      },
+      {
+        "max_mp": 70,
+        "attack": 1,
+        "defense": 2,
+        "magic": 7,
+        "resistance": 4,
+        "speed": 11,
+        "move": 6
+      },
+      {
+        "max_mp": 72,
+        "attack": 1,
+        "defense": 2,
+        "magic": 8,
+        "resistance": 4,
+        "speed": 11,
+        "move": 6
+      },
+      {
+        "max_mp": 74,
+        "attack": 1,
+        "defense": 2,
+        "magic": 8,
+        "resistance": 5,
+        "speed": 11,
+        "move": 6
+      },
+      {
+        "max_mp": 76,
+        "attack": 1,
+        "defense": 3,
+        "magic": 8,
+        "resistance": 5,
+        "speed": 11,
+        "move": 6
+      },
+      {
+        "max_mp": 78,
+        "attack": 1,
+        "defense": 3,
+        "magic": 8,
+        "resistance": 5,
+        "speed": 12,
+        "move": 6
+      },
+      {
+        "max_mp": 80,
+        "attack": 1,
+        "defense": 3,
+        "magic": 9,
+        "resistance": 5,
+        "speed": 12,
+        "move": 6
+      },
+      {
+        "max_mp": 82,
+        "attack": 1,
+        "defense": 3,
+        "magic": 9,
+        "resistance": 5,
+        "speed": 12,
+        "move": 6
+      },
+      {
+        "max_mp": 84,
+        "attack": 1,
+        "defense": 3,
+        "magic": 9,
+        "resistance": 6,
+        "speed": 12,
+        "move": 6
+      },
+      {
+        "max_mp": 86,
+        "attack": 2,
+        "defense": 3,
+        "magic": 9,
+        "resistance": 6,
+        "speed": 12,
+        "move": 6
+      },
+      {
+        "max_mp": 88,
+        "attack": 2,
+        "defense": 3,
+        "magic": 10,
+        "resistance": 6,
+        "speed": 12,
+        "move": 6
+      },
+      {
+        "max_mp": 90,
+        "attack": 2,
+        "defense": 3,
+        "magic": 10,
+        "resistance": 6,
+        "speed": 13,
+        "move": 6
+      },
+      {
+        "max_mp": 93,
+        "attack": 2,
+        "defense": 3,
+        "magic": 10,
+        "resistance": 6,
+        "speed": 13,
+        "move": 6
+      },
+      {
+        "max_mp": 96,
+        "attack": 2,
+        "defense": 3,
+        "magic": 10,
+        "resistance": 7,
+        "speed": 13,
+        "move": 6
+      },
+      {
+        "max_mp": 99,
+        "attack": 2,
+        "defense": 3,
+        "magic": 11,
+        "resistance": 7,
+        "speed": 13,
+        "move": 6
+      },
+      {
+        "max_mp": 102,
+        "attack": 2,
+        "defense": 3,
+        "magic": 11,
+        "resistance": 7,
+        "speed": 13,
+        "move": 6
+      },
+      {
+        "max_mp": 105,
+        "attack": 2,
+        "defense": 4,
+        "magic": 11,
+        "resistance": 7,
+        "speed": 13,
+        "move": 6
+      },
+      {
+        "max_mp": 108,
+        "attack": 2,
+        "defense": 4,
+        "magic": 11,
+        "resistance": 7,
+        "speed": 14,
+        "move": 6
+      },
+      {
+        "max_mp": 112,
+        "attack": 2,
+        "defense": 4,
+        "magic": 12,
+        "resistance": 7,
+        "speed": 14,
+        "move": 6
+      },
+      {
+        "max_mp": 116,
+        "attack": 2,
+        "defense": 4,
+        "magic": 12,
+        "resistance": 7,
+        "speed": 14,
+        "move": 6
+      },
+      {
+        "max_mp": 120,
+        "attack": 2,
+        "defense": 4,
+        "magic": 12,
+        "resistance": 8,
+        "speed": 14,
+        "move": 6
+      },
+      {
+        "max_mp": 124,
+        "attack": 2,
+        "defense": 4,
+        "magic": 12,
+        "resistance": 8,
+        "speed": 14,
+        "move": 6
+      },
+      {
+        "max_mp": 128,
+        "attack": 2,
+        "defense": 4,
+        "magic": 13,
+        "resistance": 8,
+        "speed": 14,
+        "move": 6
+      },
+      {
+        "max_mp": 133,
+        "attack": 2,
+        "defense": 4,
+        "magic": 13,
+        "resistance": 8,
+        "speed": 15,
+        "move": 6
+      },
+      {
+        "max_mp": 138,
+        "attack": 2,
+        "defense": 5,
+        "magic": 13,
+        "resistance": 8,
+        "speed": 15,
+        "move": 6
+      },
+      {
+        "max_mp": 143,
+        "attack": 2,
+        "defense": 5,
+        "magic": 13,
+        "resistance": 9,
+        "speed": 15,
+        "move": 6
+      },
+      {
+        "max_mp": 148,
+        "attack": 2,
+        "defense": 5,
+        "magic": 14,
+        "resistance": 9,
+        "speed": 15,
+        "move": 6
+      },
+      {
+        "max_mp": 153,
+        "attack": 2,
+        "defense": 5,
+        "magic": 14,
+        "resistance": 10,
+        "speed": 15,
+        "move": 6
+      },
+      {
+        "max_mp": 158,
+        "attack": 2,
+        "defense": 5,
+        "magic": 14,
+        "resistance": 10,
+        "speed": 15,
+        "move": 6
+      },
+      {
+        "max_mp": 164,
+        "attack": 2,
+        "defense": 5,
+        "magic": 14,
+        "resistance": 10,
+        "speed": 16,
+        "move": 6
+      },
+      {
+        "max_mp": 170,
+        "attack": 2,
+        "defense": 5,
+        "magic": 15,
+        "resistance": 10,
+        "speed": 16,
+        "move": 6
+      },
+      {
+        "max_mp": 176,
+        "attack": 3,
+        "defense": 5,
+        "magic": 15,
+        "resistance": 10,
+        "speed": 16,
+        "move": 6
+      },
+      {
+        "max_mp": 182,
+        "attack": 3,
+        "defense": 6,
+        "magic": 15,
+        "resistance": 10,
+        "speed": 16,
+        "move": 6
+      },
+      {
+        "max_mp": 188,
+        "attack": 3,
+        "defense": 6,
+        "magic": 15,
+        "resistance": 11,
+        "speed": 16,
+        "move": 6
+      },
+      {
+        "max_mp": 194,
+        "attack": 3,
+        "defense": 6,
+        "magic": 16,
+        "resistance": 11,
+        "speed": 16,
+        "move": 6
+      },
+      {
+        "max_mp": 200,
+        "attack": 3,
+        "defense": 6,
+        "magic": 16,
+        "resistance": 11,
+        "speed": 17,
+        "move": 6
+      }
+    ]
+  },
+  {
+    "id": "class_15",
+    "type_code": 1,
+    "adjustments": [
+      {
+        "max_mp": 60,
+        "attack": 6,
+        "defense": 5,
+        "magic": 6,
+        "resistance": 3,
+        "speed": 9,
+        "move": 5
+      },
+      {
+        "max_mp": 62,
+        "attack": 7,
+        "defense": 5,
+        "magic": 6,
+        "resistance": 3,
+        "speed": 9,
+        "move": 5
+      },
+      {
+        "max_mp": 64,
+        "attack": 7,
+        "defense": 5,
+        "magic": 7,
+        "resistance": 3,
+        "speed": 9,
+        "move": 5
+      },
+      {
+        "max_mp": 66,
+        "attack": 7,
+        "defense": 5,
+        "magic": 7,
+        "resistance": 3,
+        "speed": 10,
+        "move": 5
+      },
+      {
+        "max_mp": 68,
+        "attack": 7,
+        "defense": 6,
+        "magic": 7,
+        "resistance": 4,
+        "speed": 10,
+        "move": 5
+      },
+      {
+        "max_mp": 70,
+        "attack": 8,
+        "defense": 6,
+        "magic": 7,
+        "resistance": 4,
+        "speed": 10,
+        "move": 5
+      },
+      {
+        "max_mp": 72,
+        "attack": 8,
+        "defense": 6,
+        "magic": 8,
+        "resistance": 4,
+        "speed": 10,
+        "move": 5
+      },
+      {
+        "max_mp": 74,
+        "attack": 8,
+        "defense": 7,
+        "magic": 8,
+        "resistance": 4,
+        "speed": 10,
+        "move": 5
+      },
+      {
+        "max_mp": 76,
+        "attack": 9,
+        "defense": 7,
+        "magic": 8,
+        "resistance": 4,
+        "speed": 10,
+        "move": 5
+      },
+      {
+        "max_mp": 78,
+        "attack": 9,
+        "defense": 7,
+        "magic": 8,
+        "resistance": 4,
+        "speed": 11,
+        "move": 5
+      },
+      {
+        "max_mp": 80,
+        "attack": 9,
+        "defense": 7,
+        "magic": 9,
+        "resistance": 4,
+        "speed": 11,
+        "move": 5
+      },
+      {
+        "max_mp": 82,
+        "attack": 9,
+        "defense": 7,
+        "magic": 9,
+        "resistance": 5,
+        "speed": 11,
+        "move": 5
+      },
+      {
+        "max_mp": 84,
+        "attack": 9,
+        "defense": 8,
+        "magic": 9,
+        "resistance": 5,
+        "speed": 11,
+        "move": 5
+      },
+      {
+        "max_mp": 86,
+        "attack": 10,
+        "defense": 8,
+        "magic": 9,
+        "resistance": 5,
+        "speed": 11,
+        "move": 5
+      },
+      {
+        "max_mp": 88,
+        "attack": 10,
+        "defense": 8,
+        "magic": 10,
+        "resistance": 5,
+        "speed": 11,
+        "move": 5
+      },
+      {
+        "max_mp": 90,
+        "attack": 10,
+        "defense": 8,
+        "magic": 10,
+        "resistance": 5,
+        "speed": 12,
+        "move": 5
+      },
+      {
+        "max_mp": 93,
+        "attack": 10,
+        "defense": 8,
+        "magic": 10,
+        "resistance": 6,
+        "speed": 12,
+        "move": 5
+      },
+      {
+        "max_mp": 96,
+        "attack": 10,
+        "defense": 9,
+        "magic": 10,
+        "resistance": 6,
+        "speed": 12,
+        "move": 5
+      },
+      {
+        "max_mp": 99,
+        "attack": 10,
+        "defense": 9,
+        "magic": 11,
+        "resistance": 6,
+        "speed": 12,
+        "move": 5
+      },
+      {
+        "max_mp": 102,
+        "attack": 11,
+        "defense": 9,
+        "magic": 11,
+        "resistance": 6,
+        "speed": 12,
+        "move": 5
+      },
+      {
+        "max_mp": 105,
+        "attack": 11,
+        "defense": 9,
+        "magic": 11,
+        "resistance": 7,
+        "speed": 12,
+        "move": 5
+      },
+      {
+        "max_mp": 108,
+        "attack": 11,
+        "defense": 9,
+        "magic": 11,
+        "resistance": 7,
+        "speed": 13,
+        "move": 5
+      },
+      {
+        "max_mp": 112,
+        "attack": 11,
+        "defense": 9,
+        "magic": 12,
+        "resistance": 7,
+        "speed": 13,
+        "move": 5
+      },
+      {
+        "max_mp": 116,
+        "attack": 11,
+        "defense": 10,
+        "magic": 12,
+        "resistance": 7,
+        "speed": 13,
+        "move": 5
+      },
+      {
+        "max_mp": 120,
+        "attack": 12,
+        "defense": 10,
+        "magic": 12,
+        "resistance": 7,
+        "speed": 13,
+        "move": 5
+      },
+      {
+        "max_mp": 124,
+        "attack": 12,
+        "defense": 10,
+        "magic": 12,
+        "resistance": 8,
+        "speed": 13,
+        "move": 5
+      },
+      {
+        "max_mp": 128,
+        "attack": 12,
+        "defense": 10,
+        "magic": 13,
+        "resistance": 8,
+        "speed": 13,
+        "move": 5
+      },
+      {
+        "max_mp": 133,
+        "attack": 12,
+        "defense": 10,
+        "magic": 13,
+        "resistance": 8,
+        "speed": 14,
+        "move": 5
+      },
+      {
+        "max_mp": 138,
+        "attack": 12,
+        "defense": 11,
+        "magic": 13,
+        "resistance": 8,
+        "speed": 14,
+        "move": 5
+      },
+      {
+        "max_mp": 143,
+        "attack": 13,
+        "defense": 11,
+        "magic": 13,
+        "resistance": 8,
+        "speed": 14,
+        "move": 5
+      },
+      {
+        "max_mp": 148,
+        "attack": 13,
+        "defense": 11,
+        "magic": 14,
+        "resistance": 8,
+        "speed": 14,
+        "move": 5
+      },
+      {
+        "max_mp": 153,
+        "attack": 13,
+        "defense": 12,
+        "magic": 14,
+        "resistance": 8,
+        "speed": 14,
+        "move": 5
+      },
+      {
+        "max_mp": 158,
+        "attack": 14,
+        "defense": 12,
+        "magic": 14,
+        "resistance": 9,
+        "speed": 14,
+        "move": 5
+      },
+      {
+        "max_mp": 164,
+        "attack": 14,
+        "defense": 12,
+        "magic": 14,
+        "resistance": 9,
+        "speed": 15,
+        "move": 5
+      },
+      {
+        "max_mp": 170,
+        "attack": 14,
+        "defense": 12,
+        "magic": 15,
+        "resistance": 9,
+        "speed": 15,
+        "move": 5
+      },
+      {
+        "max_mp": 176,
+        "attack": 15,
+        "defense": 12,
+        "magic": 15,
+        "resistance": 9,
+        "speed": 15,
+        "move": 5
+      },
+      {
+        "max_mp": 182,
+        "attack": 15,
+        "defense": 13,
+        "magic": 15,
+        "resistance": 9,
+        "speed": 15,
+        "move": 5
+      },
+      {
+        "max_mp": 188,
+        "attack": 16,
+        "defense": 13,
+        "magic": 15,
+        "resistance": 10,
+        "speed": 15,
+        "move": 5
+      },
+      {
+        "max_mp": 194,
+        "attack": 16,
+        "defense": 13,
+        "magic": 16,
+        "resistance": 10,
+        "speed": 15,
+        "move": 5
+      },
+      {
+        "max_mp": 200,
+        "attack": 16,
+        "defense": 13,
+        "magic": 16,
+        "resistance": 10,
+        "speed": 16,
+        "move": 5
+      }
+    ]
+  },
+  {
+    "id": "class_16",
+    "type_code": 1,
+    "adjustments": [
+      {
+        "max_mp": 60,
+        "attack": 4,
+        "defense": 2,
+        "magic": 6,
+        "resistance": 9,
+        "speed": 10,
+        "move": 4
+      },
+      {
+        "max_mp": 62,
+        "attack": 4,
+        "defense": 2,
+        "magic": 6,
+        "resistance": 10,
+        "speed": 10,
+        "move": 4
+      },
+      {
+        "max_mp": 64,
+        "attack": 4,
+        "defense": 2,
+        "magic": 7,
+        "resistance": 10,
+        "speed": 10,
+        "move": 4
+      },
+      {
+        "max_mp": 66,
+        "attack": 4,
+        "defense": 2,
+        "magic": 7,
+        "resistance": 10,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 68,
+        "attack": 5,
+        "defense": 2,
+        "magic": 7,
+        "resistance": 10,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 70,
+        "attack": 5,
+        "defense": 3,
+        "magic": 7,
+        "resistance": 11,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 72,
+        "attack": 5,
+        "defense": 3,
+        "magic": 8,
+        "resistance": 11,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 74,
+        "attack": 6,
+        "defense": 3,
+        "magic": 8,
+        "resistance": 11,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 76,
+        "attack": 6,
+        "defense": 3,
+        "magic": 8,
+        "resistance": 12,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 78,
+        "attack": 6,
+        "defense": 3,
+        "magic": 8,
+        "resistance": 12,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 80,
+        "attack": 6,
+        "defense": 3,
+        "magic": 9,
+        "resistance": 12,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 82,
+        "attack": 7,
+        "defense": 3,
+        "magic": 9,
+        "resistance": 12,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 84,
+        "attack": 7,
+        "defense": 3,
+        "magic": 9,
+        "resistance": 13,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 86,
+        "attack": 7,
+        "defense": 4,
+        "magic": 9,
+        "resistance": 13,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 88,
+        "attack": 7,
+        "defense": 4,
+        "magic": 10,
+        "resistance": 13,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 90,
+        "attack": 7,
+        "defense": 4,
+        "magic": 10,
+        "resistance": 13,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 93,
+        "attack": 7,
+        "defense": 4,
+        "magic": 10,
+        "resistance": 14,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 96,
+        "attack": 8,
+        "defense": 4,
+        "magic": 10,
+        "resistance": 14,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 99,
+        "attack": 8,
+        "defense": 4,
+        "magic": 11,
+        "resistance": 14,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 102,
+        "attack": 8,
+        "defense": 5,
+        "magic": 11,
+        "resistance": 14,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 105,
+        "attack": 8,
+        "defense": 5,
+        "magic": 11,
+        "resistance": 15,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 108,
+        "attack": 8,
+        "defense": 5,
+        "magic": 11,
+        "resistance": 15,
+        "speed": 14,
+        "move": 4
+      },
+      {
+        "max_mp": 112,
+        "attack": 8,
+        "defense": 5,
+        "magic": 12,
+        "resistance": 15,
+        "speed": 14,
+        "move": 4
+      },
+      {
+        "max_mp": 116,
+        "attack": 8,
+        "defense": 5,
+        "magic": 12,
+        "resistance": 16,
+        "speed": 14,
+        "move": 4
+      },
+      {
+        "max_mp": 120,
+        "attack": 9,
+        "defense": 5,
+        "magic": 12,
+        "resistance": 16,
+        "speed": 14,
+        "move": 4
+      },
+      {
+        "max_mp": 124,
+        "attack": 9,
+        "defense": 5,
+        "magic": 12,
+        "resistance": 17,
+        "speed": 14,
+        "move": 4
+      },
+      {
+        "max_mp": 128,
+        "attack": 9,
+        "defense": 5,
+        "magic": 13,
+        "resistance": 17,
+        "speed": 14,
+        "move": 4
+      },
+      {
+        "max_mp": 133,
+        "attack": 9,
+        "defense": 5,
+        "magic": 13,
+        "resistance": 17,
+        "speed": 15,
+        "move": 4
+      },
+      {
+        "max_mp": 138,
+        "attack": 10,
+        "defense": 5,
+        "magic": 13,
+        "resistance": 17,
+        "speed": 15,
+        "move": 4
+      },
+      {
+        "max_mp": 143,
+        "attack": 10,
+        "defense": 6,
+        "magic": 13,
+        "resistance": 18,
+        "speed": 15,
+        "move": 4
+      },
+      {
+        "max_mp": 148,
+        "attack": 10,
+        "defense": 6,
+        "magic": 14,
+        "resistance": 18,
+        "speed": 15,
+        "move": 4
+      },
+      {
+        "max_mp": 153,
+        "attack": 11,
+        "defense": 6,
+        "magic": 14,
+        "resistance": 18,
+        "speed": 15,
+        "move": 4
+      },
+      {
+        "max_mp": 158,
+        "attack": 11,
+        "defense": 6,
+        "magic": 14,
+        "resistance": 19,
+        "speed": 15,
+        "move": 4
+      },
+      {
+        "max_mp": 164,
+        "attack": 11,
+        "defense": 6,
+        "magic": 14,
+        "resistance": 19,
+        "speed": 16,
+        "move": 4
+      },
+      {
+        "max_mp": 170,
+        "attack": 11,
+        "defense": 6,
+        "magic": 15,
+        "resistance": 19,
+        "speed": 16,
+        "move": 4
+      },
+      {
+        "max_mp": 176,
+        "attack": 11,
+        "defense": 6,
+        "magic": 15,
+        "resistance": 20,
+        "speed": 16,
+        "move": 4
+      },
+      {
+        "max_mp": 182,
+        "attack": 12,
+        "defense": 7,
+        "magic": 15,
+        "resistance": 20,
+        "speed": 16,
+        "move": 4
+      },
+      {
+        "max_mp": 188,
+        "attack": 12,
+        "defense": 7,
+        "magic": 15,
+        "resistance": 21,
+        "speed": 16,
+        "move": 4
+      },
+      {
+        "max_mp": 194,
+        "attack": 12,
+        "defense": 7,
+        "magic": 16,
+        "resistance": 21,
+        "speed": 16,
+        "move": 4
+      },
+      {
+        "max_mp": 200,
+        "attack": 12,
+        "defense": 7,
+        "magic": 16,
+        "resistance": 21,
+        "speed": 17,
+        "move": 4
+      }
+    ]
+  },
+  {
+    "id": "class_17",
+    "type_code": 1,
+    "adjustments": [
+      {
+        "max_mp": 60,
+        "attack": 2,
+        "defense": 3,
+        "magic": 5,
+        "resistance": 5,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 62,
+        "attack": 2,
+        "defense": 3,
+        "magic": 5,
+        "resistance": 6,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 64,
+        "attack": 2,
+        "defense": 3,
+        "magic": 6,
+        "resistance": 6,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 66,
+        "attack": 2,
+        "defense": 3,
+        "magic": 6,
+        "resistance": 6,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 68,
+        "attack": 2,
+        "defense": 4,
+        "magic": 6,
+        "resistance": 6,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 70,
+        "attack": 2,
+        "defense": 4,
+        "magic": 6,
+        "resistance": 7,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 72,
+        "attack": 2,
+        "defense": 4,
+        "magic": 7,
+        "resistance": 7,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 74,
+        "attack": 3,
+        "defense": 4,
+        "magic": 7,
+        "resistance": 7,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 76,
+        "attack": 3,
+        "defense": 4,
+        "magic": 7,
+        "resistance": 8,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 78,
+        "attack": 3,
+        "defense": 4,
+        "magic": 7,
+        "resistance": 8,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 80,
+        "attack": 3,
+        "defense": 4,
+        "magic": 8,
+        "resistance": 8,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 82,
+        "attack": 4,
+        "defense": 4,
+        "magic": 8,
+        "resistance": 8,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 84,
+        "attack": 4,
+        "defense": 5,
+        "magic": 8,
+        "resistance": 8,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 86,
+        "attack": 4,
+        "defense": 5,
+        "magic": 8,
+        "resistance": 9,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 88,
+        "attack": 4,
+        "defense": 5,
+        "magic": 9,
+        "resistance": 9,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 90,
+        "attack": 4,
+        "defense": 5,
+        "magic": 9,
+        "resistance": 9,
+        "speed": 14,
+        "move": 4
+      },
+      {
+        "max_mp": 93,
+        "attack": 5,
+        "defense": 6,
+        "magic": 9,
+        "resistance": 9,
+        "speed": 14,
+        "move": 4
+      },
+      {
+        "max_mp": 96,
+        "attack": 5,
+        "defense": 6,
+        "magic": 9,
+        "resistance": 10,
+        "speed": 14,
+        "move": 4
+      },
+      {
+        "max_mp": 99,
+        "attack": 5,
+        "defense": 6,
+        "magic": 10,
+        "resistance": 10,
+        "speed": 14,
+        "move": 4
+      },
+      {
+        "max_mp": 102,
+        "attack": 6,
+        "defense": 6,
+        "magic": 10,
+        "resistance": 10,
+        "speed": 14,
+        "move": 4
+      },
+      {
+        "max_mp": 105,
+        "attack": 6,
+        "defense": 6,
+        "magic": 10,
+        "resistance": 11,
+        "speed": 14,
+        "move": 4
+      },
+      {
+        "max_mp": 108,
+        "attack": 6,
+        "defense": 6,
+        "magic": 10,
+        "resistance": 11,
+        "speed": 15,
+        "move": 4
+      },
+      {
+        "max_mp": 112,
+        "attack": 6,
+        "defense": 6,
+        "magic": 11,
+        "resistance": 11,
+        "speed": 15,
+        "move": 4
+      },
+      {
+        "max_mp": 116,
+        "attack": 6,
+        "defense": 6,
+        "magic": 11,
+        "resistance": 12,
+        "speed": 15,
+        "move": 4
+      },
+      {
+        "max_mp": 120,
+        "attack": 6,
+        "defense": 7,
+        "magic": 11,
+        "resistance": 12,
+        "speed": 15,
+        "move": 4
+      },
+      {
+        "max_mp": 124,
+        "attack": 7,
+        "defense": 7,
+        "magic": 11,
+        "resistance": 13,
+        "speed": 15,
+        "move": 4
+      },
+      {
+        "max_mp": 128,
+        "attack": 7,
+        "defense": 7,
+        "magic": 12,
+        "resistance": 13,
+        "speed": 15,
+        "move": 4
+      },
+      {
+        "max_mp": 133,
+        "attack": 7,
+        "defense": 7,
+        "magic": 12,
+        "resistance": 13,
+        "speed": 16,
+        "move": 4
+      },
+      {
+        "max_mp": 138,
+        "attack": 7,
+        "defense": 8,
+        "magic": 12,
+        "resistance": 13,
+        "speed": 16,
+        "move": 4
+      },
+      {
+        "max_mp": 143,
+        "attack": 7,
+        "defense": 8,
+        "magic": 12,
+        "resistance": 14,
+        "speed": 16,
+        "move": 4
+      },
+      {
+        "max_mp": 148,
+        "attack": 7,
+        "defense": 8,
+        "magic": 13,
+        "resistance": 14,
+        "speed": 16,
+        "move": 4
+      },
+      {
+        "max_mp": 153,
+        "attack": 8,
+        "defense": 9,
+        "magic": 13,
+        "resistance": 14,
+        "speed": 16,
+        "move": 4
+      },
+      {
+        "max_mp": 158,
+        "attack": 8,
+        "defense": 9,
+        "magic": 13,
+        "resistance": 15,
+        "speed": 16,
+        "move": 4
+      },
+      {
+        "max_mp": 164,
+        "attack": 8,
+        "defense": 9,
+        "magic": 13,
+        "resistance": 15,
+        "speed": 17,
+        "move": 4
+      },
+      {
+        "max_mp": 170,
+        "attack": 8,
+        "defense": 9,
+        "magic": 14,
+        "resistance": 15,
+        "speed": 17,
+        "move": 4
+      },
+      {
+        "max_mp": 176,
+        "attack": 8,
+        "defense": 9,
+        "magic": 14,
+        "resistance": 16,
+        "speed": 17,
+        "move": 4
+      },
+      {
+        "max_mp": 182,
+        "attack": 8,
+        "defense": 10,
+        "magic": 14,
+        "resistance": 16,
+        "speed": 17,
+        "move": 4
+      },
+      {
+        "max_mp": 188,
+        "attack": 9,
+        "defense": 10,
+        "magic": 14,
+        "resistance": 17,
+        "speed": 17,
+        "move": 4
+      },
+      {
+        "max_mp": 194,
+        "attack": 9,
+        "defense": 10,
+        "magic": 15,
+        "resistance": 17,
+        "speed": 17,
+        "move": 4
+      },
+      {
+        "max_mp": 200,
+        "attack": 9,
+        "defense": 10,
+        "magic": 15,
+        "resistance": 17,
+        "speed": 18,
+        "move": 4
+      }
+    ]
+  },
+  {
+    "id": "class_18",
+    "type_code": 1,
+    "adjustments": [
+      {
+        "max_mp": 60,
+        "attack": 1,
+        "defense": 2,
+        "magic": 7,
+        "resistance": 4,
+        "speed": 7,
+        "move": 4
+      },
+      {
+        "max_mp": 62,
+        "attack": 1,
+        "defense": 2,
+        "magic": 8,
+        "resistance": 4,
+        "speed": 7,
+        "move": 4
+      },
+      {
+        "max_mp": 64,
+        "attack": 1,
+        "defense": 2,
+        "magic": 8,
+        "resistance": 5,
+        "speed": 7,
+        "move": 4
+      },
+      {
+        "max_mp": 66,
+        "attack": 1,
+        "defense": 2,
+        "magic": 8,
+        "resistance": 5,
+        "speed": 8,
+        "move": 4
+      },
+      {
+        "max_mp": 68,
+        "attack": 1,
+        "defense": 3,
+        "magic": 8,
+        "resistance": 5,
+        "speed": 8,
+        "move": 4
+      },
+      {
+        "max_mp": 70,
+        "attack": 1,
+        "defense": 3,
+        "magic": 9,
+        "resistance": 5,
+        "speed": 8,
+        "move": 4
+      },
+      {
+        "max_mp": 72,
+        "attack": 2,
+        "defense": 3,
+        "magic": 9,
+        "resistance": 5,
+        "speed": 8,
+        "move": 4
+      },
+      {
+        "max_mp": 74,
+        "attack": 2,
+        "defense": 3,
+        "magic": 9,
+        "resistance": 6,
+        "speed": 8,
+        "move": 4
+      },
+      {
+        "max_mp": 76,
+        "attack": 2,
+        "defense": 3,
+        "magic": 10,
+        "resistance": 6,
+        "speed": 8,
+        "move": 4
+      },
+      {
+        "max_mp": 78,
+        "attack": 2,
+        "defense": 3,
+        "magic": 10,
+        "resistance": 6,
+        "speed": 9,
+        "move": 4
+      },
+      {
+        "max_mp": 80,
+        "attack": 2,
+        "defense": 4,
+        "magic": 10,
+        "resistance": 6,
+        "speed": 9,
+        "move": 4
+      },
+      {
+        "max_mp": 82,
+        "attack": 2,
+        "defense": 4,
+        "magic": 10,
+        "resistance": 7,
+        "speed": 9,
+        "move": 4
+      },
+      {
+        "max_mp": 84,
+        "attack": 2,
+        "defense": 4,
+        "magic": 11,
+        "resistance": 7,
+        "speed": 9,
+        "move": 4
+      },
+      {
+        "max_mp": 86,
+        "attack": 3,
+        "defense": 4,
+        "magic": 11,
+        "resistance": 7,
+        "speed": 9,
+        "move": 4
+      },
+      {
+        "max_mp": 88,
+        "attack": 3,
+        "defense": 5,
+        "magic": 11,
+        "resistance": 7,
+        "speed": 9,
+        "move": 4
+      },
+      {
+        "max_mp": 90,
+        "attack": 3,
+        "defense": 5,
+        "magic": 11,
+        "resistance": 7,
+        "speed": 10,
+        "move": 4
+      },
+      {
+        "max_mp": 93,
+        "attack": 3,
+        "defense": 5,
+        "magic": 12,
+        "resistance": 7,
+        "speed": 10,
+        "move": 4
+      },
+      {
+        "max_mp": 96,
+        "attack": 3,
+        "defense": 5,
+        "magic": 12,
+        "resistance": 8,
+        "speed": 10,
+        "move": 4
+      },
+      {
+        "max_mp": 99,
+        "attack": 4,
+        "defense": 5,
+        "magic": 12,
+        "resistance": 8,
+        "speed": 10,
+        "move": 4
+      },
+      {
+        "max_mp": 102,
+        "attack": 4,
+        "defense": 5,
+        "magic": 13,
+        "resistance": 8,
+        "speed": 10,
+        "move": 4
+      },
+      {
+        "max_mp": 105,
+        "attack": 4,
+        "defense": 6,
+        "magic": 13,
+        "resistance": 8,
+        "speed": 10,
+        "move": 4
+      },
+      {
+        "max_mp": 108,
+        "attack": 4,
+        "defense": 6,
+        "magic": 13,
+        "resistance": 8,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 112,
+        "attack": 4,
+        "defense": 6,
+        "magic": 14,
+        "resistance": 8,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 116,
+        "attack": 4,
+        "defense": 6,
+        "magic": 14,
+        "resistance": 9,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 120,
+        "attack": 4,
+        "defense": 6,
+        "magic": 14,
+        "resistance": 9,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 124,
+        "attack": 4,
+        "defense": 7,
+        "magic": 14,
+        "resistance": 9,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 128,
+        "attack": 4,
+        "defense": 7,
+        "magic": 15,
+        "resistance": 9,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 133,
+        "attack": 4,
+        "defense": 7,
+        "magic": 15,
+        "resistance": 9,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 138,
+        "attack": 5,
+        "defense": 7,
+        "magic": 15,
+        "resistance": 10,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 143,
+        "attack": 5,
+        "defense": 7,
+        "magic": 16,
+        "resistance": 10,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 148,
+        "attack": 5,
+        "defense": 8,
+        "magic": 16,
+        "resistance": 10,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 153,
+        "attack": 5,
+        "defense": 8,
+        "magic": 16,
+        "resistance": 11,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 158,
+        "attack": 5,
+        "defense": 8,
+        "magic": 17,
+        "resistance": 11,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 164,
+        "attack": 5,
+        "defense": 8,
+        "magic": 17,
+        "resistance": 11,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 170,
+        "attack": 6,
+        "defense": 8,
+        "magic": 17,
+        "resistance": 11,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 176,
+        "attack": 6,
+        "defense": 8,
+        "magic": 18,
+        "resistance": 11,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 182,
+        "attack": 6,
+        "defense": 9,
+        "magic": 18,
+        "resistance": 11,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 188,
+        "attack": 6,
+        "defense": 9,
+        "magic": 18,
+        "resistance": 12,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 194,
+        "attack": 6,
+        "defense": 9,
+        "magic": 19,
+        "resistance": 12,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 200,
+        "attack": 6,
+        "defense": 9,
+        "magic": 19,
+        "resistance": 12,
+        "speed": 14,
+        "move": 4
+      }
+    ]
+  },
+  {
+    "id": "class_19",
+    "type_code": 1,
+    "adjustments": [
+      {
+        "max_mp": 60,
+        "attack": 9,
+        "defense": 8,
+        "magic": 5,
+        "resistance": 5,
+        "speed": 10,
+        "move": 4
+      },
+      {
+        "max_mp": 62,
+        "attack": 10,
+        "defense": 9,
+        "magic": 5,
+        "resistance": 5,
+        "speed": 10,
+        "move": 4
+      },
+      {
+        "max_mp": 64,
+        "attack": 10,
+        "defense": 9,
+        "magic": 6,
+        "resistance": 5,
+        "speed": 10,
+        "move": 4
+      },
+      {
+        "max_mp": 66,
+        "attack": 10,
+        "defense": 9,
+        "magic": 6,
+        "resistance": 5,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 68,
+        "attack": 10,
+        "defense": 9,
+        "magic": 6,
+        "resistance": 6,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 70,
+        "attack": 11,
+        "defense": 9,
+        "magic": 6,
+        "resistance": 6,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 72,
+        "attack": 11,
+        "defense": 9,
+        "magic": 7,
+        "resistance": 6,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 74,
+        "attack": 11,
+        "defense": 10,
+        "magic": 7,
+        "resistance": 7,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 76,
+        "attack": 12,
+        "defense": 10,
+        "magic": 7,
+        "resistance": 7,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 78,
+        "attack": 12,
+        "defense": 10,
+        "magic": 7,
+        "resistance": 7,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 80,
+        "attack": 12,
+        "defense": 10,
+        "magic": 8,
+        "resistance": 7,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 82,
+        "attack": 12,
+        "defense": 11,
+        "magic": 8,
+        "resistance": 7,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 84,
+        "attack": 13,
+        "defense": 11,
+        "magic": 8,
+        "resistance": 8,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 86,
+        "attack": 13,
+        "defense": 12,
+        "magic": 8,
+        "resistance": 8,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 88,
+        "attack": 13,
+        "defense": 12,
+        "magic": 9,
+        "resistance": 8,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 90,
+        "attack": 13,
+        "defense": 12,
+        "magic": 9,
+        "resistance": 8,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 93,
+        "attack": 14,
+        "defense": 12,
+        "magic": 9,
+        "resistance": 8,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 96,
+        "attack": 14,
+        "defense": 13,
+        "magic": 9,
+        "resistance": 9,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 99,
+        "attack": 14,
+        "defense": 13,
+        "magic": 10,
+        "resistance": 9,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 102,
+        "attack": 15,
+        "defense": 13,
+        "magic": 10,
+        "resistance": 9,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 105,
+        "attack": 15,
+        "defense": 13,
+        "magic": 10,
+        "resistance": 10,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 108,
+        "attack": 15,
+        "defense": 13,
+        "magic": 10,
+        "resistance": 10,
+        "speed": 14,
+        "move": 4
+      },
+      {
+        "max_mp": 112,
+        "attack": 15,
+        "defense": 13,
+        "magic": 11,
+        "resistance": 10,
+        "speed": 14,
+        "move": 4
+      },
+      {
+        "max_mp": 116,
+        "attack": 15,
+        "defense": 14,
+        "magic": 11,
+        "resistance": 10,
+        "speed": 14,
+        "move": 4
+      },
+      {
+        "max_mp": 120,
+        "attack": 16,
+        "defense": 14,
+        "magic": 11,
+        "resistance": 10,
+        "speed": 14,
+        "move": 4
+      },
+      {
+        "max_mp": 124,
+        "attack": 16,
+        "defense": 14,
+        "magic": 12,
+        "resistance": 10,
+        "speed": 14,
+        "move": 4
+      },
+      {
+        "max_mp": 128,
+        "attack": 17,
+        "defense": 14,
+        "magic": 12,
+        "resistance": 11,
+        "speed": 14,
+        "move": 4
+      },
+      {
+        "max_mp": 133,
+        "attack": 17,
+        "defense": 14,
+        "magic": 12,
+        "resistance": 11,
+        "speed": 15,
+        "move": 4
+      },
+      {
+        "max_mp": 138,
+        "attack": 17,
+        "defense": 15,
+        "magic": 12,
+        "resistance": 11,
+        "speed": 15,
+        "move": 4
+      },
+      {
+        "max_mp": 143,
+        "attack": 18,
+        "defense": 15,
+        "magic": 12,
+        "resistance": 11,
+        "speed": 15,
+        "move": 4
+      },
+      {
+        "max_mp": 148,
+        "attack": 18,
+        "defense": 16,
+        "magic": 13,
+        "resistance": 11,
+        "speed": 15,
+        "move": 4
+      },
+      {
+        "max_mp": 153,
+        "attack": 18,
+        "defense": 16,
+        "magic": 13,
+        "resistance": 12,
+        "speed": 15,
+        "move": 4
+      },
+      {
+        "max_mp": 158,
+        "attack": 19,
+        "defense": 16,
+        "magic": 13,
+        "resistance": 12,
+        "speed": 15,
+        "move": 4
+      },
+      {
+        "max_mp": 164,
+        "attack": 19,
+        "defense": 16,
+        "magic": 13,
+        "resistance": 12,
+        "speed": 16,
+        "move": 4
+      },
+      {
+        "max_mp": 170,
+        "attack": 19,
+        "defense": 16,
+        "magic": 14,
+        "resistance": 12,
+        "speed": 16,
+        "move": 4
+      },
+      {
+        "max_mp": 176,
+        "attack": 19,
+        "defense": 17,
+        "magic": 14,
+        "resistance": 13,
+        "speed": 16,
+        "move": 4
+      },
+      {
+        "max_mp": 182,
+        "attack": 20,
+        "defense": 17,
+        "magic": 14,
+        "resistance": 13,
+        "speed": 16,
+        "move": 4
+      },
+      {
+        "max_mp": 188,
+        "attack": 20,
+        "defense": 17,
+        "magic": 15,
+        "resistance": 13,
+        "speed": 16,
+        "move": 4
+      },
+      {
+        "max_mp": 194,
+        "attack": 20,
+        "defense": 18,
+        "magic": 15,
+        "resistance": 13,
+        "speed": 16,
+        "move": 4
+      },
+      {
+        "max_mp": 200,
+        "attack": 20,
+        "defense": 18,
+        "magic": 15,
+        "resistance": 13,
+        "speed": 17,
+        "move": 4
+      }
+    ]
+  },
+  {
+    "id": "class_20",
+    "type_code": 1,
+    "adjustments": [
+      {
+        "max_mp": 60,
+        "attack": 9,
+        "defense": 5,
+        "magic": 5,
+        "resistance": 6,
+        "speed": 11,
+        "move": 5
+      },
+      {
+        "max_mp": 62,
+        "attack": 10,
+        "defense": 5,
+        "magic": 5,
+        "resistance": 6,
+        "speed": 11,
+        "move": 5
+      },
+      {
+        "max_mp": 64,
+        "attack": 10,
+        "defense": 5,
+        "magic": 5,
+        "resistance": 7,
+        "speed": 11,
+        "move": 5
+      },
+      {
+        "max_mp": 66,
+        "attack": 10,
+        "defense": 5,
+        "magic": 6,
+        "resistance": 7,
+        "speed": 12,
+        "move": 5
+      },
+      {
+        "max_mp": 68,
+        "attack": 10,
+        "defense": 6,
+        "magic": 6,
+        "resistance": 7,
+        "speed": 12,
+        "move": 5
+      },
+      {
+        "max_mp": 70,
+        "attack": 11,
+        "defense": 6,
+        "magic": 6,
+        "resistance": 7,
+        "speed": 12,
+        "move": 5
+      },
+      {
+        "max_mp": 72,
+        "attack": 11,
+        "defense": 6,
+        "magic": 6,
+        "resistance": 8,
+        "speed": 12,
+        "move": 5
+      },
+      {
+        "max_mp": 74,
+        "attack": 11,
+        "defense": 6,
+        "magic": 7,
+        "resistance": 8,
+        "speed": 12,
+        "move": 5
+      },
+      {
+        "max_mp": 76,
+        "attack": 11,
+        "defense": 7,
+        "magic": 7,
+        "resistance": 8,
+        "speed": 12,
+        "move": 5
+      },
+      {
+        "max_mp": 78,
+        "attack": 11,
+        "defense": 7,
+        "magic": 7,
+        "resistance": 8,
+        "speed": 13,
+        "move": 5
+      },
+      {
+        "max_mp": 80,
+        "attack": 12,
+        "defense": 7,
+        "magic": 7,
+        "resistance": 8,
+        "speed": 13,
+        "move": 5
+      },
+      {
+        "max_mp": 82,
+        "attack": 12,
+        "defense": 8,
+        "magic": 7,
+        "resistance": 9,
+        "speed": 13,
+        "move": 5
+      },
+      {
+        "max_mp": 84,
+        "attack": 12,
+        "defense": 8,
+        "magic": 8,
+        "resistance": 9,
+        "speed": 13,
+        "move": 5
+      },
+      {
+        "max_mp": 86,
+        "attack": 13,
+        "defense": 8,
+        "magic": 8,
+        "resistance": 9,
+        "speed": 13,
+        "move": 5
+      },
+      {
+        "max_mp": 88,
+        "attack": 13,
+        "defense": 8,
+        "magic": 8,
+        "resistance": 10,
+        "speed": 13,
+        "move": 5
+      },
+      {
+        "max_mp": 90,
+        "attack": 13,
+        "defense": 8,
+        "magic": 8,
+        "resistance": 10,
+        "speed": 14,
+        "move": 5
+      },
+      {
+        "max_mp": 93,
+        "attack": 13,
+        "defense": 9,
+        "magic": 8,
+        "resistance": 10,
+        "speed": 14,
+        "move": 5
+      },
+      {
+        "max_mp": 96,
+        "attack": 13,
+        "defense": 9,
+        "magic": 9,
+        "resistance": 10,
+        "speed": 14,
+        "move": 5
+      },
+      {
+        "max_mp": 99,
+        "attack": 13,
+        "defense": 9,
+        "magic": 9,
+        "resistance": 11,
+        "speed": 14,
+        "move": 5
+      },
+      {
+        "max_mp": 102,
+        "attack": 14,
+        "defense": 10,
+        "magic": 9,
+        "resistance": 11,
+        "speed": 14,
+        "move": 5
+      },
+      {
+        "max_mp": 105,
+        "attack": 14,
+        "defense": 10,
+        "magic": 10,
+        "resistance": 11,
+        "speed": 14,
+        "move": 5
+      },
+      {
+        "max_mp": 108,
+        "attack": 14,
+        "defense": 10,
+        "magic": 10,
+        "resistance": 11,
+        "speed": 15,
+        "move": 5
+      },
+      {
+        "max_mp": 112,
+        "attack": 14,
+        "defense": 10,
+        "magic": 10,
+        "resistance": 12,
+        "speed": 15,
+        "move": 5
+      },
+      {
+        "max_mp": 116,
+        "attack": 14,
+        "defense": 11,
+        "magic": 10,
+        "resistance": 12,
+        "speed": 15,
+        "move": 5
+      },
+      {
+        "max_mp": 120,
+        "attack": 15,
+        "defense": 11,
+        "magic": 10,
+        "resistance": 12,
+        "speed": 15,
+        "move": 5
+      },
+      {
+        "max_mp": 124,
+        "attack": 15,
+        "defense": 11,
+        "magic": 10,
+        "resistance": 13,
+        "speed": 15,
+        "move": 5
+      },
+      {
+        "max_mp": 128,
+        "attack": 15,
+        "defense": 11,
+        "magic": 11,
+        "resistance": 13,
+        "speed": 15,
+        "move": 5
+      },
+      {
+        "max_mp": 133,
+        "attack": 15,
+        "defense": 11,
+        "magic": 11,
+        "resistance": 13,
+        "speed": 16,
+        "move": 5
+      },
+      {
+        "max_mp": 138,
+        "attack": 16,
+        "defense": 12,
+        "magic": 11,
+        "resistance": 13,
+        "speed": 16,
+        "move": 5
+      },
+      {
+        "max_mp": 143,
+        "attack": 16,
+        "defense": 12,
+        "magic": 11,
+        "resistance": 14,
+        "speed": 16,
+        "move": 5
+      },
+      {
+        "max_mp": 148,
+        "attack": 16,
+        "defense": 13,
+        "magic": 11,
+        "resistance": 14,
+        "speed": 16,
+        "move": 5
+      },
+      {
+        "max_mp": 153,
+        "attack": 16,
+        "defense": 13,
+        "magic": 12,
+        "resistance": 14,
+        "speed": 16,
+        "move": 5
+      },
+      {
+        "max_mp": 158,
+        "attack": 17,
+        "defense": 13,
+        "magic": 12,
+        "resistance": 14,
+        "speed": 16,
+        "move": 5
+      },
+      {
+        "max_mp": 164,
+        "attack": 17,
+        "defense": 13,
+        "magic": 12,
+        "resistance": 14,
+        "speed": 17,
+        "move": 5
+      },
+      {
+        "max_mp": 170,
+        "attack": 17,
+        "defense": 14,
+        "magic": 12,
+        "resistance": 15,
+        "speed": 17,
+        "move": 5
+      },
+      {
+        "max_mp": 176,
+        "attack": 18,
+        "defense": 14,
+        "magic": 12,
+        "resistance": 15,
+        "speed": 17,
+        "move": 5
+      },
+      {
+        "max_mp": 182,
+        "attack": 18,
+        "defense": 14,
+        "magic": 13,
+        "resistance": 15,
+        "speed": 17,
+        "move": 5
+      },
+      {
+        "max_mp": 188,
+        "attack": 18,
+        "defense": 14,
+        "magic": 13,
+        "resistance": 16,
+        "speed": 17,
+        "move": 5
+      },
+      {
+        "max_mp": 194,
+        "attack": 19,
+        "defense": 15,
+        "magic": 13,
+        "resistance": 16,
+        "speed": 17,
+        "move": 5
+      },
+      {
+        "max_mp": 200,
+        "attack": 19,
+        "defense": 15,
+        "magic": 13,
+        "resistance": 16,
+        "speed": 18,
+        "move": 5
+      }
+    ]
+  },
+  {
+    "id": "class_21",
+    "type_code": 1,
+    "adjustments": [
+      {
+        "max_mp": 60,
+        "attack": 9,
+        "defense": 8,
+        "magic": 4,
+        "resistance": 6,
+        "speed": 13,
+        "move": 5
+      },
+      {
+        "max_mp": 62,
+        "attack": 10,
+        "defense": 9,
+        "magic": 4,
+        "resistance": 6,
+        "speed": 13,
+        "move": 5
+      },
+      {
+        "max_mp": 64,
+        "attack": 10,
+        "defense": 9,
+        "magic": 5,
+        "resistance": 6,
+        "speed": 13,
+        "move": 5
+      },
+      {
+        "max_mp": 66,
+        "attack": 10,
+        "defense": 9,
+        "magic": 5,
+        "resistance": 6,
+        "speed": 14,
+        "move": 5
+      },
+      {
+        "max_mp": 68,
+        "attack": 11,
+        "defense": 9,
+        "magic": 5,
+        "resistance": 6,
+        "speed": 14,
+        "move": 5
+      },
+      {
+        "max_mp": 70,
+        "attack": 11,
+        "defense": 9,
+        "magic": 5,
+        "resistance": 7,
+        "speed": 14,
+        "move": 5
+      },
+      {
+        "max_mp": 72,
+        "attack": 11,
+        "defense": 10,
+        "magic": 5,
+        "resistance": 7,
+        "speed": 14,
+        "move": 5
+      },
+      {
+        "max_mp": 74,
+        "attack": 11,
+        "defense": 10,
+        "magic": 6,
+        "resistance": 7,
+        "speed": 14,
+        "move": 5
+      },
+      {
+        "max_mp": 76,
+        "attack": 12,
+        "defense": 10,
+        "magic": 6,
+        "resistance": 8,
+        "speed": 14,
+        "move": 5
+      },
+      {
+        "max_mp": 78,
+        "attack": 12,
+        "defense": 10,
+        "magic": 6,
+        "resistance": 8,
+        "speed": 15,
+        "move": 5
+      },
+      {
+        "max_mp": 80,
+        "attack": 12,
+        "defense": 11,
+        "magic": 6,
+        "resistance": 8,
+        "speed": 15,
+        "move": 5
+      },
+      {
+        "max_mp": 82,
+        "attack": 12,
+        "defense": 11,
+        "magic": 6,
+        "resistance": 9,
+        "speed": 15,
+        "move": 5
+      },
+      {
+        "max_mp": 84,
+        "attack": 12,
+        "defense": 11,
+        "magic": 7,
+        "resistance": 9,
+        "speed": 15,
+        "move": 5
+      },
+      {
+        "max_mp": 86,
+        "attack": 13,
+        "defense": 11,
+        "magic": 7,
+        "resistance": 9,
+        "speed": 15,
+        "move": 5
+      },
+      {
+        "max_mp": 88,
+        "attack": 13,
+        "defense": 12,
+        "magic": 7,
+        "resistance": 10,
+        "speed": 15,
+        "move": 5
+      },
+      {
+        "max_mp": 90,
+        "attack": 13,
+        "defense": 12,
+        "magic": 7,
+        "resistance": 10,
+        "speed": 16,
+        "move": 5
+      },
+      {
+        "max_mp": 93,
+        "attack": 14,
+        "defense": 12,
+        "magic": 7,
+        "resistance": 10,
+        "speed": 16,
+        "move": 5
+      },
+      {
+        "max_mp": 96,
+        "attack": 14,
+        "defense": 12,
+        "magic": 8,
+        "resistance": 10,
+        "speed": 16,
+        "move": 5
+      },
+      {
+        "max_mp": 99,
+        "attack": 14,
+        "defense": 13,
+        "magic": 8,
+        "resistance": 10,
+        "speed": 16,
+        "move": 5
+      },
+      {
+        "max_mp": 102,
+        "attack": 15,
+        "defense": 13,
+        "magic": 8,
+        "resistance": 11,
+        "speed": 16,
+        "move": 5
+      },
+      {
+        "max_mp": 105,
+        "attack": 15,
+        "defense": 13,
+        "magic": 9,
+        "resistance": 11,
+        "speed": 16,
+        "move": 5
+      },
+      {
+        "max_mp": 108,
+        "attack": 15,
+        "defense": 13,
+        "magic": 9,
+        "resistance": 11,
+        "speed": 17,
+        "move": 5
+      },
+      {
+        "max_mp": 112,
+        "attack": 15,
+        "defense": 14,
+        "magic": 9,
+        "resistance": 11,
+        "speed": 17,
+        "move": 5
+      },
+      {
+        "max_mp": 116,
+        "attack": 15,
+        "defense": 14,
+        "magic": 9,
+        "resistance": 12,
+        "speed": 17,
+        "move": 5
+      },
+      {
+        "max_mp": 120,
+        "attack": 16,
+        "defense": 14,
+        "magic": 9,
+        "resistance": 12,
+        "speed": 17,
+        "move": 5
+      },
+      {
+        "max_mp": 124,
+        "attack": 16,
+        "defense": 15,
+        "magic": 9,
+        "resistance": 12,
+        "speed": 17,
+        "move": 5
+      },
+      {
+        "max_mp": 128,
+        "attack": 16,
+        "defense": 15,
+        "magic": 10,
+        "resistance": 12,
+        "speed": 17,
+        "move": 5
+      },
+      {
+        "max_mp": 133,
+        "attack": 16,
+        "defense": 15,
+        "magic": 10,
+        "resistance": 12,
+        "speed": 18,
+        "move": 5
+      },
+      {
+        "max_mp": 138,
+        "attack": 17,
+        "defense": 15,
+        "magic": 10,
+        "resistance": 13,
+        "speed": 18,
+        "move": 5
+      },
+      {
+        "max_mp": 143,
+        "attack": 17,
+        "defense": 16,
+        "magic": 10,
+        "resistance": 13,
+        "speed": 18,
+        "move": 5
+      },
+      {
+        "max_mp": 148,
+        "attack": 17,
+        "defense": 16,
+        "magic": 10,
+        "resistance": 14,
+        "speed": 18,
+        "move": 5
+      },
+      {
+        "max_mp": 153,
+        "attack": 17,
+        "defense": 16,
+        "magic": 11,
+        "resistance": 14,
+        "speed": 18,
+        "move": 5
+      },
+      {
+        "max_mp": 158,
+        "attack": 18,
+        "defense": 16,
+        "magic": 11,
+        "resistance": 14,
+        "speed": 18,
+        "move": 5
+      },
+      {
+        "max_mp": 164,
+        "attack": 18,
+        "defense": 16,
+        "magic": 11,
+        "resistance": 14,
+        "speed": 19,
+        "move": 5
+      },
+      {
+        "max_mp": 170,
+        "attack": 18,
+        "defense": 17,
+        "magic": 11,
+        "resistance": 15,
+        "speed": 19,
+        "move": 5
+      },
+      {
+        "max_mp": 176,
+        "attack": 19,
+        "defense": 17,
+        "magic": 11,
+        "resistance": 15,
+        "speed": 19,
+        "move": 5
+      },
+      {
+        "max_mp": 182,
+        "attack": 19,
+        "defense": 17,
+        "magic": 12,
+        "resistance": 15,
+        "speed": 19,
+        "move": 5
+      },
+      {
+        "max_mp": 188,
+        "attack": 19,
+        "defense": 17,
+        "magic": 12,
+        "resistance": 16,
+        "speed": 19,
+        "move": 5
+      },
+      {
+        "max_mp": 194,
+        "attack": 20,
+        "defense": 18,
+        "magic": 12,
+        "resistance": 16,
+        "speed": 19,
+        "move": 5
+      },
+      {
+        "max_mp": 200,
+        "attack": 20,
+        "defense": 18,
+        "magic": 12,
+        "resistance": 16,
+        "speed": 20,
+        "move": 5
+      }
+    ]
+  },
+  {
+    "id": "class_22",
+    "type_code": 1,
+    "adjustments": [
+      {
+        "max_mp": 60,
+        "attack": 3,
+        "defense": 2,
+        "magic": 6,
+        "resistance": 3,
+        "speed": 12,
+        "move": 3
+      },
+      {
+        "max_mp": 62,
+        "attack": 3,
+        "defense": 2,
+        "magic": 7,
+        "resistance": 3,
+        "speed": 12,
+        "move": 3
+      },
+      {
+        "max_mp": 64,
+        "attack": 4,
+        "defense": 2,
+        "magic": 7,
+        "resistance": 3,
+        "speed": 12,
+        "move": 3
+      },
+      {
+        "max_mp": 66,
+        "attack": 4,
+        "defense": 2,
+        "magic": 7,
+        "resistance": 3,
+        "speed": 13,
+        "move": 3
+      },
+      {
+        "max_mp": 68,
+        "attack": 4,
+        "defense": 2,
+        "magic": 7,
+        "resistance": 4,
+        "speed": 13,
+        "move": 3
+      },
+      {
+        "max_mp": 70,
+        "attack": 4,
+        "defense": 3,
+        "magic": 7,
+        "resistance": 4,
+        "speed": 13,
+        "move": 3
+      },
+      {
+        "max_mp": 72,
+        "attack": 4,
+        "defense": 3,
+        "magic": 8,
+        "resistance": 4,
+        "speed": 13,
+        "move": 3
+      },
+      {
+        "max_mp": 74,
+        "attack": 5,
+        "defense": 3,
+        "magic": 8,
+        "resistance": 4,
+        "speed": 13,
+        "move": 3
+      },
+      {
+        "max_mp": 76,
+        "attack": 5,
+        "defense": 3,
+        "magic": 8,
+        "resistance": 5,
+        "speed": 13,
+        "move": 3
+      },
+      {
+        "max_mp": 78,
+        "attack": 5,
+        "defense": 3,
+        "magic": 8,
+        "resistance": 5,
+        "speed": 14,
+        "move": 3
+      },
+      {
+        "max_mp": 80,
+        "attack": 5,
+        "defense": 3,
+        "magic": 9,
+        "resistance": 5,
+        "speed": 14,
+        "move": 3
+      },
+      {
+        "max_mp": 82,
+        "attack": 5,
+        "defense": 4,
+        "magic": 9,
+        "resistance": 5,
+        "speed": 14,
+        "move": 3
+      },
+      {
+        "max_mp": 84,
+        "attack": 6,
+        "defense": 4,
+        "magic": 9,
+        "resistance": 5,
+        "speed": 14,
+        "move": 3
+      },
+      {
+        "max_mp": 86,
+        "attack": 6,
+        "defense": 4,
+        "magic": 9,
+        "resistance": 6,
+        "speed": 14,
+        "move": 3
+      },
+      {
+        "max_mp": 88,
+        "attack": 6,
+        "defense": 4,
+        "magic": 10,
+        "resistance": 6,
+        "speed": 14,
+        "move": 3
+      },
+      {
+        "max_mp": 90,
+        "attack": 6,
+        "defense": 4,
+        "magic": 10,
+        "resistance": 6,
+        "speed": 15,
+        "move": 3
+      },
+      {
+        "max_mp": 93,
+        "attack": 6,
+        "defense": 5,
+        "magic": 10,
+        "resistance": 6,
+        "speed": 15,
+        "move": 3
+      },
+      {
+        "max_mp": 96,
+        "attack": 7,
+        "defense": 5,
+        "magic": 10,
+        "resistance": 6,
+        "speed": 15,
+        "move": 3
+      },
+      {
+        "max_mp": 99,
+        "attack": 7,
+        "defense": 5,
+        "magic": 11,
+        "resistance": 6,
+        "speed": 15,
+        "move": 3
+      },
+      {
+        "max_mp": 102,
+        "attack": 7,
+        "defense": 5,
+        "magic": 11,
+        "resistance": 7,
+        "speed": 15,
+        "move": 3
+      },
+      {
+        "max_mp": 105,
+        "attack": 7,
+        "defense": 6,
+        "magic": 11,
+        "resistance": 7,
+        "speed": 15,
+        "move": 3
+      },
+      {
+        "max_mp": 108,
+        "attack": 7,
+        "defense": 6,
+        "magic": 11,
+        "resistance": 7,
+        "speed": 16,
+        "move": 3
+      },
+      {
+        "max_mp": 112,
+        "attack": 7,
+        "defense": 6,
+        "magic": 12,
+        "resistance": 7,
+        "speed": 16,
+        "move": 3
+      },
+      {
+        "max_mp": 116,
+        "attack": 8,
+        "defense": 6,
+        "magic": 12,
+        "resistance": 7,
+        "speed": 16,
+        "move": 3
+      },
+      {
+        "max_mp": 120,
+        "attack": 8,
+        "defense": 6,
+        "magic": 12,
+        "resistance": 7,
+        "speed": 16,
+        "move": 3
+      },
+      {
+        "max_mp": 124,
+        "attack": 8,
+        "defense": 6,
+        "magic": 12,
+        "resistance": 8,
+        "speed": 16,
+        "move": 3
+      },
+      {
+        "max_mp": 128,
+        "attack": 8,
+        "defense": 6,
+        "magic": 13,
+        "resistance": 8,
+        "speed": 16,
+        "move": 3
+      },
+      {
+        "max_mp": 133,
+        "attack": 8,
+        "defense": 6,
+        "magic": 13,
+        "resistance": 8,
+        "speed": 17,
+        "move": 3
+      },
+      {
+        "max_mp": 138,
+        "attack": 9,
+        "defense": 6,
+        "magic": 13,
+        "resistance": 8,
+        "speed": 17,
+        "move": 3
+      },
+      {
+        "max_mp": 143,
+        "attack": 9,
+        "defense": 7,
+        "magic": 13,
+        "resistance": 8,
+        "speed": 17,
+        "move": 3
+      },
+      {
+        "max_mp": 148,
+        "attack": 9,
+        "defense": 7,
+        "magic": 14,
+        "resistance": 8,
+        "speed": 17,
+        "move": 3
+      },
+      {
+        "max_mp": 153,
+        "attack": 9,
+        "defense": 7,
+        "magic": 14,
+        "resistance": 9,
+        "speed": 17,
+        "move": 3
+      },
+      {
+        "max_mp": 158,
+        "attack": 10,
+        "defense": 8,
+        "magic": 14,
+        "resistance": 9,
+        "speed": 17,
+        "move": 3
+      },
+      {
+        "max_mp": 164,
+        "attack": 10,
+        "defense": 8,
+        "magic": 14,
+        "resistance": 9,
+        "speed": 18,
+        "move": 3
+      },
+      {
+        "max_mp": 170,
+        "attack": 10,
+        "defense": 8,
+        "magic": 15,
+        "resistance": 9,
+        "speed": 18,
+        "move": 3
+      },
+      {
+        "max_mp": 176,
+        "attack": 10,
+        "defense": 8,
+        "magic": 15,
+        "resistance": 10,
+        "speed": 18,
+        "move": 3
+      },
+      {
+        "max_mp": 182,
+        "attack": 11,
+        "defense": 8,
+        "magic": 15,
+        "resistance": 10,
+        "speed": 18,
+        "move": 3
+      },
+      {
+        "max_mp": 188,
+        "attack": 11,
+        "defense": 9,
+        "magic": 15,
+        "resistance": 10,
+        "speed": 18,
+        "move": 3
+      },
+      {
+        "max_mp": 194,
+        "attack": 11,
+        "defense": 9,
+        "magic": 16,
+        "resistance": 10,
+        "speed": 18,
+        "move": 3
+      },
+      {
+        "max_mp": 200,
+        "attack": 11,
+        "defense": 9,
+        "magic": 16,
+        "resistance": 10,
+        "speed": 19,
+        "move": 3
+      }
+    ]
+  },
+  {
+    "id": "class_23",
+    "type_code": 1,
+    "adjustments": [
+      {
+        "max_mp": 60,
+        "attack": 10,
+        "defense": 3,
+        "magic": 7,
+        "resistance": 4,
+        "speed": 8,
+        "move": 4
+      },
+      {
+        "max_mp": 62,
+        "attack": 11,
+        "defense": 3,
+        "magic": 7,
+        "resistance": 4,
+        "speed": 8,
+        "move": 4
+      },
+      {
+        "max_mp": 64,
+        "attack": 11,
+        "defense": 3,
+        "magic": 8,
+        "resistance": 4,
+        "speed": 8,
+        "move": 4
+      },
+      {
+        "max_mp": 66,
+        "attack": 11,
+        "defense": 3,
+        "magic": 8,
+        "resistance": 4,
+        "speed": 9,
+        "move": 4
+      },
+      {
+        "max_mp": 68,
+        "attack": 11,
+        "defense": 4,
+        "magic": 8,
+        "resistance": 5,
+        "speed": 9,
+        "move": 4
+      },
+      {
+        "max_mp": 70,
+        "attack": 12,
+        "defense": 4,
+        "magic": 8,
+        "resistance": 5,
+        "speed": 9,
+        "move": 4
+      },
+      {
+        "max_mp": 72,
+        "attack": 12,
+        "defense": 4,
+        "magic": 9,
+        "resistance": 5,
+        "speed": 9,
+        "move": 4
+      },
+      {
+        "max_mp": 74,
+        "attack": 12,
+        "defense": 4,
+        "magic": 9,
+        "resistance": 6,
+        "speed": 9,
+        "move": 4
+      },
+      {
+        "max_mp": 76,
+        "attack": 13,
+        "defense": 4,
+        "magic": 9,
+        "resistance": 6,
+        "speed": 9,
+        "move": 4
+      },
+      {
+        "max_mp": 78,
+        "attack": 13,
+        "defense": 4,
+        "magic": 9,
+        "resistance": 6,
+        "speed": 10,
+        "move": 4
+      },
+      {
+        "max_mp": 80,
+        "attack": 13,
+        "defense": 4,
+        "magic": 10,
+        "resistance": 6,
+        "speed": 10,
+        "move": 4
+      },
+      {
+        "max_mp": 82,
+        "attack": 13,
+        "defense": 5,
+        "magic": 10,
+        "resistance": 6,
+        "speed": 10,
+        "move": 4
+      },
+      {
+        "max_mp": 84,
+        "attack": 14,
+        "defense": 5,
+        "magic": 10,
+        "resistance": 6,
+        "speed": 10,
+        "move": 4
+      },
+      {
+        "max_mp": 86,
+        "attack": 14,
+        "defense": 5,
+        "magic": 10,
+        "resistance": 7,
+        "speed": 10,
+        "move": 4
+      },
+      {
+        "max_mp": 88,
+        "attack": 14,
+        "defense": 5,
+        "magic": 11,
+        "resistance": 7,
+        "speed": 10,
+        "move": 4
+      },
+      {
+        "max_mp": 90,
+        "attack": 14,
+        "defense": 5,
+        "magic": 11,
+        "resistance": 7,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 93,
+        "attack": 15,
+        "defense": 6,
+        "magic": 11,
+        "resistance": 7,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 96,
+        "attack": 15,
+        "defense": 6,
+        "magic": 11,
+        "resistance": 8,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 99,
+        "attack": 15,
+        "defense": 6,
+        "magic": 12,
+        "resistance": 8,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 102,
+        "attack": 16,
+        "defense": 6,
+        "magic": 12,
+        "resistance": 8,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 105,
+        "attack": 16,
+        "defense": 7,
+        "magic": 12,
+        "resistance": 8,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 108,
+        "attack": 16,
+        "defense": 7,
+        "magic": 12,
+        "resistance": 8,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 112,
+        "attack": 16,
+        "defense": 7,
+        "magic": 13,
+        "resistance": 8,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 116,
+        "attack": 16,
+        "defense": 7,
+        "magic": 13,
+        "resistance": 9,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 120,
+        "attack": 17,
+        "defense": 7,
+        "magic": 13,
+        "resistance": 9,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 124,
+        "attack": 17,
+        "defense": 8,
+        "magic": 13,
+        "resistance": 9,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 128,
+        "attack": 17,
+        "defense": 8,
+        "magic": 14,
+        "resistance": 9,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 133,
+        "attack": 17,
+        "defense": 8,
+        "magic": 14,
+        "resistance": 9,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 138,
+        "attack": 17,
+        "defense": 8,
+        "magic": 14,
+        "resistance": 10,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 143,
+        "attack": 18,
+        "defense": 8,
+        "magic": 14,
+        "resistance": 10,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 148,
+        "attack": 18,
+        "defense": 8,
+        "magic": 15,
+        "resistance": 10,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 153,
+        "attack": 18,
+        "defense": 9,
+        "magic": 15,
+        "resistance": 11,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 158,
+        "attack": 19,
+        "defense": 9,
+        "magic": 15,
+        "resistance": 11,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 164,
+        "attack": 19,
+        "defense": 9,
+        "magic": 15,
+        "resistance": 11,
+        "speed": 14,
+        "move": 4
+      },
+      {
+        "max_mp": 170,
+        "attack": 19,
+        "defense": 9,
+        "magic": 16,
+        "resistance": 11,
+        "speed": 14,
+        "move": 4
+      },
+      {
+        "max_mp": 176,
+        "attack": 20,
+        "defense": 9,
+        "magic": 16,
+        "resistance": 11,
+        "speed": 14,
+        "move": 4
+      },
+      {
+        "max_mp": 182,
+        "attack": 20,
+        "defense": 9,
+        "magic": 16,
+        "resistance": 12,
+        "speed": 14,
+        "move": 4
+      },
+      {
+        "max_mp": 188,
+        "attack": 20,
+        "defense": 10,
+        "magic": 16,
+        "resistance": 12,
+        "speed": 14,
+        "move": 4
+      },
+      {
+        "max_mp": 194,
+        "attack": 20,
+        "defense": 10,
+        "magic": 17,
+        "resistance": 12,
+        "speed": 14,
+        "move": 4
+      },
+      {
+        "max_mp": 200,
+        "attack": 20,
+        "defense": 10,
+        "magic": 17,
+        "resistance": 12,
+        "speed": 15,
+        "move": 4
+      }
+    ]
+  },
+  {
+    "id": "class_24",
+    "type_code": 1,
+    "adjustments": [
+      {
+        "max_mp": 60,
+        "attack": 10,
+        "defense": 9,
+        "magic": 5,
+        "resistance": 7,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 62,
+        "attack": 11,
+        "defense": 9,
+        "magic": 5,
+        "resistance": 7,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 64,
+        "attack": 11,
+        "defense": 10,
+        "magic": 5,
+        "resistance": 7,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 66,
+        "attack": 11,
+        "defense": 10,
+        "magic": 5,
+        "resistance": 7,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 68,
+        "attack": 11,
+        "defense": 10,
+        "magic": 6,
+        "resistance": 7,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 70,
+        "attack": 12,
+        "defense": 10,
+        "magic": 6,
+        "resistance": 8,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 72,
+        "attack": 12,
+        "defense": 11,
+        "magic": 6,
+        "resistance": 8,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 74,
+        "attack": 12,
+        "defense": 11,
+        "magic": 7,
+        "resistance": 8,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 76,
+        "attack": 12,
+        "defense": 11,
+        "magic": 7,
+        "resistance": 9,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 78,
+        "attack": 12,
+        "defense": 11,
+        "magic": 7,
+        "resistance": 9,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 80,
+        "attack": 13,
+        "defense": 12,
+        "magic": 7,
+        "resistance": 9,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 82,
+        "attack": 13,
+        "defense": 12,
+        "magic": 7,
+        "resistance": 10,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 84,
+        "attack": 13,
+        "defense": 12,
+        "magic": 8,
+        "resistance": 10,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 86,
+        "attack": 14,
+        "defense": 12,
+        "magic": 8,
+        "resistance": 10,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 88,
+        "attack": 14,
+        "defense": 12,
+        "magic": 8,
+        "resistance": 11,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 90,
+        "attack": 14,
+        "defense": 12,
+        "magic": 8,
+        "resistance": 11,
+        "speed": 14,
+        "move": 4
+      },
+      {
+        "max_mp": 93,
+        "attack": 15,
+        "defense": 13,
+        "magic": 8,
+        "resistance": 11,
+        "speed": 14,
+        "move": 4
+      },
+      {
+        "max_mp": 96,
+        "attack": 15,
+        "defense": 13,
+        "magic": 9,
+        "resistance": 11,
+        "speed": 14,
+        "move": 4
+      },
+      {
+        "max_mp": 99,
+        "attack": 15,
+        "defense": 13,
+        "magic": 9,
+        "resistance": 12,
+        "speed": 14,
+        "move": 4
+      },
+      {
+        "max_mp": 102,
+        "attack": 15,
+        "defense": 14,
+        "magic": 9,
+        "resistance": 12,
+        "speed": 14,
+        "move": 4
+      },
+      {
+        "max_mp": 105,
+        "attack": 16,
+        "defense": 14,
+        "magic": 9,
+        "resistance": 12,
+        "speed": 14,
+        "move": 4
+      },
+      {
+        "max_mp": 108,
+        "attack": 16,
+        "defense": 14,
+        "magic": 9,
+        "resistance": 12,
+        "speed": 15,
+        "move": 4
+      },
+      {
+        "max_mp": 112,
+        "attack": 16,
+        "defense": 15,
+        "magic": 9,
+        "resistance": 13,
+        "speed": 15,
+        "move": 4
+      },
+      {
+        "max_mp": 116,
+        "attack": 16,
+        "defense": 15,
+        "magic": 10,
+        "resistance": 13,
+        "speed": 15,
+        "move": 4
+      },
+      {
+        "max_mp": 120,
+        "attack": 17,
+        "defense": 15,
+        "magic": 10,
+        "resistance": 13,
+        "speed": 15,
+        "move": 4
+      },
+      {
+        "max_mp": 124,
+        "attack": 17,
+        "defense": 15,
+        "magic": 10,
+        "resistance": 14,
+        "speed": 15,
+        "move": 4
+      },
+      {
+        "max_mp": 128,
+        "attack": 17,
+        "defense": 15,
+        "magic": 11,
+        "resistance": 14,
+        "speed": 15,
+        "move": 4
+      },
+      {
+        "max_mp": 133,
+        "attack": 17,
+        "defense": 15,
+        "magic": 11,
+        "resistance": 14,
+        "speed": 16,
+        "move": 4
+      },
+      {
+        "max_mp": 138,
+        "attack": 18,
+        "defense": 16,
+        "magic": 11,
+        "resistance": 14,
+        "speed": 16,
+        "move": 4
+      },
+      {
+        "max_mp": 143,
+        "attack": 18,
+        "defense": 16,
+        "magic": 11,
+        "resistance": 15,
+        "speed": 16,
+        "move": 4
+      },
+      {
+        "max_mp": 148,
+        "attack": 18,
+        "defense": 17,
+        "magic": 11,
+        "resistance": 15,
+        "speed": 16,
+        "move": 4
+      },
+      {
+        "max_mp": 153,
+        "attack": 18,
+        "defense": 17,
+        "magic": 12,
+        "resistance": 15,
+        "speed": 16,
+        "move": 4
+      },
+      {
+        "max_mp": 158,
+        "attack": 19,
+        "defense": 17,
+        "magic": 12,
+        "resistance": 15,
+        "speed": 16,
+        "move": 4
+      },
+      {
+        "max_mp": 164,
+        "attack": 19,
+        "defense": 17,
+        "magic": 12,
+        "resistance": 15,
+        "speed": 17,
+        "move": 4
+      },
+      {
+        "max_mp": 170,
+        "attack": 19,
+        "defense": 18,
+        "magic": 12,
+        "resistance": 16,
+        "speed": 17,
+        "move": 4
+      },
+      {
+        "max_mp": 176,
+        "attack": 20,
+        "defense": 18,
+        "magic": 12,
+        "resistance": 16,
+        "speed": 17,
+        "move": 4
+      },
+      {
+        "max_mp": 182,
+        "attack": 20,
+        "defense": 18,
+        "magic": 13,
+        "resistance": 16,
+        "speed": 17,
+        "move": 4
+      },
+      {
+        "max_mp": 188,
+        "attack": 20,
+        "defense": 19,
+        "magic": 13,
+        "resistance": 16,
+        "speed": 17,
+        "move": 4
+      },
+      {
+        "max_mp": 194,
+        "attack": 20,
+        "defense": 19,
+        "magic": 13,
+        "resistance": 17,
+        "speed": 17,
+        "move": 4
+      },
+      {
+        "max_mp": 200,
+        "attack": 20,
+        "defense": 19,
+        "magic": 13,
+        "resistance": 17,
+        "speed": 18,
+        "move": 4
+      }
+    ]
+  },
+  {
+    "id": "class_25",
+    "type_code": 1,
+    "adjustments": [
+      {
+        "max_mp": 60,
+        "attack": 1,
+        "defense": 2,
+        "magic": 8,
+        "resistance": 3,
+        "speed": 7,
+        "move": 4
+      },
+      {
+        "max_mp": 62,
+        "attack": 1,
+        "defense": 2,
+        "magic": 9,
+        "resistance": 3,
+        "speed": 7,
+        "move": 4
+      },
+      {
+        "max_mp": 64,
+        "attack": 1,
+        "defense": 2,
+        "magic": 9,
+        "resistance": 4,
+        "speed": 7,
+        "move": 4
+      },
+      {
+        "max_mp": 66,
+        "attack": 1,
+        "defense": 2,
+        "magic": 9,
+        "resistance": 4,
+        "speed": 8,
+        "move": 4
+      },
+      {
+        "max_mp": 68,
+        "attack": 1,
+        "defense": 3,
+        "magic": 9,
+        "resistance": 4,
+        "speed": 8,
+        "move": 4
+      },
+      {
+        "max_mp": 70,
+        "attack": 1,
+        "defense": 3,
+        "magic": 10,
+        "resistance": 4,
+        "speed": 8,
+        "move": 4
+      },
+      {
+        "max_mp": 72,
+        "attack": 1,
+        "defense": 3,
+        "magic": 10,
+        "resistance": 4,
+        "speed": 8,
+        "move": 4
+      },
+      {
+        "max_mp": 74,
+        "attack": 1,
+        "defense": 4,
+        "magic": 10,
+        "resistance": 4,
+        "speed": 8,
+        "move": 4
+      },
+      {
+        "max_mp": 76,
+        "attack": 1,
+        "defense": 4,
+        "magic": 11,
+        "resistance": 4,
+        "speed": 8,
+        "move": 4
+      },
+      {
+        "max_mp": 78,
+        "attack": 1,
+        "defense": 4,
+        "magic": 11,
+        "resistance": 4,
+        "speed": 9,
+        "move": 4
+      },
+      {
+        "max_mp": 80,
+        "attack": 1,
+        "defense": 4,
+        "magic": 11,
+        "resistance": 5,
+        "speed": 9,
+        "move": 4
+      },
+      {
+        "max_mp": 82,
+        "attack": 1,
+        "defense": 4,
+        "magic": 12,
+        "resistance": 5,
+        "speed": 9,
+        "move": 4
+      },
+      {
+        "max_mp": 84,
+        "attack": 1,
+        "defense": 4,
+        "magic": 12,
+        "resistance": 5,
+        "speed": 9,
+        "move": 4
+      },
+      {
+        "max_mp": 86,
+        "attack": 1,
+        "defense": 5,
+        "magic": 12,
+        "resistance": 5,
+        "speed": 9,
+        "move": 4
+      },
+      {
+        "max_mp": 88,
+        "attack": 1,
+        "defense": 5,
+        "magic": 13,
+        "resistance": 5,
+        "speed": 9,
+        "move": 4
+      },
+      {
+        "max_mp": 90,
+        "attack": 1,
+        "defense": 5,
+        "magic": 13,
+        "resistance": 5,
+        "speed": 10,
+        "move": 4
+      },
+      {
+        "max_mp": 93,
+        "attack": 2,
+        "defense": 5,
+        "magic": 13,
+        "resistance": 5,
+        "speed": 10,
+        "move": 4
+      },
+      {
+        "max_mp": 96,
+        "attack": 2,
+        "defense": 5,
+        "magic": 13,
+        "resistance": 6,
+        "speed": 10,
+        "move": 4
+      },
+      {
+        "max_mp": 99,
+        "attack": 2,
+        "defense": 5,
+        "magic": 14,
+        "resistance": 6,
+        "speed": 10,
+        "move": 4
+      },
+      {
+        "max_mp": 102,
+        "attack": 2,
+        "defense": 5,
+        "magic": 14,
+        "resistance": 6,
+        "speed": 10,
+        "move": 4
+      },
+      {
+        "max_mp": 105,
+        "attack": 2,
+        "defense": 5,
+        "magic": 14,
+        "resistance": 7,
+        "speed": 10,
+        "move": 4
+      },
+      {
+        "max_mp": 108,
+        "attack": 2,
+        "defense": 5,
+        "magic": 14,
+        "resistance": 7,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 112,
+        "attack": 2,
+        "defense": 5,
+        "magic": 15,
+        "resistance": 7,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 116,
+        "attack": 2,
+        "defense": 6,
+        "magic": 15,
+        "resistance": 7,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 120,
+        "attack": 2,
+        "defense": 6,
+        "magic": 15,
+        "resistance": 7,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 124,
+        "attack": 2,
+        "defense": 6,
+        "magic": 16,
+        "resistance": 7,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 128,
+        "attack": 2,
+        "defense": 7,
+        "magic": 16,
+        "resistance": 7,
+        "speed": 11,
+        "move": 4
+      },
+      {
+        "max_mp": 133,
+        "attack": 2,
+        "defense": 7,
+        "magic": 16,
+        "resistance": 7,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 138,
+        "attack": 2,
+        "defense": 7,
+        "magic": 16,
+        "resistance": 8,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 143,
+        "attack": 2,
+        "defense": 7,
+        "magic": 17,
+        "resistance": 8,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 148,
+        "attack": 3,
+        "defense": 7,
+        "magic": 17,
+        "resistance": 8,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 153,
+        "attack": 3,
+        "defense": 7,
+        "magic": 17,
+        "resistance": 9,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 158,
+        "attack": 3,
+        "defense": 7,
+        "magic": 18,
+        "resistance": 9,
+        "speed": 12,
+        "move": 4
+      },
+      {
+        "max_mp": 164,
+        "attack": 3,
+        "defense": 7,
+        "magic": 18,
+        "resistance": 9,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 170,
+        "attack": 3,
+        "defense": 8,
+        "magic": 18,
+        "resistance": 9,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 176,
+        "attack": 3,
+        "defense": 8,
+        "magic": 19,
+        "resistance": 9,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 182,
+        "attack": 3,
+        "defense": 8,
+        "magic": 19,
+        "resistance": 10,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 188,
+        "attack": 3,
+        "defense": 9,
+        "magic": 19,
+        "resistance": 10,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 194,
+        "attack": 3,
+        "defense": 9,
+        "magic": 20,
+        "resistance": 10,
+        "speed": 13,
+        "move": 4
+      },
+      {
+        "max_mp": 200,
+        "attack": 3,
+        "defense": 9,
+        "magic": 20,
+        "resistance": 10,
+        "speed": 14,
+        "move": 4
+      }
+    ]
+  },
+  {
+    "id": "class_26",
+    "type_code": 1,
+    "adjustments": [
+      {
+        "max_mp": 60,
+        "attack": 2,
+        "defense": 3,
+        "magic": 5,
+        "resistance": 5,
+        "speed": 10,
+        "move": 5
+      },
+      {
+        "max_mp": 62,
+        "attack": 2,
+        "defense": 3,
+        "magic": 5,
+        "resistance": 6,
+        "speed": 10,
+        "move": 5
+      },
+      {
+        "max_mp": 64,
+        "attack": 2,
+        "defense": 3,
+        "magic": 6,
+        "resistance": 6,
+        "speed": 10,
+        "move": 5
+      },
+      {
+        "max_mp": 66,
+        "attack": 2,
+        "defense": 3,
+        "magic": 6,
+        "resistance": 6,
+        "speed": 11,
+        "move": 5
+      },
+      {
+        "max_mp": 68,
+        "attack": 2,
+        "defense": 4,
+        "magic": 6,
+        "resistance": 6,
+        "speed": 11,
+        "move": 5
+      },
+      {
+        "max_mp": 70,
+        "attack": 3,
+        "defense": 4,
+        "magic": 6,
+        "resistance": 6,
+        "speed": 11,
+        "move": 5
+      },
+      {
+        "max_mp": 72,
+        "attack": 3,
+        "defense": 4,
+        "magic": 7,
+        "resistance": 6,
+        "speed": 11,
+        "move": 5
+      },
+      {
+        "max_mp": 74,
+        "attack": 3,
+        "defense": 4,
+        "magic": 7,
+        "resistance": 7,
+        "speed": 11,
+        "move": 5
+      },
+      {
+        "max_mp": 76,
+        "attack": 3,
+        "defense": 5,
+        "magic": 7,
+        "resistance": 7,
+        "speed": 11,
+        "move": 5
+      },
+      {
+        "max_mp": 78,
+        "attack": 3,
+        "defense": 5,
+        "magic": 7,
+        "resistance": 7,
+        "speed": 12,
+        "move": 5
+      },
+      {
+        "max_mp": 80,
+        "attack": 3,
+        "defense": 5,
+        "magic": 8,
+        "resistance": 7,
+        "speed": 12,
+        "move": 5
+      },
+      {
+        "max_mp": 82,
+        "attack": 3,
+        "defense": 5,
+        "magic": 8,
+        "resistance": 8,
+        "speed": 12,
+        "move": 5
+      },
+      {
+        "max_mp": 84,
+        "attack": 3,
+        "defense": 6,
+        "magic": 8,
+        "resistance": 8,
+        "speed": 12,
+        "move": 5
+      },
+      {
+        "max_mp": 86,
+        "attack": 4,
+        "defense": 6,
+        "magic": 8,
+        "resistance": 8,
+        "speed": 12,
+        "move": 5
+      },
+      {
+        "max_mp": 88,
+        "attack": 4,
+        "defense": 6,
+        "magic": 9,
+        "resistance": 8,
+        "speed": 12,
+        "move": 5
+      },
+      {
+        "max_mp": 90,
+        "attack": 4,
+        "defense": 6,
+        "magic": 9,
+        "resistance": 8,
+        "speed": 13,
+        "move": 5
+      },
+      {
+        "max_mp": 93,
+        "attack": 4,
+        "defense": 6,
+        "magic": 9,
+        "resistance": 9,
+        "speed": 13,
+        "move": 5
+      },
+      {
+        "max_mp": 96,
+        "attack": 4,
+        "defense": 7,
+        "magic": 9,
+        "resistance": 9,
+        "speed": 13,
+        "move": 5
+      },
+      {
+        "max_mp": 99,
+        "attack": 4,
+        "defense": 7,
+        "magic": 10,
+        "resistance": 9,
+        "speed": 13,
+        "move": 5
+      },
+      {
+        "max_mp": 102,
+        "attack": 4,
+        "defense": 7,
+        "magic": 10,
+        "resistance": 10,
+        "speed": 13,
+        "move": 5
+      },
+      {
+        "max_mp": 105,
+        "attack": 5,
+        "defense": 7,
+        "magic": 10,
+        "resistance": 10,
+        "speed": 13,
+        "move": 5
+      },
+      {
+        "max_mp": 108,
+        "attack": 5,
+        "defense": 7,
+        "magic": 10,
+        "resistance": 10,
+        "speed": 14,
+        "move": 5
+      },
+      {
+        "max_mp": 112,
+        "attack": 5,
+        "defense": 7,
+        "magic": 11,
+        "resistance": 10,
+        "speed": 14,
+        "move": 5
+      },
+      {
+        "max_mp": 116,
+        "attack": 5,
+        "defense": 8,
+        "magic": 11,
+        "resistance": 10,
+        "speed": 14,
+        "move": 5
+      },
+      {
+        "max_mp": 120,
+        "attack": 5,
+        "defense": 8,
+        "magic": 11,
+        "resistance": 11,
+        "speed": 14,
+        "move": 5
+      },
+      {
+        "max_mp": 124,
+        "attack": 6,
+        "defense": 8,
+        "magic": 11,
+        "resistance": 11,
+        "speed": 14,
+        "move": 5
+      },
+      {
+        "max_mp": 128,
+        "attack": 6,
+        "defense": 8,
+        "magic": 12,
+        "resistance": 11,
+        "speed": 14,
+        "move": 5
+      },
+      {
+        "max_mp": 133,
+        "attack": 6,
+        "defense": 8,
+        "magic": 12,
+        "resistance": 11,
+        "speed": 15,
+        "move": 5
+      },
+      {
+        "max_mp": 138,
+        "attack": 6,
+        "defense": 9,
+        "magic": 12,
+        "resistance": 11,
+        "speed": 15,
+        "move": 5
+      },
+      {
+        "max_mp": 143,
+        "attack": 6,
+        "defense": 9,
+        "magic": 12,
+        "resistance": 12,
+        "speed": 15,
+        "move": 5
+      },
+      {
+        "max_mp": 148,
+        "attack": 6,
+        "defense": 9,
+        "magic": 13,
+        "resistance": 12,
+        "speed": 15,
+        "move": 5
+      },
+      {
+        "max_mp": 153,
+        "attack": 6,
+        "defense": 10,
+        "magic": 13,
+        "resistance": 12,
+        "speed": 15,
+        "move": 5
+      },
+      {
+        "max_mp": 158,
+        "attack": 6,
+        "defense": 10,
+        "magic": 13,
+        "resistance": 13,
+        "speed": 15,
+        "move": 5
+      },
+      {
+        "max_mp": 164,
+        "attack": 6,
+        "defense": 10,
+        "magic": 13,
+        "resistance": 13,
+        "speed": 16,
+        "move": 5
+      },
+      {
+        "max_mp": 170,
+        "attack": 6,
+        "defense": 10,
+        "magic": 14,
+        "resistance": 13,
+        "speed": 16,
+        "move": 5
+      },
+      {
+        "max_mp": 176,
+        "attack": 7,
+        "defense": 10,
+        "magic": 14,
+        "resistance": 14,
+        "speed": 16,
+        "move": 5
+      },
+      {
+        "max_mp": 182,
+        "attack": 7,
+        "defense": 11,
+        "magic": 14,
+        "resistance": 14,
+        "speed": 16,
+        "move": 5
+      },
+      {
+        "max_mp": 188,
+        "attack": 7,
+        "defense": 11,
+        "magic": 14,
+        "resistance": 15,
+        "speed": 16,
+        "move": 5
+      },
+      {
+        "max_mp": 194,
+        "attack": 7,
+        "defense": 11,
+        "magic": 15,
+        "resistance": 15,
+        "speed": 16,
+        "move": 5
+      },
+      {
+        "max_mp": 200,
+        "attack": 7,
+        "defense": 11,
+        "magic": 15,
+        "resistance": 15,
+        "speed": 17,
+        "move": 5
+      }
+    ]
+  }
+]

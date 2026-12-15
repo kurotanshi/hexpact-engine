@@ -1,0 +1,71 @@
+# Hexpact Engine
+
+Hexpact Engine 是用 Godot 4.8 製作的六角格即時制戰略遊戲引擎。戰鬥時間軸、電腦對手、3D 棋盤、像素角色、戰役、對話和存檔都能直接使用。內附的獨立主題《渡口試陣》有一關戰役、兩張遭遇戰地圖和六種陣獸。
+
+## 試玩
+
+安裝 Godot 4.8，在專案根目錄執行以下指令。第一次開啟和新增素材後都要先匯入。
+
+```sh
+godot --headless --path . --import
+godot --path .
+```
+
+選「開始新遊戲」建立角色，進入青蘆渡。主角可選 18 種職業，每種性別共用一套外觀。在陣眼上結束行動可以增加每小時的 MP 收入。召喚陣獸、保護自己的陣師，擊倒對手即可獲勝。選「自由對戰」可在青蘆渡或長風峽與電腦對戰，也能讓兩名玩家在同一台電腦上操作。
+
+## 製作主題包
+
+1. 新建 `themes/harbor/`，放入下方的 `pack.json`。資料夾名稱必須與 `id` 相同。這個範例沿用 demo 的規則角色和關卡，先換標題。
+2. 在同一個目錄建立 `terms.json`，填入 `{"title":{"zh":"港灣演習","en":"Harbor Drill"}}`。
+3. 執行 `godot --path . -- --theme=harbor`。確定標題更新後，可在 `theme.json` 更換色票、字型與素材路徑，在 `creatures.json` 等表格依 ID 改名。
+4. 編輯 `campaign.json` 排列關卡，為各關建立同名的 `maps/<id>.json`、`dialogue/<id>.json`，需要演出時再加 `scenes/<id>.json`。在 `skirmish.json` 列出遭遇戰地圖 ID。
+
+```json
+{
+  "id": "harbor",
+  "name": "港灣演習",
+  "version": "1.0.0",
+  "skirmish_masters": ["master_00", "master_01"],
+  "provides": ["terms.json"]
+}
+```
+
+要完全獨立發行，可從 demo 複製整包，保留 `"standalone": true`，更新 ID 和名稱。複製時略過 `*.import`，讓 Godot 為新資源建立獨立識別碼。詳細格式與缺檔處理見[主題包文件](docs/ENGINE.md)。
+
+## 開發工具：地圖編輯器
+
+在專案根目錄執行下列指令。省略 `--map` 會建立新地圖。編輯器只供開發使用，遊戲選單和匯出版本都不包含它。
+
+```sh
+godot --path . res://tools/map_editor/editor.tscn -- --theme=demo --map=res://themes/demo/maps/gorge.json
+```
+
+- 左鍵點選或拖曳繪製，右鍵取樣。中鍵拖曳或方向鍵平移，滾輪縮放，R 旋轉，T 切換俯視，F 顯示全圖。
+- Ctrl+N 新增、Ctrl+O 開啟、Ctrl+S 儲存、Ctrl+Shift+S 另存新檔。Ctrl+Z 復原，Ctrl+Shift+Z 重做。屬性輸入後按 Enter 或離開欄位套用。
+- 點「驗證」後可點選問題定位。儲存前會再驗證一次。點「試玩」直接用目前的地圖對戰 CPU，按 Esc 回到編輯器。
+
+預置單位的 `facing`（0–5）會存入 JSON，供編輯器與試玩使用。`build_maps.py` 不輸出此欄位，正式戰鬥開局時一律朝向敵方主角。編輯器直接修改 JSON，重新從 `maps/src` 產生同名地圖會覆蓋編輯結果。
+
+## 固定規則
+
+主題能選地形、開局配置、對手、援軍與解鎖順序。以下項目由引擎固定，寫進主題的數值不會生效。
+
+- `data/balance/` 定義 24 種生物、27 種職業、能力與成長、攻擊與法術、元素相剋、移動成本、地形效果和日夜週期。
+- `data/rules/masters.json` 定義 17 位角色的職業與起始召喚清單。戰役主角可依既有創角流程選職業。
+- `core/` 處理時間與行動順序、MP 收支、傷害、異常狀態、勝負與 AI 評分。公式見[戰鬥規則](docs/RULES.md)。
+
+## 驗證與匯出
+
+```sh
+godot --headless --path . --script res://tests/run_tests.gd
+python3 tools/scenes.py --check
+python3 -m unittest discover -s tests
+```
+
+Godot 測試會將固定種子的對戰與 `tests/golden/demo.json` 逐步比對。Python 測試需要 Pillow 和 NumPy。安裝對應版本的 Godot 匯出範本後，可執行 `./tools/export_all.sh` 產生桌面版，或加上 `--theme=harbor` 選擇自己的主題。
+
+## 授權
+
+- 程式碼（`core/`、`game/`、`tools/`、`tests/` 等）：[MIT](LICENSE)。
+- 示範主題 `themes/demo/` 的美術、音樂、音效、地圖與文字：[CC BY 4.0](themes/demo/LICENSE.md)。
+- 字型依其各自的 SIL Open Font License 1.1。

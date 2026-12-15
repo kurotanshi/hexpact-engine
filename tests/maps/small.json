@@ -1,0 +1,13 @@
+{
+  "width": 6,
+  "height": 4,
+  "terrain": [
+    ["terrain_plain","terrain_grass","terrain_wall","terrain_void","terrain_obstacle","terrain_snow"],
+    ["terrain_crystal1","terrain_plain","terrain_poison","terrain_crystal2","terrain_sand","terrain_plain"],
+    ["terrain_plain","terrain_wetland","terrain_surface","terrain_depth1","terrain_depth2","terrain_depth3"],
+    ["terrain_plain","terrain_plain","terrain_plain","terrain_plain","terrain_plain","terrain_plain"]
+  ],
+  "heights": [[0,0,0,0,0,0],[0,0,0,0,0,0],[0,0,0,0,0,0],[0,0,0,2,0,0]],
+  "crystals": [[3,1,1]],
+  "starts": [[0,1],[5,1]]
+}

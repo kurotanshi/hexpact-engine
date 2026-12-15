@@ -1,0 +1,283 @@
+[
+  {
+    "id": "class_00",
+    "name": {
+      "zh": "拳手",
+      "en": "Boxer"
+    },
+    "weapon": {
+      "zh": "拳擊",
+      "en": "Punch"
+    },
+    "description": {
+      "zh": "攻防與速度兼具、移動靈活的前線格鬥者，但魔力偏低、須謹慎分配召喚資源。",
+      "en": "An agile frontline combatant with strong offense, defense, and speed, offset by modest magic reserves."
+    }
+  },
+  {
+    "id": "class_01",
+    "name": {
+      "zh": "領隊",
+      "en": "Captain"
+    },
+    "weapon": {
+      "zh": "刺擊",
+      "en": "Thrust"
+    },
+    "description": {
+      "zh": "擁有高魔力與迅捷指揮節奏的統帥型陣師，惟防禦偏薄且每步僅能移動 3 格。",
+      "en": "A commanding strategist with swift cadence and abundant magic, constrained by light armor and a 3-hex stride."
+    }
+  },
+  {
+    "id": "class_02",
+    "name": {
+      "zh": "劍士",
+      "en": "Fencer"
+    },
+    "weapon": {
+      "zh": "斬擊",
+      "en": "Slash"
+    },
+    "description": {
+      "zh": "兼具銳利近戰拔刀與優秀魔力的雙修決鬥者，以較低物理防禦換取爆發壓制。",
+      "en": "A keen blade-and-spell hybrid pairing brisk swordplay with high magic at the cost of lighter armor."
+    }
+  },
+  {
+    "id": "class_03",
+    "name": {
+      "zh": "長槍兵",
+      "en": "Pikeman"
+    },
+    "weapon": {
+      "zh": "突刺",
+      "en": "Jab"
+    },
+    "description": {
+      "zh": "攻防與魔法抗性皆出類拔萃的重裝先鋒，行動偏緩、魔力不高卻極難被擊倒。",
+      "en": "A heavily armored vanguard boasting formidable offense, armor, and spell resistance, though slow and low in magic."
+    }
+  },
+  {
+    "id": "class_04",
+    "name": {
+      "zh": "守渡人",
+      "en": "Warden"
+    },
+    "weapon": {
+      "zh": "盾擊",
+      "en": "Bash"
+    },
+    "description": {
+      "zh": "攻擊、防禦與魔力全面高水準的王道守衛，以偏慢的速度換取無懈可擊的穩健實力。",
+      "en": "A stalwart champion excelling simultaneously in melee strength, defense, and magic, tempered only by deliberate speed."
+    }
+  },
+  {
+    "id": "class_05",
+    "name": {
+      "zh": "斥候",
+      "en": "Scout"
+    },
+    "weapon": {
+      "zh": "飛輪",
+      "en": "Disc"
+    },
+    "description": {
+      "zh": "速度與機動出眾的遠攻游擊手，能從 4 格距離擲輪牽制，但自身防禦與魔防較弱。",
+      "en": "A rapid 4-hex ranged flanker with generous mobility, trading resilience for elusive hit-and-run pressure."
+    }
+  },
+  {
+    "id": "class_06",
+    "name": {
+      "zh": "弓手",
+      "en": "Archer"
+    },
+    "weapon": {
+      "zh": "射擊",
+      "en": "Shot"
+    },
+    "description": {
+      "zh": "體格與魔力均衡的遠距狙擊者，憑藉全職業最遠的 6 格箭矢射程穩步壓迫對手。",
+      "en": "A balanced marksman commanding the longest 6-hex bow range of any strategist to control open ground."
+    }
+  },
+  {
+    "id": "class_07",
+    "name": {
+      "zh": "投石手",
+      "en": "Slinger"
+    },
+    "weapon": {
+      "zh": "投石",
+      "en": "Stone"
+    },
+    "description": {
+      "zh": "攻防厚實、速度與移動俱佳的 4 格投石猛將，魔力極低但憑自身戰力便能橫掃邊線。",
+      "en": "A rugged 4-hex slinger with fierce offense, high defense, and brisk 5-hex stride, relying on grit over magic."
+    }
+  },
+  {
+    "id": "class_08",
+    "name": {
+      "zh": "飛刀手",
+      "en": "Thrower"
+    },
+    "weapon": {
+      "zh": "飛刀",
+      "en": "Knife"
+    },
+    "description": {
+      "zh": "坐擁極致速度與 6 格超長移動力的 5 格飛匕奇襲者，善於高速搶奪陣眼，但防禦與魔力偏低。",
+      "en": "A blindingly fast 5-hex dagger-thrower with 6-hex movement made to outrace rivals for beacons, though fragile."
+    }
+  },
+  {
+    "id": "class_09",
+    "name": {
+      "zh": "歌手",
+      "en": "Singer"
+    },
+    "weapon": {
+      "zh": "音波",
+      "en": "Echo"
+    },
+    "description": {
+      "zh": "魔力充沛、能迅速鋪開龐大陣獸編隊的聲律陣師，但雙防脆弱、切忌與敵近身。",
+      "en": "A high-magic resonant summoner who orchestrates swift armies from afar, vulnerable whenever cornered in melee."
+    }
+  },
+  {
+    "id": "class_10",
+    "name": {
+      "zh": "司祭",
+      "en": "Priest"
+    },
+    "weapon": {
+      "zh": "祈光",
+      "en": "Glow"
+    },
+    "description": {
+      "zh": "魔力與魔法防禦突出的聖殿守護者，步伐從容且近戰微弱，專注於後場維持高階大軍。",
+      "en": "A spell-resistant shrine attendant with abundant magic and calm pace, built to sustain elite spirits safely from the rear."
+    }
+  },
+  {
+    "id": "class_11",
+    "name": {
+      "zh": "法師",
+      "en": "Mage"
+    },
+    "weapon": {
+      "zh": "光球",
+      "en": "Orb"
+    },
+    "description": {
+      "zh": "擁有頂尖魔力上限與超長控場時效的純粹大術師，但移動僅 3 格且近乎毫無近戰防護。",
+      "en": "A peerless spellcaster boasting peak magic power and extended control seals, balanced by 3-hex movement and fragile defense."
+    }
+  },
+  {
+    "id": "class_12",
+    "name": {
+      "zh": "術士",
+      "en": "Caster"
+    },
+    "weapon": {
+      "zh": "波紋",
+      "en": "Ripple"
+    },
+    "description": {
+      "zh": "魔力逼近極限且保有 4 格標準移動力的進攻型術師，雙防薄弱卻能傾瀉源源不絕的魔潮。",
+      "en": "An aggressive high-magic caster pairing near-peak spellcraft with standard 4-hex mobility, at the price of low defenses."
+    }
+  },
+  {
+    "id": "class_13",
+    "name": {
+      "zh": "修士",
+      "en": "Monk"
+    },
+    "weapon": {
+      "zh": "掌擊",
+      "en": "Palm"
+    },
+    "description": {
+      "zh": "攻防、魔力、魔防與速度皆呈完美平衡的內省武者，無明顯短板，臨場應變力極佳。",
+      "en": "A disciplined martial mystic with evenly honed physical and arcane traits, adapting smoothly to any battlefield shift."
+    }
+  },
+  {
+    "id": "class_14",
+    "name": {
+      "zh": "信使",
+      "en": "Courier"
+    },
+    "weapon": {
+      "zh": "飛星",
+      "en": "Star"
+    },
+    "description": {
+      "zh": "以 6 格超遠移動力穿梭戰場搶佔陣眼的靈動陣師，魔力充沛但雙防極為脆弱。",
+      "en": "An ethereal 6-hex-stride summoner able to claim distant beacons effortlessly, though severely exposed if caught."
+    }
+  },
+  {
+    "id": "class_15",
+    "name": {
+      "zh": "獵人",
+      "en": "Hunter"
+    },
+    "weapon": {
+      "zh": "劈砍",
+      "en": "Chop"
+    },
+    "description": {
+      "zh": "兼顧 5 格機動、不俗魔力與強勁劍擊的野性獵手，惟魔法防禦偏低、須提防敵方術師。",
+      "en": "A fierce 5-hex-movement strategist blending brisk summoning and sharp melee strikes, vulnerable mainly to enemy spells."
+    }
+  },
+  {
+    "id": "class_16",
+    "name": {
+      "zh": "裁判",
+      "en": "Judge"
+    },
+    "weapon": {
+      "zh": "雷鳴",
+      "en": "Thunder"
+    },
+    "description": {
+      "zh": "擁有全職業最高魔法防禦的鐵面審判官，對法術幾近免疫，但物理護甲極薄。",
+      "en": "An austere arbiter boasting the highest magic defense of any class, shrugging off arcane barrages while dreading physical blows."
+    }
+  },
+  {
+    "id": "class_17",
+    "name": {
+      "zh": "使節",
+      "en": "Envoy"
+    },
+    "weapon": {
+      "zh": "閃光",
+      "en": "Flash"
+    },
+    "description": {
+      "zh": "速度輕捷、魔法抗性優秀的機敏外交家，不擅肉搏卻能憑節奏優勢靈活調度戰局。",
+      "en": "A poised, swift diplomat with high spell resistance who outmaneuvers foes through tempo rather than direct brawling."
+    }
+  },
+  {
+    "id": "class_24",
+    "name": {
+      "zh": "巡岸人",
+      "en": "Ranger"
+    },
+    "weapon": {
+      "zh": "迎擊",
+      "en": "Strike"
+    }
+  }
+]

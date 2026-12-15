@@ -1,0 +1,338 @@
+extends Control
+
+const Audio = preload("audio.gd")
+var audio: Audio
+
+const Battle = preload("battle/battle.gd")
+const Cutscene = preload("cutscene/cutscene.gd")
+const Campaign = preload("campaign.gd")
+const Saves = preload("saves.gd")
+const Menu = preload("menu.gd")
+const Style = preload("battle/skin.gd")
+
+const BASE := Vector2i(1280,720)
+
+var menu := Menu.new()
+var battle: Battle
+var scene: Cutscene
+var story: Campaign
+var prefs: Dictionary = Saves.OPTIONS.duplicate()
+var page := "title"
+var gender := "male"
+var job := "class_04"
+var lines: Array[Dictionary]
+var phase: String
+var index: int
+var unlocked: Array
+var slots: Dictionary
+var overwrite := ""
+var notice := ""
+
+func _ready() -> void:
+	theme = Theme.new()
+	theme.default_font = Style.fallback_font()
+	configure_window()
+	audio = Audio.new()
+	add_child(audio)
+	audio.apply(prefs)
+	menu.sound.connect(audio.play)
+	menu.game = self
+	add_child(menu)
+	resized.connect(layout)
+	show_page("title")
+
+func configure_window() -> void:
+	prefs.merge(Saves.read("settings"),true)
+	var window := get_window()
+	window.title = Style.terms.title[prefs.lang]
+	window.dpi_changed.connect(update_scale)
+	window.size_changed.connect(update_scale)
+	update_scale()
+	if prefs.fullscreen and not OS.has_feature("web"):
+		fullscreen.call_deferred()
+
+static func point_scale(pixels: Vector2i,dpi: float) -> float:
+	# Small browser canvases and low-resolution Retina windows must still fit the UI.
+	var fit := Vector2(pixels)/Vector2(BASE)
+	return minf(dpi,minf(fit.x,fit.y))
+
+func update_scale() -> void:
+	var window := get_window()
+	if window.size.x<=0 or window.size.y<=0:
+		return
+	var dpi := DisplayServer.screen_get_scale(window.current_screen)
+	if not OS.has_feature("web"):
+		var minimum := Vector2i(Vector2(BASE)*dpi)
+		if window.min_size!=minimum:
+			window.min_size = minimum
+	var factor := point_scale(window.size,dpi)
+	if not is_equal_approx(window.content_scale_factor,factor):
+		window.content_scale_factor = factor
+
+func layout() -> void:
+	var factor := 0.85 if prefs.compact else 1.0
+	menu.scale = Vector2.ONE*factor
+	menu.size = Vector2(BASE)
+	menu.position = (size-menu.size*factor)/2
+	menu.queue_redraw()
+
+func show_page(id: String) -> void:
+	if page!=id:
+		if id in ["settings","log","save","continue","new"] or (id=="pause" and page=="battle"):
+			audio.play("ui_open")
+		elif page in ["settings","log","save","continue","new","pause"]:
+			audio.play("ui_close")
+	audio.dialogue = id in ["dialogue","log","scene"]
+	if id in ["title","stages"]:
+		audio.music("title")
+	page = id
+	notice = ""
+	overwrite = ""
+	menu.visible = id not in ["battle","scene"]
+	if battle:
+		battle.visible = not menu.visible
+		battle.process_mode = PROCESS_MODE_INHERIT if battle.visible else PROCESS_MODE_DISABLED
+	menu.reset()
+	layout()
+
+func close_battle() -> void:
+	if battle:
+		battle.process_mode = PROCESS_MODE_DISABLED
+		battle.hide()
+		battle.queue_free()
+		battle = null
+
+func title() -> void:
+	close_battle()
+	story = null
+	show_page("title")
+
+func new_game() -> void:
+	gender = "male"
+	job = "class_04"
+	show_page("new")
+
+func choose_gender(value: String) -> void:
+	if menu.edit.text==Campaign.default_name(gender,prefs.lang):
+		menu.edit.text = Campaign.default_name(value,prefs.lang)
+	gender = value
+
+func start() -> void:
+	var chosen := menu.edit.text.strip_edges()
+	story = Campaign.new()
+	story.start(gender,Campaign.default_name(gender,prefs.lang) if chosen=="" else chosen,job)
+	unlocked = []
+	stages()
+
+func stages() -> void:
+	story.selected = story.progress.cleared
+	show_page("stages")
+
+func select_stage(index_to_play: int) -> void:
+	if story.select(index_to_play):
+		unlocked = []
+
+func dialogue(which: String) -> void:
+	if which=="pre":
+		audio.stage(Campaign.stages[story.selected].id,which)
+	phase = which
+	index = 0
+	lines = story.lines(story.selected,phase,prefs.lang)
+	if not perform():
+		show_page("dialogue")
+
+# Plays the staged version on the field when the stage has a script for this phase.
+func perform() -> bool:
+	var player := Cutscene.new()
+	if not player.prepare(story,story.selected,phase,prefs.lang,bool(prefs.get("depth",true))):
+		player.free()
+		return false
+	scene = player
+	player.finished.connect(end_scene)
+	player.advanced.connect(audio.play.bind("dialogue_advance"))
+	player.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	show_page("scene")
+	add_child(player)
+	return true
+
+func end_scene() -> void:
+	if scene:
+		scene.queue_free()
+		scene = null
+	next_phase()
+
+func advance(skip: bool = false) -> void:
+	audio.play("ui_cancel" if skip else "dialogue_advance")
+	if not skip and index+1<lines.size():
+		index += 1
+		menu.queue_redraw()
+		return
+	next_phase()
+
+func next_phase() -> void:
+	match phase:
+		"pre": fight()
+		"post":
+			unlocked = story.complete(story.selected)
+			stages()
+			if not Saves.write("auto",payload()):
+				notice = "failed"
+				audio.play("ui_error")
+		"defeat": show_page("defeat")
+
+func fight(data: Dictionary = {}) -> void:
+	battle = Battle.new()
+	battle.campaign = story
+	battle.cpu = [false,true]
+	if data.has("battle"):
+		battle.cpu.assign(data.cpu)
+		battle.selected.assign(data.selected)
+		battle.map_index = data.map_index
+		battle.resume_data = data.battle
+	battle.sound.connect(audio.play)
+	battle.started.connect(battle_music)
+	battle.outcome.connect(audio.music)
+	battle.menu_requested.connect(pause_battle)
+	battle.finished.connect(result)
+	battle.language_changed.connect(language)
+	battle.display_changed.connect(display_changed)
+	battle.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	apply_options()
+	show_page("battle")
+	add_child(battle)
+
+func battle_music() -> void:
+	if story:
+		audio.stage(Campaign.stages[story.selected].id,"battle")
+	else:
+		audio.stage(Battle.MAPS[battle.map_index],"battle",true)
+
+func result(won: bool) -> void:
+	var post := Audio.Cues.resolve(audio.table,Campaign.stages[story.selected].id,"post") if won else ""
+	audio.music("victory" if won else "defeat",post)
+	close_battle()
+	dialogue("post" if won else "defeat")
+
+func pause_battle() -> void:
+	if battle.phase==Battle.Phase.SETUP:
+		title()
+		return
+	show_page("pause")
+
+func resume() -> void:
+	apply_options()
+	show_page("battle")
+	battle.settings = false
+	battle.next_turn()
+
+func apply_options() -> void:
+	battle.lang = prefs.lang
+	battle.compact = prefs.compact
+	battle.speed = prefs.speed
+	battle.field.instant = prefs.instant
+	battle.hud.instant = prefs.instant
+	battle.click_attack = prefs.click_attack
+	battle.depth_of_field = prefs.depth
+	battle.sync_depth()
+
+func display_changed() -> void:
+	prefs.compact = battle.compact
+	prefs.instant = battle.hud.instant
+	prefs.click_attack = battle.click_attack
+	prefs.depth = battle.depth_of_field
+	store_options()
+
+func language(value: String) -> void:
+	prefs.lang = value
+	store_options()
+
+func fullscreen() -> void:
+	get_window().mode = Window.MODE_FULLSCREEN if prefs.fullscreen else Window.MODE_WINDOWED
+
+func option(key: String) -> void:
+	match key:
+		"lang": prefs.lang = "en" if prefs.lang=="zh" else "zh"
+		"speed": prefs.speed = 1 if prefs.speed==4 else prefs.speed*2
+		_: prefs[key] = not prefs[key]
+	if key=="fullscreen":
+		fullscreen()
+	store_options()
+	layout()
+
+func volume(value: float,key: String) -> void:
+	prefs[key] = int(value)
+	store_options()
+	menu.queue_redraw()
+
+func store_options() -> void:
+	get_window().title = Style.terms.title[prefs.lang]
+	audio.apply(prefs)
+	notice = "" if Saves.write("settings",prefs) else "failed"
+	if notice=="failed":
+		audio.play("ui_error")
+
+func payload() -> Dictionary:
+	var data := {"progress":story.progress if story else {}}
+	if story:
+		data.stage = story.selected
+	if battle:
+		data.battle = Battle.Snapshot.encode(battle.state)
+		data.cpu = battle.cpu
+		data.selected = battle.selected
+		data.map_index = battle.map_index
+	return data
+
+func slot_page(mode: String) -> void:
+	for id: String in Saves.SLOTS:
+		slots[id] = Saves.read(id)
+	show_page(mode)
+
+func slot(id: String) -> void:
+	var data: Dictionary = slots[id]
+	if page=="save":
+		if not data.is_empty() and overwrite!=id:
+			overwrite = id
+			return
+		var ok := Saves.write(id,payload())
+		if ok:
+			back()
+		notice = "saved" if ok else "failed"
+		audio.play("ui_confirm" if ok else "ui_error")
+		return
+	unlocked = []
+	if not data.progress.is_empty():
+		story = Campaign.new()
+		story.progress = data.progress
+		if not story.select(data.stage):
+			story.selected = story.progress.cleared
+	if data.has("battle"):
+		fight(data)
+	else:
+		show_page("stages")
+
+func back() -> void:
+	if page=="log":
+		show_page("dialogue")
+	elif page=="pause":
+		resume()
+	elif page=="defeat":
+		stages()
+	elif battle:
+		show_page("pause")
+	elif story:
+		show_page("stages")
+	else:
+		title()
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if page in ["battle","scene"] or not event.pressed or event.echo:
+		return
+	if event.keycode==KEY_ESCAPE:
+		if page!="dialogue":
+			audio.play("ui_cancel")
+		if page=="dialogue":
+			advance(true)
+		else:
+			back()
+	elif page=="dialogue" and event.keycode in [KEY_SPACE,KEY_ENTER]:
+		advance()

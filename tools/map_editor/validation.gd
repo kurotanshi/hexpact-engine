@@ -1,0 +1,104 @@
+extends RefCounted
+
+const Model = preload("model.gd")
+const B = Model.B
+const Movement = preload("res://core/movement.gd")
+const Hex = Model.Hex
+const NONE := Vector2i(-1,-1)
+
+var board: Model.Board
+var errors: Array[Dictionary]
+
+func issue(message: String, cell := NONE) -> void:
+	errors.append({"message":message,"cell":cell})
+
+func standing(p: Vector2i) -> bool:
+	return board.contains(p) and Movement.cost(board.tile(p),{},true) >= 0
+
+func neighbors(p: Vector2i) -> Array[Vector2i]:
+	var cells: Array[Vector2i]
+	for dir: int in 6:
+		var q := Hex.neighbor(p,dir)
+		if standing(q) and absi(board.elevation(p)-board.elevation(q)) <= B.tuning.step_height:
+			cells.append(q)
+	return cells
+
+# Like build_maps.py, the enemy start is a destination, never a shortcut.
+func reachable(start: Vector2i, enemy: Vector2i) -> Dictionary:
+	var todo := [start]
+	var seen := {start:true}
+	while not todo.is_empty():
+		for q: Vector2i in neighbors(todo.pop_back()):
+			if not seen.has(q):
+				seen[q] = true
+				if q != enemy:
+					todo.append(q)
+	return seen
+
+func check(model: Model) -> Array[Dictionary]:
+	errors = []
+	board = model.board()
+	var d := model.data
+	if d.name_zh.strip_edges().is_empty() or d.name_en.strip_edges().is_empty():
+		issue("請填寫中英文地圖名稱")
+	if d.lighting not in Model.LIGHTS:
+		issue("無效的光照設定")
+	var clock := RegEx.create_from_string("^([01][0-9]|2[0-3]):[0-5][0-9]$")
+	if not clock.search(d.start_time):
+		issue("開始時間須為 HH:MM")
+	if d.day_cycle_hours < 1:
+		issue("日夜週期須為正整數")
+	var gems := {}
+	for entry: Array in d.crystals:
+		var p := Model.point(entry)
+		if not board.contains(p) or not board.crystal(p):
+			issue("水晶不在水晶地形上",p)
+		elif gems.has(p) or entry[2] not in [-1,0,1]:
+			issue("水晶重複或陣營錯誤",p)
+		else:
+			gems[p] = true
+	for y: int in board.size.y:
+		for x: int in board.size.x:
+			var p := Vector2i(x,y)
+			if board.elevation(p) < 0 or board.elevation(p) > 9:
+				issue("高度超出 0–9",p)
+			if board.crystal(p) and not board.owners.has(p):
+				issue("水晶地形缺少水晶",p)
+	var occupied := {}
+	for side: int in 2:
+		var start := board.starts[side]
+		var enemy := board.starts[1-side]
+		occupied[start] = true
+		if not standing(start) or start == enemy:
+			issue("主角 %d 起點無法站立或重疊" % side,start)
+			continue
+		var adjacent := neighbors(start)
+		adjacent.erase(enemy)
+		if adjacent.size() < 3:
+			issue("主角 %d 可召喚的鄰格少於三格" % side,start)
+		var seen := reachable(start,enemy)
+		if not seen.has(enemy) and standing(enemy):
+			issue("主角 %d 無地面路線通往對方（only flyers）" % side,start)
+		var found := false
+		for p: Vector2i in gems:
+			if seen.has(p):
+				found = true
+			else:
+				issue("主角 %d 走不到這顆水晶" % side,p)
+		if not found:
+			issue("主角 %d 無法到達任何水晶" % side,start)
+	var counts := [1,1]
+	for u: Dictionary in board.placements:
+		var p := Vector2i(u.x,u.y)
+		if u.side not in [0,1] or not B.creatures.has(u.creature):
+			issue("未知的陣營或生物",p)
+			continue
+		if occupied.has(p) or not board.contains(p) or Movement.cost(board.tile(p),B.creatures[u.creature],true) < 0:
+			issue("%s 無法站立或位置重疊" % u.creature,p)
+		if u.get("facing",0) < 0 or u.get("facing",0) > 5:
+			issue("朝向須為 0–5",p)
+		occupied[p] = true
+		counts[u.side] += 1
+		if counts[u.side] > 25:
+			issue("陣營 %d 超過製圖工具的 25 個單位上限" % u.side,p)
+	return errors

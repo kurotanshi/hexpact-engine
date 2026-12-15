@@ -1,0 +1,8 @@
+{
+  "pre": [
+    {"speaker":"master_01", "text":{"zh":"{hero}，水退了。你打算從哪裡過河？", "en":"{hero}, the water has receded. Where will you cross?"}},
+    {"speaker":"hero", "text":{"zh":"先拿下橋頭的陣眼，再讓陣獸沿蘆岸過河。", "en":"I’ll secure the beacon by the bridge, then send the guardians through the reeds."}}
+  ],
+  "post": [{"speaker":"master_01", "text":{"zh":"好一招，渡口歸你了。", "en":"Well played. The ford is yours."}}],
+  "defeat": [{"speaker":"hero", "text":{"zh":"下回我會守好河岸。", "en":"Next time I’ll guard the riverbank."}}]
+}

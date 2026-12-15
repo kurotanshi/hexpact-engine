@@ -1,0 +1,139 @@
+extends RefCounted
+
+const Pack = preload("../game/theme_pack.gd")
+
+func test_selection() -> bool:
+	assert(Pack.select(Pack.default_id,[])==Pack.default_id)
+	assert(Pack.select("missing",["--theme=demo"])=="demo")
+	assert(Pack.select(Pack.default_id,["--theme=../data"])==Pack.default_id)
+	assert(Pack.path("test","../data/balance/classes.json")=="")
+	return Pack.resolve("maps/unknown.json")==Pack.path(Pack.fallback,"maps/unknown.json")
+
+func test_nested_defaults() -> bool:
+	var original := {"colors":{"paper":"111111","ink":"000000"},"tiles":[1,2]}
+	var changed := Pack.overlay(original,{"colors":{"paper":"222222"},"tiles":[3]})
+	assert(changed.colors=={"paper":"222222","ink":"000000"})
+	return changed.tiles==[3]
+
+func test_assets() -> bool:
+	assert(ResourceLoader.exists(Pack.asset("font")))
+	assert(Pack.asset("sprites","earth_3_motion").ends_with("earth_3_motion.png"))
+	assert(Pack.asset("ui","missing")=="")
+	return FileAccess.file_exists(Pack.asset("ui","nine_slice.json"))
+
+func test_text_cannot_change_rules() -> bool:
+	var roster := Pack.records("masters")
+	var hero: Dictionary = roster.master_00.duplicate(true)
+	Pack.apply_text(roster,[{"id":"master_00","name":{"en":"Test"},"class_id":"class_01","creatures":[],"attack":99},{"id":"extra"}])
+	assert(roster.master_00.name.en=="Test" and roster.master_00.name.zh==hero.name.zh)
+	assert(roster.master_00.class_id==hero.class_id and roster.master_00.creatures==hero.creatures)
+	assert(not roster.has("extra") and not roster.master_00.has("attack"))
+	for table: String in ["creatures","classes","spells"]:
+		var rows := Pack.records(table)
+		var row: Dictionary = rows.values()[0]
+		Pack.apply_text(rows,[{"id":row.id,"mp":0,"range":999,"element":"test","levels":[]}])
+		assert(not row.has("mp") and not row.has("range") and not row.has("element") and not row.has("levels"))
+	return true
+
+class TestMain extends "res://game/main.gd":
+	func configure_window() -> void:
+		# Never read personal settings or change fullscreen mode in a test.
+		pass
+
+func test_demo_campaign() -> bool:
+	const Saves = preload("../game/saves.gd")
+	assert(Pack.select("demo",[])=="demo")
+	if "--theme=demo" in OS.get_cmdline_user_args():
+		assert(Pack.id=="demo")
+	var prefix := "" if Pack.id==Pack.default_id else Pack.id+"-"
+	assert(Saves.slot_path("auto")=="user://"+prefix+"auto.json")
+	if Pack.id!="demo":
+		return true
+	assert(Saves.slot_path("settings")=="user://settings.json")
+	var game := TestMain.new()
+	game.size = Vector2(1280,720)
+	var tree := Engine.get_main_loop() as SceneTree
+	tree.root.add_child(game)
+	assert(Pack.fallback=="demo")
+	assert(Pack.asset("font").begins_with(Pack.path("demo","fonts/")))
+	assert(Pack.asset("audio","music/title.ogg").begins_with(Pack.path("demo","audio/")))
+	assert(Pack.asset("audio","music/battle_day.ogg").is_empty())
+	assert(Pack.asset("sprites","sky_6_motion").is_empty())
+	assert(Pack.records("creatures").sky_6.name.en=="sky_6")
+	assert(Pack.records("classes").size()==27 and Pack.records("creatures").size()==24)
+	for gender: String in ["male","female"]:
+		var art_id := game.Style.hero_id(gender,"class_17")
+		assert(not Pack.asset("portraits",art_id).is_empty())
+		assert(not Pack.asset("avatars",art_id).is_empty())
+		assert(not Pack.asset("sprites",art_id+"_motion").is_empty())
+	assert(game.Campaign.stages.size()==1)
+	game.new_game()
+	game.start()
+	assert(game.page=="stages")
+	game.dialogue("pre")
+	assert(game.page=="dialogue" and game.lines.size()==2 and game.story.progress.name in game.lines[0].text)
+	game.advance()
+	game.advance()
+	assert(game.page=="battle" and game.battle.actor!=null)
+	assert(game.battle.state.board.size==Vector2i(11,7))
+	assert(game.battle.state.board.start_time==360)
+	assert(game.battle.state.units[0].species.size()==4)
+	game.free()
+	return true
+
+func test_missing_assets() -> bool:
+	const Style = preload("../game/battle/skin.gd")
+	const Piece = preload("../game/battle/piece.gd")
+	const Audio = preload("../game/audio.gd")
+	var state := preload("fixture.gd").new().battle()
+	var seen: Array[Texture2D] = []
+	for id: String in ["earth_2","water_2","fire_2","sky_2"]:
+		var unit := state.create(0,id,Vector2i.ZERO)
+		var piece := Piece.new()
+		piece.build(unit,id if Pack.id=="demo" else "missing",Style.side(0))
+		for facing: int in [1,3]:
+			piece.face(facing,1)
+			assert(piece.sprite.texture==Style.token(unit.element()))
+			assert(piece.mask.get_true_bit_count()>0 and not piece.mask.get_bit(0,0))
+		assert(not seen.has(piece.sprite.texture))
+		seen.append(piece.sprite.texture)
+		piece.free()
+	assert(Style.art("missing","portraits")==Style.blank_portrait(false))
+	assert(Style.art("missing","avatars")==Style.blank_portrait(true))
+	assert(Style.icon("missing")==Style.token(-1))
+	assert(Style.art("glyph_missing")==Style.token(-1))
+	var audio := Audio.new()
+	audio.unlocked = true
+	audio._ready()
+	assert(audio.stream("title",true) is AudioStreamOggVorbis)
+	assert(audio.stream("hit",false) is AudioStreamWAV)
+	audio.music("missing")
+	audio.play("missing")
+	assert(audio.current.is_empty() and audio.stream("missing",false)==null)
+	for player: AudioStreamPlayer in audio.tracks+audio.voices:
+		assert(not player.playing)
+	audio.free()
+	return true
+
+func test_demo_skirmish() -> bool:
+	if Pack.id!="demo":
+		return true
+	const Battle = preload("../game/battle/battle.gd")
+	var battle := Battle.new()
+	battle.size = Vector2(1280,720)
+	battle._ready()
+	assert(battle.masters.size()==2 and battle.MAPS==["ford","gorge"])
+	for index: int in battle.MAPS.size():
+		battle.choose_map(index)
+		for side: int in 2:
+			var master: Dictionary = battle.names[side]
+			assert(master.id==["master_00","master_01"][side])
+			assert(not Pack.asset("portraits",master.id).is_empty())
+			assert(not Pack.asset("avatars",master.id).is_empty())
+			for id: String in battle.state.units[side].species:
+				assert(not Pack.asset("sprites",id+"_motion").is_empty())
+				assert(battle.names[id].name.zh!=id)
+	battle.begin()
+	var ready := battle.actor!=null
+	battle.free()
+	return ready

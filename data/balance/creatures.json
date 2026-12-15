@@ -1,0 +1,842 @@
+[
+  {
+    "id": "earth_1",
+    "element": "earth",
+    "levels": [
+      {
+        "attack": 8,
+        "defense": 6,
+        "magic": 3,
+        "resistance": 7,
+        "speed": 11
+      },
+      {
+        "attack": 11,
+        "defense": 7,
+        "magic": 3,
+        "resistance": 8,
+        "speed": 11
+      },
+      {
+        "attack": 14,
+        "defense": 8,
+        "magic": 3,
+        "resistance": 9,
+        "speed": 11
+      }
+    ],
+    "move": 5,
+    "movement": 1,
+    "cycle": 0,
+    "summon_mp": 16,
+    "upkeep": 2,
+    "timing": 400,
+    "basic": 1,
+    "skill": null
+  },
+  {
+    "id": "earth_2",
+    "element": "earth",
+    "levels": [
+      {
+        "attack": 18,
+        "defense": 16,
+        "magic": 5,
+        "resistance": 15,
+        "speed": 9
+      },
+      {
+        "attack": 18,
+        "defense": 17,
+        "magic": 5,
+        "resistance": 16,
+        "speed": 12
+      },
+      {
+        "attack": 18,
+        "defense": 18,
+        "magic": 5,
+        "resistance": 17,
+        "speed": 15
+      }
+    ],
+    "move": 6,
+    "movement": 1,
+    "cycle": 0,
+    "summon_mp": 64,
+    "upkeep": 8,
+    "timing": 1300,
+    "basic": 1,
+    "skill": null
+  },
+  {
+    "id": "earth_3",
+    "element": "earth",
+    "levels": [
+      {
+        "attack": 12,
+        "defense": 8,
+        "magic": 6,
+        "resistance": 5,
+        "speed": 8
+      },
+      {
+        "attack": 15,
+        "defense": 9,
+        "magic": 6,
+        "resistance": 6,
+        "speed": 8
+      },
+      {
+        "attack": 18,
+        "defense": 10,
+        "magic": 6,
+        "resistance": 7,
+        "speed": 8
+      }
+    ],
+    "move": 5,
+    "movement": 0,
+    "cycle": 0,
+    "summon_mp": 32,
+    "upkeep": 4,
+    "timing": 700,
+    "basic": 2,
+    "skill": null
+  },
+  {
+    "id": "earth_4",
+    "element": "earth",
+    "levels": [
+      {
+        "attack": 9,
+        "defense": 10,
+        "magic": 11,
+        "resistance": 16,
+        "speed": 6
+      },
+      {
+        "attack": 9,
+        "defense": 10,
+        "magic": 13,
+        "resistance": 16,
+        "speed": 8
+      },
+      {
+        "attack": 9,
+        "defense": 10,
+        "magic": 15,
+        "resistance": 16,
+        "speed": 10
+      }
+    ],
+    "move": 5,
+    "movement": 1,
+    "cycle": 0,
+    "summon_mp": 40,
+    "upkeep": 5,
+    "timing": 900,
+    "basic": 1,
+    "skill": "skill_earth_4"
+  },
+  {
+    "id": "earth_5",
+    "element": "earth",
+    "levels": [
+      {
+        "attack": 5,
+        "defense": 11,
+        "magic": 11,
+        "resistance": 5,
+        "speed": 10
+      },
+      {
+        "attack": 8,
+        "defense": 11,
+        "magic": 13,
+        "resistance": 5,
+        "speed": 11
+      },
+      {
+        "attack": 11,
+        "defense": 11,
+        "magic": 15,
+        "resistance": 5,
+        "speed": 12
+      }
+    ],
+    "move": 7,
+    "movement": 0,
+    "cycle": 1,
+    "summon_mp": 24,
+    "upkeep": 3,
+    "timing": 600,
+    "basic": 1,
+    "skill": "skill_earth_5"
+  },
+  {
+    "id": "earth_6",
+    "element": "earth",
+    "levels": [
+      {
+        "attack": 13,
+        "defense": 11,
+        "magic": 15,
+        "resistance": 15,
+        "speed": 11
+      },
+      {
+        "attack": 15,
+        "defense": 12,
+        "magic": 15,
+        "resistance": 16,
+        "speed": 13
+      },
+      {
+        "attack": 17,
+        "defense": 13,
+        "magic": 15,
+        "resistance": 17,
+        "speed": 15
+      }
+    ],
+    "move": 5,
+    "movement": 4,
+    "cycle": 2,
+    "summon_mp": 80,
+    "upkeep": 10,
+    "timing": 1500,
+    "basic": 1,
+    "skill": "skill_earth_6"
+  },
+  {
+    "id": "water_1",
+    "element": "water",
+    "levels": [
+      {
+        "attack": 9,
+        "defense": 5,
+        "magic": 2,
+        "resistance": 7,
+        "speed": 13
+      },
+      {
+        "attack": 13,
+        "defense": 5,
+        "magic": 2,
+        "resistance": 7,
+        "speed": 13
+      },
+      {
+        "attack": 17,
+        "defense": 5,
+        "magic": 2,
+        "resistance": 7,
+        "speed": 13
+      }
+    ],
+    "move": 5,
+    "movement": 3,
+    "cycle": 0,
+    "summon_mp": 16,
+    "upkeep": 2,
+    "timing": 400,
+    "basic": 1,
+    "skill": null
+  },
+  {
+    "id": "water_2",
+    "element": "water",
+    "levels": [
+      {
+        "attack": 15,
+        "defense": 13,
+        "magic": 13,
+        "resistance": 16,
+        "speed": 13
+      },
+      {
+        "attack": 17,
+        "defense": 13,
+        "magic": 15,
+        "resistance": 16,
+        "speed": 15
+      },
+      {
+        "attack": 19,
+        "defense": 13,
+        "magic": 17,
+        "resistance": 16,
+        "speed": 17
+      }
+    ],
+    "move": 6,
+    "movement": 3,
+    "cycle": 0,
+    "summon_mp": 64,
+    "upkeep": 8,
+    "timing": 1300,
+    "basic": 1,
+    "skill": "skill_water_2"
+  },
+  {
+    "id": "water_3",
+    "element": "water",
+    "levels": [
+      {
+        "attack": 16,
+        "defense": 12,
+        "magic": 6,
+        "resistance": 12,
+        "speed": 10
+      },
+      {
+        "attack": 18,
+        "defense": 12,
+        "magic": 6,
+        "resistance": 12,
+        "speed": 12
+      },
+      {
+        "attack": 20,
+        "defense": 12,
+        "magic": 6,
+        "resistance": 12,
+        "speed": 14
+      }
+    ],
+    "move": 5,
+    "movement": 2,
+    "cycle": 0,
+    "summon_mp": 48,
+    "upkeep": 6,
+    "timing": 1000,
+    "basic": 3,
+    "skill": null
+  },
+  {
+    "id": "water_4",
+    "element": "water",
+    "levels": [
+      {
+        "attack": 12,
+        "defense": 13,
+        "magic": 11,
+        "resistance": 10,
+        "speed": 8
+      },
+      {
+        "attack": 12,
+        "defense": 15,
+        "magic": 11,
+        "resistance": 12,
+        "speed": 10
+      },
+      {
+        "attack": 12,
+        "defense": 17,
+        "magic": 11,
+        "resistance": 14,
+        "speed": 12
+      }
+    ],
+    "move": 6,
+    "movement": 3,
+    "cycle": 1,
+    "summon_mp": 40,
+    "upkeep": 5,
+    "timing": 900,
+    "basic": 1,
+    "skill": "skill_water_4"
+  },
+  {
+    "id": "water_5",
+    "element": "water",
+    "levels": [
+      {
+        "attack": 8,
+        "defense": 9,
+        "magic": 13,
+        "resistance": 14,
+        "speed": 10
+      },
+      {
+        "attack": 8,
+        "defense": 9,
+        "magic": 15,
+        "resistance": 14,
+        "speed": 12
+      },
+      {
+        "attack": 8,
+        "defense": 9,
+        "magic": 17,
+        "resistance": 14,
+        "speed": 14
+      }
+    ],
+    "move": 5,
+    "movement": 3,
+    "cycle": 2,
+    "summon_mp": 32,
+    "upkeep": 4,
+    "timing": 700,
+    "basic": 1,
+    "skill": "skill_water_5"
+  },
+  {
+    "id": "water_6",
+    "element": "water",
+    "levels": [
+      {
+        "attack": 19,
+        "defense": 20,
+        "magic": 19,
+        "resistance": 14,
+        "speed": 11
+      },
+      {
+        "attack": 19,
+        "defense": 20,
+        "magic": 19,
+        "resistance": 15,
+        "speed": 15
+      },
+      {
+        "attack": 19,
+        "defense": 20,
+        "magic": 19,
+        "resistance": 16,
+        "speed": 19
+      }
+    ],
+    "move": 6,
+    "movement": 3,
+    "cycle": 0,
+    "summon_mp": 88,
+    "upkeep": 11,
+    "timing": 1600,
+    "basic": 1,
+    "skill": "skill_water_6"
+  },
+  {
+    "id": "fire_1",
+    "element": "fire",
+    "levels": [
+      {
+        "attack": 10,
+        "defense": 8,
+        "magic": 4,
+        "resistance": 9,
+        "speed": 7
+      },
+      {
+        "attack": 12,
+        "defense": 8,
+        "magic": 4,
+        "resistance": 9,
+        "speed": 9
+      },
+      {
+        "attack": 14,
+        "defense": 8,
+        "magic": 4,
+        "resistance": 9,
+        "speed": 11
+      }
+    ],
+    "move": 6,
+    "movement": 0,
+    "cycle": 0,
+    "summon_mp": 24,
+    "upkeep": 3,
+    "timing": 550,
+    "basic": 1,
+    "skill": null
+  },
+  {
+    "id": "fire_2",
+    "element": "fire",
+    "levels": [
+      {
+        "attack": 18,
+        "defense": 14,
+        "magic": 6,
+        "resistance": 13,
+        "speed": 9
+      },
+      {
+        "attack": 18,
+        "defense": 16,
+        "magic": 6,
+        "resistance": 15,
+        "speed": 11
+      },
+      {
+        "attack": 18,
+        "defense": 18,
+        "magic": 6,
+        "resistance": 17,
+        "speed": 13
+      }
+    ],
+    "move": 6,
+    "movement": 0,
+    "cycle": 0,
+    "summon_mp": 56,
+    "upkeep": 7,
+    "timing": 1200,
+    "basic": 1,
+    "skill": null
+  },
+  {
+    "id": "fire_3",
+    "element": "fire",
+    "levels": [
+      {
+        "attack": 13,
+        "defense": 9,
+        "magic": 7,
+        "resistance": 9,
+        "speed": 8
+      },
+      {
+        "attack": 16,
+        "defense": 11,
+        "magic": 7,
+        "resistance": 9,
+        "speed": 8
+      },
+      {
+        "attack": 19,
+        "defense": 13,
+        "magic": 7,
+        "resistance": 9,
+        "speed": 8
+      }
+    ],
+    "move": 5,
+    "movement": 0,
+    "cycle": 0,
+    "summon_mp": 40,
+    "upkeep": 5,
+    "timing": 900,
+    "basic": 4,
+    "skill": null
+  },
+  {
+    "id": "fire_4",
+    "element": "fire",
+    "levels": [
+      {
+        "attack": 5,
+        "defense": 8,
+        "magic": 13,
+        "resistance": 11,
+        "speed": 8
+      },
+      {
+        "attack": 7,
+        "defense": 10,
+        "magic": 15,
+        "resistance": 13,
+        "speed": 8
+      },
+      {
+        "attack": 9,
+        "defense": 12,
+        "magic": 17,
+        "resistance": 15,
+        "speed": 8
+      }
+    ],
+    "move": 6,
+    "movement": 0,
+    "cycle": 2,
+    "summon_mp": 32,
+    "upkeep": 4,
+    "timing": 700,
+    "basic": 1,
+    "skill": "skill_fire_4"
+  },
+  {
+    "id": "fire_5",
+    "element": "fire",
+    "levels": [
+      {
+        "attack": 16,
+        "defense": 13,
+        "magic": 16,
+        "resistance": 15,
+        "speed": 12
+      },
+      {
+        "attack": 16,
+        "defense": 14,
+        "magic": 16,
+        "resistance": 16,
+        "speed": 15
+      },
+      {
+        "attack": 16,
+        "defense": 15,
+        "magic": 16,
+        "resistance": 17,
+        "speed": 18
+      }
+    ],
+    "move": 5,
+    "movement": 0,
+    "cycle": 0,
+    "summon_mp": 88,
+    "upkeep": 11,
+    "timing": 1600,
+    "basic": 1,
+    "skill": "skill_fire_5"
+  },
+  {
+    "id": "fire_6",
+    "element": "fire",
+    "levels": [
+      {
+        "attack": 13,
+        "defense": 11,
+        "magic": 9,
+        "resistance": 8,
+        "speed": 10
+      },
+      {
+        "attack": 15,
+        "defense": 13,
+        "magic": 9,
+        "resistance": 10,
+        "speed": 11
+      },
+      {
+        "attack": 17,
+        "defense": 15,
+        "magic": 9,
+        "resistance": 12,
+        "speed": 12
+      }
+    ],
+    "move": 7,
+    "movement": 4,
+    "cycle": 1,
+    "summon_mp": 80,
+    "upkeep": 10,
+    "timing": 1500,
+    "basic": 1,
+    "skill": null
+  },
+  {
+    "id": "sky_1",
+    "element": "sky",
+    "levels": [
+      {
+        "attack": 1,
+        "defense": 2,
+        "magic": 12,
+        "resistance": 13,
+        "speed": 13
+      },
+      {
+        "attack": 4,
+        "defense": 4,
+        "magic": 12,
+        "resistance": 13,
+        "speed": 14
+      },
+      {
+        "attack": 7,
+        "defense": 6,
+        "magic": 12,
+        "resistance": 13,
+        "speed": 15
+      }
+    ],
+    "move": 4,
+    "movement": 4,
+    "cycle": 0,
+    "summon_mp": 16,
+    "upkeep": 2,
+    "timing": 400,
+    "basic": 1,
+    "skill": "skill_sky_1"
+  },
+  {
+    "id": "sky_2",
+    "element": "sky",
+    "levels": [
+      {
+        "attack": 13,
+        "defense": 12,
+        "magic": 13,
+        "resistance": 7,
+        "speed": 9
+      },
+      {
+        "attack": 15,
+        "defense": 12,
+        "magic": 15,
+        "resistance": 7,
+        "speed": 11
+      },
+      {
+        "attack": 17,
+        "defense": 12,
+        "magic": 17,
+        "resistance": 7,
+        "speed": 13
+      }
+    ],
+    "move": 5,
+    "movement": 4,
+    "cycle": 0,
+    "summon_mp": 48,
+    "upkeep": 6,
+    "timing": 1000,
+    "basic": 1,
+    "skill": "skill_sky_2"
+  },
+  {
+    "id": "sky_3",
+    "element": "sky",
+    "levels": [
+      {
+        "attack": 13,
+        "defense": 12,
+        "magic": 6,
+        "resistance": 12,
+        "speed": 11
+      },
+      {
+        "attack": 15,
+        "defense": 12,
+        "magic": 6,
+        "resistance": 12,
+        "speed": 13
+      },
+      {
+        "attack": 17,
+        "defense": 12,
+        "magic": 6,
+        "resistance": 12,
+        "speed": 15
+      }
+    ],
+    "move": 4,
+    "movement": 4,
+    "cycle": 2,
+    "summon_mp": 56,
+    "upkeep": 7,
+    "timing": 1200,
+    "basic": 5,
+    "skill": null
+  },
+  {
+    "id": "sky_4",
+    "element": "sky",
+    "levels": [
+      {
+        "attack": 5,
+        "defense": 5,
+        "magic": 8,
+        "resistance": 9,
+        "speed": 10
+      },
+      {
+        "attack": 5,
+        "defense": 5,
+        "magic": 12,
+        "resistance": 9,
+        "speed": 10
+      },
+      {
+        "attack": 5,
+        "defense": 5,
+        "magic": 16,
+        "resistance": 9,
+        "speed": 10
+      }
+    ],
+    "move": 6,
+    "movement": 4,
+    "cycle": 1,
+    "summon_mp": 32,
+    "upkeep": 4,
+    "timing": 700,
+    "basic": 1,
+    "skill": "skill_sky_4"
+  },
+  {
+    "id": "sky_5",
+    "element": "sky",
+    "levels": [
+      {
+        "attack": 4,
+        "defense": 8,
+        "magic": 16,
+        "resistance": 16,
+        "speed": 10
+      },
+      {
+        "attack": 4,
+        "defense": 10,
+        "magic": 16,
+        "resistance": 17,
+        "speed": 12
+      },
+      {
+        "attack": 4,
+        "defense": 12,
+        "magic": 16,
+        "resistance": 18,
+        "speed": 14
+      }
+    ],
+    "move": 5,
+    "movement": 4,
+    "cycle": 0,
+    "summon_mp": 48,
+    "upkeep": 6,
+    "timing": 900,
+    "basic": 1,
+    "skill": "skill_sky_5"
+  },
+  {
+    "id": "sky_6",
+    "element": "sky",
+    "levels": [
+      {
+        "attack": 17,
+        "defense": 12,
+        "magic": 18,
+        "resistance": 11,
+        "speed": 11
+      },
+      {
+        "attack": 17,
+        "defense": 13,
+        "magic": 18,
+        "resistance": 13,
+        "speed": 14
+      },
+      {
+        "attack": 17,
+        "defense": 14,
+        "magic": 18,
+        "resistance": 15,
+        "speed": 17
+      }
+    ],
+    "move": 6,
+    "movement": 4,
+    "cycle": 0,
+    "summon_mp": 80,
+    "upkeep": 10,
+    "timing": 1500,
+    "basic": 1,
+    "skill": "skill_sky_6"
+  }
+]

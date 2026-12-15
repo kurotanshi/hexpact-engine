@@ -1,0 +1,148 @@
+{
+  "audio_root": "audio/",
+  "roots": {
+    "portraits": "art/portraits/",
+    "ui": "art/ui/",
+    "sprites": "art/sprites/",
+    "avatars": "art/avatars/",
+    "terrain": "art/terrain/"
+  },
+  "advisor": "guide_",
+  "fonts": {
+    "fallback": "fonts/NotoSansTC-Regular.otf",
+    "body": [
+      "Inter",
+      "Noto Sans TC"
+    ],
+    "display": [
+      "Cinzel",
+      "Noto Serif TC"
+    ],
+    "digits": [
+      "JetBrains Mono",
+      "Barlow Semi Condensed",
+      "Menlo"
+    ]
+  },
+  "aliases": {
+    "status_alloy": "metal",
+    "status_stone": "stone",
+    "status_frost": "freeze",
+    "act_move": "move",
+    "act_attack": "attack",
+    "act_cast": "cast",
+    "act_summon": "summon",
+    "act_wait": "wait",
+    "move_walk1": "walk_1",
+    "move_walk2": "walk_2",
+    "move_swim1": "swim_1",
+    "move_swim2": "swim_2",
+    "move_fly": "fly"
+  },
+  "colors": {
+    "summon": "FFAA77",
+    "zoc": "F09A3E",
+    "recess": "071D22",
+    "ink": "072326",
+    "panel": "0C3235F5",
+    "drawer": "123D3FF5",
+    "button": "165157",
+    "hover": "227477",
+    "inner": "266163",
+    "brass": "47C4AA",
+    "gold": "96F8CD",
+    "bronze": "237B76",
+    "paper": "F4FFF8",
+    "mist": "BADAD6",
+    "muted": "7A879B",
+    "blue": "2F80ED",
+    "red": "D63B3B",
+    "a": "4DA6FF",
+    "b": "FF5252",
+    "neutral": "DCE8F5",
+    "gain": "4CAF7A",
+    "upkeep": "E07A38",
+    "low": "F4A236",
+    "earth": "C67D3B",
+    "water": "1F6E8C",
+    "fire": "D94626",
+    "sky": "3B5BDB",
+    "move": "77EEBE",
+    "attack": "E86A4A",
+    "magic": "BFADFF",
+    "area": "F2B84B",
+    "threat": "FF4D4D",
+    "friendly": "FF6B8B",
+    "spread": "C68CFF",
+    "reach": "FFE2AE",
+    "target": "FF8357",
+    "shadow": "11172B99",
+    "edge": "776E65",
+    "cliff": "736455",
+    "core": "FFF2DC",
+    "frost": "99DFFF",
+    "alloy": "BBCADB",
+    "stone": "AEAAA3",
+    "crest": "4F999C"
+  },
+  "crystals": {
+    "neutral": [
+      "595776",
+      "F7FAFF"
+    ],
+    "a": [
+      "092578",
+      "E0FAFF"
+    ],
+    "b": [
+      "760B28",
+      "FFF1E5"
+    ]
+  },
+  "lights": [
+    [
+      25,
+      "ffad6b",
+      1.1,
+      "9e91bc",
+      "383047"
+    ],
+    [
+      56,
+      "fff2dc",
+      1.15,
+      "bfd9ff",
+      "273849"
+    ],
+    [
+      44,
+      "89aaff",
+      0.74,
+      "6478ae",
+      "10182e"
+    ]
+  ],
+  "tiles": [
+    "c5b9a5",
+    "dab880",
+    "779769",
+    "51796e",
+    "dee6f2",
+    "754f80",
+    "51afba",
+    "3996ac",
+    "2c758e",
+    "215476",
+    "595865",
+    "14192300",
+    "747281",
+    "747281",
+    "747281",
+    "747281",
+    "454758"
+  ],
+  "hero_art": {
+    "male": "master_00",
+    "female": "hero_female_class_04"
+  }
+}

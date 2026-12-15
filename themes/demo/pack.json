@@ -1,0 +1,28 @@
+{
+  "id": "demo",
+  "name": "渡口試陣",
+  "version": "1.0.0",
+  "provides": [
+    "theme.json",
+    "terms.json",
+    "classes.json",
+    "creatures.json",
+    "spells.json",
+    "masters.json",
+    "campaign.json",
+    "protagonist.json",
+    "skirmish.json",
+    "audio.json",
+    "dialogue/",
+    "maps/",
+    "art/",
+    "fonts/",
+    "audio/",
+    "icon.png"
+  ],
+  "standalone": true,
+  "skirmish_masters": [
+    "master_00",
+    "master_01"
+  ]
+}

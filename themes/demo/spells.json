@@ -1,0 +1,68 @@
+[
+  {
+    "id": "spell_rise",
+    "name": {
+      "zh": "漲水",
+      "en": "Flood"
+    },
+    "description": {
+      "zh": "水位升一階，持續 120 分鐘。",
+      "en": "Raise water one level for 120 min."
+    }
+  },
+  {
+    "id": "spell_ebb",
+    "name": {
+      "zh": "退水",
+      "en": "Drain"
+    },
+    "description": {
+      "zh": "水位降一階，持續 120 分鐘。",
+      "en": "Lower water one level for 120 min."
+    }
+  },
+  {
+    "id": "spell_burst",
+    "name": {
+      "zh": "震盪",
+      "en": "Pulse"
+    },
+    "description": {
+      "zh": "無視障礙，傷害三格內一名敵人。",
+      "en": "Damage one foe within 3 hexes, ignoring cover."
+    }
+  },
+  {
+    "id": "spell_renew",
+    "name": {
+      "zh": "回春",
+      "en": "Mend"
+    },
+    "description": {
+      "zh": "己方全體陣獸回復 1 HP。",
+      "en": "Restore 1 HP to every allied guardian."
+    }
+  },
+  {
+    "id": "spell_cleanse",
+    "name": {
+      "zh": "淨化",
+      "en": "Purify"
+    },
+    "description": {
+      "zh": "解除一名友軍的異常狀態。",
+      "en": "Clear one ally’s status."
+    }
+  },
+  {
+    "id": "spell_bind",
+    "name": {
+      "zh": "凝結",
+      "en": "Harden"
+    },
+    "description": {
+      "zh": "使一名敵人金屬化，延後行動。",
+      "en": "Delay one enemy with alloy."
+    }
+  }
+]

@@ -1,0 +1,184 @@
+extends Node3D
+
+const Grid = preload("grid.gd")
+const B = preload("res://core/balance.gd")
+const Board = preload("res://core/battle_map.gd")
+const Style = preload("skin.gd")
+static var TILES: Array = Style.config.tiles
+static var GEMS := [Style.side(0),Style.side(1),Style.side(-1)]
+var batches: Dictionary[int,MultiMeshInstance3D]
+var groups: Dictionary[int,Array]
+var gems: Dictionary[Vector2i,MeshInstance3D]
+var materials: Dictionary[int,Material]
+var column: ArrayMesh
+var offset: int
+
+const CAPTURE_SECONDS := 0.5
+var gem_owners: Dictionary[Vector2i,int]
+var sweeps: Dictionary[Vector2i,float]
+var instant: bool:
+	set(value):
+		instant = value
+		for gem: MeshInstance3D in gems.values():
+			gem.material_override.set_shader_parameter("animate",not instant)
+		if instant:
+			_process(CAPTURE_SECONDS)
+
+static func paint(color: Color, flat: bool = false) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = color
+	if flat:
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	if color.a < 1:
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	return mat
+
+static func instance(parent: Node3D, mesh: Mesh, mat: Material = null) -> MeshInstance3D:
+	var obj := MeshInstance3D.new()
+	obj.mesh = mesh
+	obj.material_override = mat
+	parent.add_child(obj)
+	return obj
+
+static func corner(i: int) -> Vector3:
+	var angle: float = i * TAU / 6
+	return Vector3(sin(angle),0,-cos(angle))
+
+static func face(st: SurfaceTool, vertices: Array[Vector3], normal: Vector3) -> void:
+	for v: Vector3 in vertices:
+		st.set_normal(normal)
+		if normal == Vector3.UP:
+			st.set_uv(Vector2(v.x,v.z)*0.5+Vector2.ONE*0.5)
+			st.set_color(Color.WHITE if v.length_squared()<0.99 else Style.c("edge"))
+		else:
+			st.set_uv(Vector2(v.dot(normal.cross(Vector3.UP))+0.5,-v.y))
+		st.add_vertex(v)
+
+# All cells share two surfaces. The local top is y=0, the base y=-1.
+static func prism() -> ArrayMesh:
+	var top := SurfaceTool.new()
+	var wall := SurfaceTool.new()
+	top.begin(Mesh.PRIMITIVE_TRIANGLES)
+	wall.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i: int in 6:
+		var a := corner(i)
+		var b := corner(i+1)
+		var c := a*0.958
+		var d := b*0.958
+		face(top,[Vector3.ZERO,c,d,c,a,b,c,b,d],Vector3.UP)
+		face(wall,[a,a+Vector3.DOWN,b,b,a+Vector3.DOWN,b+Vector3.DOWN],(a+b).normalized())
+	return wall.commit(top.commit())
+
+static func top(index: int) -> Texture2D:
+	var key: String = B.terrain[index].id.trim_prefix("terrain_")
+	return Style.art(("crystal" if key.begins_with("crystal") else key)+"_top","terrain")
+
+func surface(index: int) -> Material:
+	if materials.has(index):
+		return materials[index]
+	var tex := top(index)
+	var tint := Color(TILES[index])
+	if index in [6,7,8,9]:
+		var water := ShaderMaterial.new()
+		water.shader = preload("water.gdshader")
+		if tex:
+			tint = Color.WHITE
+		else:
+			tex = Style.art("water_top","terrain")
+			if tex:
+				tint = Color.WHITE.darkened((index-6)*0.15)
+		water.set_shader_parameter("surface",tex)
+		water.set_shader_parameter("crest_color",Style.c("crest"))
+		water.set_shader_parameter("tint",tint)
+		materials[index] = water
+	else:
+		var mat := paint(Color.WHITE if tex else tint)
+		mat.albedo_texture = tex
+		mat.vertex_color_use_as_albedo = true
+		materials[index] = mat
+	return materials[index]
+
+static func crystal_palette(side: int) -> PackedColorArray:
+	var ends: Array = Style.config.crystals[["a","b","neutral"][side]]
+	return PackedColorArray([Color(ends[0]),GEMS[side],Color(ends[1])])
+
+func build(board: Board, tiles: Array[Vector2i]) -> void:
+	column = prism()
+	var cliff := Style.art("cliff","terrain")
+	var sides := paint(Color.WHITE if cliff else Style.c("cliff"))
+	sides.albedo_texture = cliff
+	column.surface_set_material(1,sides)
+	offset = board.offset
+	for p: Vector2i in tiles:
+		var tile: int = board.terrain[p.y][p.x]
+		if tile == 11:
+			continue
+		if board.crystal(p):
+			var mat := ShaderMaterial.new()
+			mat.shader = preload("crystal.gdshader")
+			mat.set_shader_parameter("animate",not instant)
+			var gem := instance(self,column,mat)
+			gem.transform = column_transform(Grid.center(board,p))
+			gem.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			gems[p] = gem
+			continue
+		if not groups.has(tile):
+			groups[tile] = []
+		groups[tile].append(p)
+	for tile: int in groups:
+		var batch := MultiMeshInstance3D.new()
+		batch.multimesh = MultiMesh.new()
+		batch.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+		batch.multimesh.mesh = column.duplicate()
+		batch.multimesh.instance_count = groups[tile].size()
+		batches[tile] = batch
+		add_child(batch)
+		update_batch(board,tile)
+	sync(board)
+
+func update_batch(board: Board, tile: int) -> void:
+	var mesh: MultiMesh = batches[tile].multimesh
+	mesh.mesh.surface_set_material(0,surface(board.tile(groups[tile][0])))
+	for i: int in groups[tile].size():
+		var pos := Grid.center(board,groups[tile][i])
+		mesh.set_instance_transform(i,column_transform(pos))
+
+static func column_transform(pos: Vector3) -> Transform3D:
+	return Transform3D(Basis.from_scale(Vector3(1,pos.y-Grid.BASE,1)),pos)
+
+func sync(board: Board) -> void:
+	if board.offset != offset:
+		offset = board.offset
+		for tile: int in batches:
+			if tile >= 6 and tile <= 9:
+				update_batch(board,tile)
+	for p: Vector2i in gems:
+		var side: int = board.owners.get(p,-1)
+		if gem_owners.get(p) == side:
+			continue
+		var previous: int = gem_owners.get(p,side)
+		gem_owners[p] = side
+		var mat: ShaderMaterial = gems[p].material_override
+		var old := crystal_palette(previous)
+		var colors := crystal_palette(side)
+		for i: int in 3:
+			var key: String = ["base_color","side_color","tip_color"][i]
+			mat.set_shader_parameter("old_"+key,old[i])
+			mat.set_shader_parameter(key,colors[i])
+		mat.set_shader_parameter("owned",side>=0)
+		if previous != side and not instant:
+			sweeps[p] = 0.0
+			mat.set_shader_parameter("capture",0.0)
+		else:
+			mat.set_shader_parameter("capture",1.0)
+	set_process(not sweeps.is_empty())
+
+func _process(delta: float) -> void:
+	for p: Vector2i in sweeps.keys():
+		var progress := minf(1.0,sweeps[p]+delta/CAPTURE_SECONDS)
+		gems[p].material_override.set_shader_parameter("capture",progress)
+		if progress >= 1.0:
+			sweeps.erase(p)
+		else:
+			sweeps[p] = progress
+	set_process(not sweeps.is_empty())

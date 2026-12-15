@@ -1,0 +1,799 @@
+extends "../battle/painter.gd"
+
+# Plays one scene script on the stage's own battle map: same terrain, light,
+# camera and motion sheets as the battle, without the battle overlays.
+# Lines are read from the dialogue file, so the text has one source.
+
+const SceneScript = preload("scene_script.gd")
+const Campaign = preload("../campaign.gd")
+const State = preload("res://core/battle_state.gd")
+const Board = preload("res://core/battle_map.gd")
+const Unit = preload("res://core/unit.gd")
+const Hex = preload("res://core/hex.gd")
+const Grid = preload("../battle/grid.gd")
+const Terrain = preload("../battle/terrain.gd")
+const Lens = preload("../battle/lens.gd")
+const Piece = preload("../battle/piece.gd")
+# Height of the button row (log, auto, fast, skip) across the top.
+const CONTROLS := 64.0
+
+signal finished
+signal advanced
+
+const STEP_TIME := 0.34
+const RUN_TIME := 0.2
+const MOTION_TIME := 0.72
+const EMOTE_TIME := 1.6
+const TYPE_RATE := 40.0
+const FAST := 4.0
+const BOX := 188.0
+const TITLE_TIME := 4.0
+
+var story: Campaign
+var stage_index: int
+var phase: String
+var lang := "zh"
+var depth := true
+var scene: Dictionary
+var lines: Array = []
+var board: Board
+var light: State
+var view: SubViewport
+var lens: Lens
+var land: Terrain
+var close: float
+var actors: Dictionary = {}
+var ghosts: Array[Piece] = []
+var emotes: Array[Dictionary] = []
+var line: Dictionary = {}
+var shown := 0.0
+var settled := 0.0
+var waiting := false
+var auto := false
+var fast := false
+var held := false
+var done := false
+var veil := 1.0
+var shaking := 0.0
+var spotlight := ""
+# The advisor floats beside the hero.
+var advisor_sprite: Sprite3D
+var advisor_sprite_shown := false
+var clips: Array[Tween] = []
+var history: Array[Dictionary] = []
+var reading := false
+var scroll := 0
+
+# Returns false when the stage has no playable script for this phase, so the
+# caller can fall back to the portrait dialogue.
+func prepare(campaign: Campaign, index: int, which: String, language: String, depth_on: bool) -> bool:
+	story = campaign
+	stage_index = index
+	phase = which
+	lang = language
+	depth = depth_on
+	var stage: Dictionary = Campaign.stages[index]
+	scene = SceneScript.read(stage.id,which)
+	if scene.is_empty():
+		return false
+	lines = Style.Pack.dictionary("dialogue/%s.json" % stage.id).get(which,[])
+	board = campaign.board_for(stage,Campaign.maps[0])
+	var problems := SceneScript.check(scene,lines,board,Campaign.masters)
+	if not problems.is_empty():
+		push_warning("%s %s: %s" % [stage.id,which,"; ".join(problems)])
+		return false
+	return true
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	mouse_filter = MOUSE_FILTER_STOP
+	clip_contents = true
+	view = SubViewport.new()
+	view.own_world_3d = true
+	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(view)
+	lens = Lens.new()
+	view.add_child(lens)
+	lens.configure()
+	var screen := TextureRect.new()
+	screen.texture = view.get_texture()
+	screen.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	screen.material = lens.post
+	screen.mouse_filter = MOUSE_FILTER_IGNORE
+	screen.show_behind_parent = true
+	add_child(screen)
+	screen.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	light = State.new()
+	light.board = board
+	light.clock = SceneScript.clock(str(scene.get("clock","")),board.start_time)
+	light.fixed_period = {"indoor_dim":0,"indoor_bright":1,"indoor_dark":2}.get(board.lighting,-1)
+	land = Terrain.new()
+	view.add_child(land)
+	land.build(board,Grid.cells(board))
+	lens.light(light)
+	resized.connect(resize_view)
+	resize_view()
+	make_advisor_sprite()
+	var cast: Dictionary = scene.get("cast",{})
+	for id: String in cast:
+		var entry: Dictionary = cast[id]
+		spawn(id,SceneScript.cell(entry.at))
+		if entry.has("face"):
+			turn(id,entry.face)
+	run.call_deferred()
+
+func _exit_tree() -> void:
+	Engine.time_scale = 1.0
+
+func resize_view() -> void:
+	if size.x<=0 or size.y<=0:
+		return
+	var native := size*get_viewport().get_stretch_transform().get_scale()
+	view.size = Vector2i(native.round()).max(Vector2i(2,2))
+	lens.ratio = Vector2(view.size)/size
+	# Frame the action between the control buttons and the dialogue box.
+	lens.safe = Rect2(0,CONTROLS,size.x,maxf(size.y*0.4,size.y-BOX-28)-CONTROLS)
+	if close<=0.0:
+		lens.fit(board.size,size)
+		close = lens.distance
+	else:
+		lens.pixels = size
+		lens.update_pose()
+
+# --- Running the script ---------------------------------------------------
+
+func run() -> void:
+	# The camera needs the laid-out size before the first shot.
+	while close<=0.0:
+		await get_tree().process_frame
+		resize_view()
+	var beats: Array = scene.get("beats",[])
+	var start := 0
+	# Opening camera cuts happen behind the fade.
+	while start<beats.size() and beats[start].get("do")=="camera" and float(beats[start].get("time",1.0))<=0.0:
+		perform(beats[start])
+		start += 1
+	# A script that opens on black keeps the field hidden from the first frame.
+	var dark: bool = start<beats.size() and beats[start].get("do")=="fade" and beats[start].get("to","black")=="black"
+	if not dark:
+		await fade(0.0,0.7)
+	for i: int in range(start,beats.size()):
+		if done:
+			return
+		var beat: Dictionary = beats[i]
+		if beat.get("nowait",false):
+			perform(beat)
+		else:
+			await perform(beat)
+	if done:
+		return
+	await fade(1.0,0.6)
+	close_scene()
+
+func perform(beat: Dictionary) -> void:
+	match str(beat.do):
+		"fade":
+			await fade(1.0 if beat.get("to","black")=="black" else 0.0,float(beat.get("time",0.6)))
+		"camera":
+			await camera(beat)
+		"enter":
+			await enter(beat)
+		"walk","leave":
+			await walk(beat)
+		"face":
+			turn(str(beat.who),beat.to)
+		"act":
+			await act(beat)
+		"emote":
+			emotes.append({"who":str(beat.who),"icon":str(beat.icon),"age":0.0})
+			await pause(0.5)
+		"summon":
+			await summon(beat)
+		"dismiss":
+			await dismiss(str(beat.who))
+		"sparkle":
+			sparkle(spot(beat.at))
+			await pause(0.3)
+		"shake":
+			shaking = float(beat.get("time",0.4))
+			await pause(shaking)
+		"wait":
+			await pause(float(beat.time))
+		"say":
+			await say(beat)
+		"tide":
+			tide(int(beat.level))
+			await pause(0.6)
+		"wither":
+			wither(SceneScript.cell(beat.at))
+			await pause(0.4)
+
+# Every timed step goes through here so the log can hold the scene still.
+func clip() -> Tween:
+	var tween := create_tween()
+	clips.append(tween)
+	tween.finished.connect(func() -> void: clips.erase(tween))
+	return tween
+
+func hold(still: bool) -> void:
+	for tween: Tween in clips:
+		if tween.is_valid():
+			if still:
+				tween.pause()
+			else:
+				tween.play()
+
+# Tween-based waits die with this node, so a skipped scene never resumes.
+func pause(time: float) -> void:
+	var tween := clip()
+	tween.tween_interval(time)
+	await tween.finished
+
+func fade(to: float, time: float) -> void:
+	var tween := clip()
+	tween.tween_property(self,"veil",to,time)
+	await tween.finished
+
+func camera(beat: Dictionary) -> void:
+	var to: Variant = beat.get("to","overview")
+	var goal := lens.extent*0.5
+	var distance := lens.fitted
+	if not (to is String and to=="overview"):
+		goal = spot(to)
+		distance = clampf(close*float(beat.get("zoom",1.0)),10.0,lens.fitted*1.25)
+	var time := float(beat.get("time",1.0))
+	if time<=0.0:
+		frame(1.0,goal,distance,goal,distance)
+		return
+	var tween := clip().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tween.tween_method(frame.bind(lens.target,lens.distance,goal,distance),0.0,1.0,time)
+	await tween.finished
+
+func frame(t: float, from_target: Vector3, from_distance: float, to_target: Vector3, to_distance: float) -> void:
+	lens.following = Vector3.INF
+	lens.target = from_target.lerp(to_target,t)
+	lens.distance = lerpf(from_distance,to_distance,t)
+	lens.update_pose()
+
+func spawn(id: String, at: Vector2i) -> Dictionary:
+	var u := Unit.new()
+	u.serial = actors.size()+1
+	u.pos = at
+	u.hp = 10
+	var art := id
+	if SceneScript.creature(id):
+		u.id = id
+		u.flags = Unit.CREATURE
+		u.level = 1
+	else:
+		var record: Dictionary = story.hero() if id=="hero" else Campaign.masters[id]
+		u.id = record.class_id
+		art = record.get("art_id",id)
+	var piece := Piece.new()
+	piece.bare = true
+	land.add_child(piece)
+	piece.build(u,art,Style.side(0))
+	# Keep the figure and its shadow. Rings, tiles and arrows belong to the battle.
+	for child: Node in piece.get_children():
+		if child is MeshInstance3D and child!=piece.shadow:
+			child.visible = false
+	piece.position = Grid.center(board,at)
+	var actor := {"id":id,"piece":piece,"cell":at,"facing":4,"t":1.0}
+	actors[id] = actor
+	piece.face(4,lens.sign_x)
+	return actor
+
+func make_advisor_sprite() -> void:
+	advisor_sprite = Sprite3D.new()
+	advisor_sprite.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	advisor_sprite.pixel_size = Piece.PIXEL
+	advisor_sprite.scale.y = Piece.UPRIGHT
+	advisor_sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	advisor_sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	advisor_sprite.shaded = false
+	advisor_sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	advisor_sprite.visible = false
+	land.add_child(advisor_sprite)
+	mood("calm")
+
+func mood(kind: String) -> void:
+	advisor_sprite.texture = Style.art(Style.config.advisor+kind,"sprites")
+
+# Hovers at the hero's shoulder on the camera's left, bobbing a little.
+func float_advisor_sprite(delta: float) -> void:
+	var hero: Dictionary = actors.get("hero",{})
+	advisor_sprite.visible = not hero.is_empty() and advisor_sprite.texture!=null
+	if not advisor_sprite.visible:
+		advisor_sprite_shown = false
+		return
+	var piece: Piece = hero.piece
+	var side := lens.global_basis.x
+	var goal := piece.position-side*Piece.PIXEL*23.0+lens.global_basis.z*0.4+Vector3.UP*(piece.idle_height*Piece.PIXEL*Piece.UPRIGHT*0.8+0.09*sin(elapsed*2.6))
+	advisor_sprite.position = advisor_sprite.position.lerp(goal,1.0-exp(-delta*7.0)) if advisor_sprite_shown else goal
+	advisor_sprite.modulate.a = piece.filter.a
+	advisor_sprite_shown = true
+
+func present(id: String) -> bool:
+	return actors.has(id) or id=="advisor" and advisor_sprite.visible
+
+func cell_of(value: Variant) -> Vector2i:
+	if value is String:
+		return actors[value].cell if actors.has(value) else SceneScript.NONE
+	return SceneScript.cell(value)
+
+func spot(value: Variant) -> Vector3:
+	if value is String and actors.has(value):
+		var piece: Piece = actors[value].piece
+		return piece.position
+	return Grid.center(board,SceneScript.cell(value))
+
+func turn(id: String, toward: Variant) -> void:
+	var actor: Dictionary = actors[id]
+	var goal := cell_of(toward)
+	if goal==SceneScript.NONE or goal==actor.cell:
+		return
+	actor.facing = Hex.direction(actor.cell,goal)
+	var piece: Piece = actor.piece
+	piece.face(actor.facing,lens.sign_x)
+
+func enter(beat: Dictionary) -> void:
+	var actor := spawn(str(beat.who),SceneScript.cell(beat.at))
+	if beat.has("face"):
+		turn(actor.id,beat.face)
+	var piece: Piece = actor.piece
+	piece.filter.a = 0.0
+	var tween := clip()
+	tween.tween_method(func(a: float) -> void: piece.filter.a = a,0.0,1.0,0.35)
+	await tween.finished
+
+func walk(beat: Dictionary) -> void:
+	var id := str(beat.who)
+	var actor: Dictionary = actors[id]
+	var piece: Piece = actor.piece
+	var step := RUN_TIME if beat.get("run",false) else STEP_TIME
+	var previous: Vector2i = actor.cell
+	for p: Vector2i in SceneScript.route(board,id,actor.cell,SceneScript.cell(beat.to)):
+		var tween := clip()
+		tween.tween_method(hop.bind(actor,previous,p),0.0,1.0,step)
+		await tween.finished
+		previous = p
+		actor.cell = p
+	piece.stride = 0.0
+	if beat.do=="leave":
+		await vanish(id)
+
+func hop(t: float, actor: Dictionary, a: Vector2i, b: Vector2i) -> void:
+	var piece: Piece = actor.piece
+	actor.facing = Hex.direction(a,b)
+	piece.face(actor.facing,lens.sign_x)
+	piece.position = Grid.center(board,a).lerp(Grid.center(board,b),t)
+	piece.stride = t
+
+func act(beat: Dictionary) -> void:
+	var id := str(beat.who)
+	var actor: Dictionary = actors[id]
+	if beat.has("to"):
+		turn(id,beat.to)
+	var piece: Piece = actor.piece
+	match str(beat.motion):
+		"attack":
+			piece.recoil = Piece.direction(actor.facing)*0.64
+		"cast":
+			piece.casting = true
+		"hit":
+			piece.struck = true
+	await play(actor)
+	piece.recoil = Vector3.ZERO
+	piece.casting = false
+	piece.struck = false
+
+# Runs one motion of the shared sheet: the same frames and timing as a battle action.
+func play(actor: Dictionary) -> void:
+	var tween := clip()
+	tween.tween_method(func(t: float) -> void: actor.t = t,0.0,1.0,MOTION_TIME)
+	await tween.finished
+	actor.t = 1.0
+
+func summon(beat: Dictionary) -> void:
+	var by: Dictionary = actors[str(beat.by)]
+	turn(by.id,beat.at)
+	var caster: Piece = by.piece
+	caster.casting = true
+	var actor := spawn(str(beat.who),SceneScript.cell(beat.at))
+	actor.facing = by.facing
+	var piece: Piece = actor.piece
+	piece.face(actor.facing,lens.sign_x)
+	piece.summoned = true
+	piece.particles()
+	play(by)
+	await play(actor)
+	piece.summoned = false
+	caster.casting = false
+
+func dismiss(id: String) -> void:
+	sparkle(spot(id))
+	await vanish(id)
+
+func vanish(id: String) -> void:
+	var piece: Piece = actors[id].piece
+	actors.erase(id)
+	ghosts.append(piece)
+	var tween := clip()
+	tween.tween_method(func(a: float) -> void: piece.filter.a = a,1.0,0.0,0.4)
+	await tween.finished
+	ghosts.erase(piece)
+	piece.queue_free()
+
+func sparkle(pos: Vector3) -> void:
+	var sparks := CPUParticles3D.new()
+	sparks.one_shot = true
+	sparks.amount = 24
+	sparks.lifetime = 0.7
+	sparks.explosiveness = 0.9
+	sparks.direction = Vector3.UP
+	sparks.spread = 40
+	sparks.initial_velocity_min = 1.4
+	sparks.initial_velocity_max = 3.8
+	sparks.gravity = Vector3(0,-3,0)
+	var mote := BoxMesh.new()
+	mote.size = Vector3(0.06,0.12,0.06)
+	mote.material = Terrain.paint(Style.c("gold")*3.0,true)
+	sparks.mesh = mote
+	land.add_child(sparks)
+	sparks.position = pos+Vector3.UP*0.5
+	sparks.finished.connect(sparks.queue_free)
+	sparks.emitting = true
+
+func tide(level: int) -> void:
+	board.tide(level)
+	land.sync(board)
+	for actor: Dictionary in actors.values():
+		var piece: Piece = actor.piece
+		piece.position = Grid.center(board,actor.cell)
+
+func wither(p: Vector2i) -> void:
+	if not land.gems.has(p):
+		return
+	var mat: StandardMaterial3D = land.gems[p].material_override
+	var tween := clip().set_parallel()
+	tween.tween_property(mat,"albedo_color",Style.c("mist"),1.2)
+	tween.tween_property(mat,"emission_energy_multiplier",0.0,1.2)
+
+func say(beat: Dictionary) -> void:
+	var entry: Dictionary = lines[int(beat.line)]
+	var words: Dictionary = entry.text
+	var speaker := str(entry.speaker)
+	line = {"speaker":speaker,"text":story.substitute(str(words.get(lang,words.get("zh",""))))}
+	history.append(line)
+	scroll = 0
+	shown = 0.0
+	settled = 0.0
+	var emote := str(beat.get("emote",""))
+	if speaker=="advisor":
+		mood("warn" if emote in ["exclaim","sweat","anger"] else "tip")
+	else:
+		mood("calm")
+	spotlight = speaker if present(speaker) else ""
+	if present(speaker) and emote!="":
+		emotes.append({"who":speaker,"icon":emote,"age":0.0})
+	waiting = true
+	await advanced
+	waiting = false
+	line = {}
+
+# --- Input ------------------------------------------------------------------
+
+func next() -> void:
+	if done or reading:
+		return
+	if not line.is_empty() and shown<line.text.length():
+		shown = line.text.length()
+	elif waiting:
+		advanced.emit()
+
+func skip() -> void:
+	close_scene()
+
+func close_scene() -> void:
+	if done:
+		return
+	done = true
+	apply_speed()
+	finished.emit()
+
+func toggle_log() -> void:
+	reading = not reading and not history.is_empty()
+	scroll = 0
+	hold(reading)
+
+func toggle_auto() -> void:
+	auto = not auto
+
+func toggle_fast() -> void:
+	fast = not fast
+	apply_speed()
+
+func apply_speed() -> void:
+	Engine.time_scale = FAST if (fast or held) and not done else 1.0
+
+func _has_point(_point: Vector2) -> bool:
+	return true
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT:
+		var item := hit(event.position)
+		if event.pressed:
+			pressed = item.get("rect",Rect2())
+		else:
+			var old := pressed
+			pressed = Rect2()
+			var action: Callable = item.get("callback",Callable())
+			if action.is_valid():
+				if old.has_point(event.position):
+					action.call()
+			else:
+				next()
+		accept_event()
+	elif reading and event is InputEventMouseButton and event.pressed:
+		if event.button_index==MOUSE_BUTTON_WHEEL_UP:
+			scroll += 1
+		elif event.button_index==MOUSE_BUTTON_WHEEL_DOWN:
+			scroll -= 1
+		accept_event()
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	if done or key==null:
+		return
+	if key.keycode==KEY_CTRL:
+		held = key.pressed
+		apply_speed()
+		return
+	if not key.pressed or key.echo:
+		return
+	if reading:
+		match key.keycode:
+			KEY_ESCAPE,KEY_TAB:
+				toggle_log()
+			KEY_UP:
+				scroll += 1
+			KEY_DOWN:
+				scroll -= 1
+		get_viewport().set_input_as_handled()
+		return
+	match key.keycode:
+		KEY_TAB:
+			toggle_log()
+		KEY_SPACE,KEY_ENTER,KEY_KP_ENTER:
+			next()
+		KEY_ESCAPE:
+			skip()
+		KEY_A:
+			toggle_auto()
+		KEY_F:
+			toggle_fast()
+		_:
+			return
+	get_viewport().set_input_as_handled()
+
+# --- Per frame ----------------------------------------------------------------
+
+func _process(delta: float) -> void:
+	elapsed += delta
+	for actor: Dictionary in actors.values():
+		var piece: Piece = actor.piece
+		piece.animate(delta,actor.t)
+	for piece: Piece in ghosts:
+		piece.animate(delta,1.0)
+	float_advisor_sprite(delta)
+	sort_pieces()
+	if reading:
+		queue_redraw()
+		return
+	for i: int in range(emotes.size()-1,-1,-1):
+		emotes[i].age += delta
+		if emotes[i].age>EMOTE_TIME:
+			emotes.remove_at(i)
+	if not line.is_empty():
+		var length: int = line.text.length()
+		shown = minf(shown+delta*TYPE_RATE,length)
+		if shown>=length:
+			settled += delta
+			var quick := fast or held
+			if waiting and (auto or quick) and settled>=(0.35 if quick else 1.2+length*0.035):
+				advanced.emit()
+	if shaking>0.0:
+		shaking = maxf(0.0,shaking-delta)
+		var amount := minf(1.0,shaking*4.0)
+		lens.h_offset = randf_range(-0.12,0.12)*amount
+		lens.v_offset = randf_range(-0.08,0.08)*amount
+	else:
+		lens.h_offset = 0.0
+		lens.v_offset = 0.0
+	var focus_at := lens.target
+	if spotlight=="advisor" and advisor_sprite.visible:
+		focus_at = advisor_sprite.position
+	elif actors.has(spotlight):
+		var piece: Piece = actors[spotlight].piece
+		focus_at = piece.position
+	lens.focus(focus_at,2 if depth else 0)
+	queue_redraw()
+
+func sort_pieces() -> void:
+	var all: Array[Piece] = []
+	for actor: Dictionary in actors.values():
+		all.append(actor.piece)
+	all.append_array(ghosts)
+	var flip := float(lens.sign_x)
+	all.sort_custom(func(a: Piece, b: Piece) -> bool: return a.sprite.global_position.z*flip<b.sprite.global_position.z*flip)
+	for i: int in all.size():
+		all[i].body.render_priority = mini(119,4+i)
+
+# --- Drawing ----------------------------------------------------------------
+
+func head(piece: Piece) -> Vector2:
+	var sprite := piece.sprite
+	return lens.screen(sprite.global_position+Vector3.UP*piece.idle_height*Piece.PIXEL*sprite.scale.y)
+
+func top_of(id: String) -> Vector2:
+	if id=="advisor":
+		return lens.screen(advisor_sprite.global_position+Vector3.UP*advisor_sprite.texture.get_height()*0.5*Piece.PIXEL*Piece.UPRIGHT)
+	return head(actors[id].piece)
+
+func speaker_name(id: String) -> String:
+	if id=="hero":
+		return story.progress.name
+	if Campaign.masters.has(id):
+		return Campaign.masters[id].name[lang]
+	return Style.terms["advisor" if id=="advisor" else "narrator"][lang]
+
+func face_art(id: String) -> Texture2D:
+	match id:
+		"narrator":
+			return null
+		"advisor":
+			return Style.art(Style.config.advisor+"tip")
+		"hero":
+			return Style.art(story.art_id(),"portraits")
+	return Style.art(id,"portraits")
+
+func _draw() -> void:
+	cursor = get_local_mouse_position()
+	offset = Vector2.ZERO
+	zones.clear()
+	for entry: Dictionary in emotes:
+		draw_emote(entry)
+	if not line.is_empty() and present(line.speaker) and not emotes.any(func(e: Dictionary) -> bool: return e.who==line.speaker):
+		var tip := top_of(line.speaker)+Vector2(0,-12-3*sin(elapsed*5))
+		draw_colored_polygon(PackedVector2Array([tip,tip+Vector2(-7,-10),tip+Vector2(7,-10)]),c("gold"))
+		draw_polyline(PackedVector2Array([tip,tip+Vector2(-7,-10),tip+Vector2(7,-10),tip]),c("ink"),1.5,true)
+	# The veil hides the field but not the words, so a line can be read over black.
+	if veil>0.0:
+		draw_rect(Rect2(Vector2.ZERO,size),Color(c("ink"),veil))
+	draw_title()
+	if not line.is_empty():
+		draw_box()
+	offset = Vector2.ZERO
+	var right := size.x-24
+	button(t("skip"),right-150,18,150,40,skip,false,true,"","",Style.terms.hotkeys.back)
+	button(t("fast_forward"),right-262,18,104,40,toggle_fast,fast,true,"","",Style.terms.hotkeys.fast_forward)
+	button(t("auto_play"),right-374,18,104,40,toggle_auto,auto,true,"","",Style.terms.hotkeys.auto_play)
+	button(t("log"),right-506,18,124,40,toggle_log,reading,not history.is_empty(),"","",Style.terms.hotkeys.log)
+	if reading:
+		draw_log()
+
+func t(key: String) -> String:
+	return Style.terms[key][lang]
+
+func draw_title() -> void:
+	var age := elapsed-0.4
+	if age<0.0 or age>TITLE_TIME:
+		return
+	var stage: Dictionary = Campaign.stages[stage_index]
+	alpha = smoothstep(0.0,0.6,age)*(1.0-smoothstep(TITLE_TIME-0.8,TITLE_TIME,age))
+	offset = Vector2(32,24)
+	rect(0,0,3,44,c("gold"))
+	txt("%02d" % (stage_index+1),16,12,80,15,"mist",false,"display")
+	txt(stage.name[lang],16,34,520,26,"gold",false,"display")
+	alpha = 1.0
+	offset = Vector2.ZERO
+
+func draw_box() -> void:
+	var width := minf(1120.0,size.x-64)
+	offset = Vector2((size.x-width)/2,size.y-BOX-24)
+	plate(Rect2(0,0,width,BOX),"drawer")
+	var id: String = line.speaker
+	var left := 36.0
+	var art := face_art(id)
+	if art:
+		var d := BOX-40
+		plate(Rect2(20,20,d,d),"recess","bronze")
+		var source := Rect2(Vector2.ZERO,art.get_size())
+		if art.get_height()>art.get_width():
+			# Tall portraits: keep the head and shoulders.
+			source = Rect2(art.get_width()*0.1,0,art.get_width()*0.8,art.get_width()*0.8)
+		draw_texture_rect_region(art,Rect2(offset+Vector2(22,22),Vector2(d-4,d-4)),source)
+		left = 20+d+26
+	var text: String = line.text
+	if id!="narrator":
+		plate(Rect2(left-10,-24,300,44),"panel")
+		txt(speaker_name(id),left+4,-2,276,20,"gold",false,"display")
+	paragraph(text.substr(0,int(shown)),left,34,width-left-40,4,22,"mist" if id=="narrator" else "paper")
+	if waiting and shown>=text.length():
+		var tip := offset+Vector2(width-34,BOX-24+3*sin(elapsed*6))
+		draw_colored_polygon(PackedVector2Array([tip,tip+Vector2(-8,-9),tip+Vector2(8,-9)]),c("gold"))
+
+func draw_emote(entry: Dictionary) -> void:
+	var id: String = entry.who
+	if not present(id):
+		return
+	var age: float = entry.age
+	var pop := minf(1.0,age/0.12)
+	var fade := 1.0-smoothstep(EMOTE_TIME-0.3,EMOTE_TIME,age)
+	var top := top_of(id)
+	var ink := Color(c("ink"),fade)
+	var icon_name: String = entry.icon
+	if icon_name=="sweat":
+		var drop := top+Vector2(16,-4-4*minf(1.0,age/0.5))
+		draw_colored_polygon(PackedVector2Array([drop+Vector2(0,-9),drop+Vector2(-4.5,0),drop+Vector2(4.5,0)]),Color(c("water"),fade))
+		draw_circle(drop,4.5,Color(c("water"),fade))
+		draw_circle(drop+Vector2(-1.5,-1),1.4,Color(c("paper"),fade))
+		return
+	var center := top+Vector2(16,-28-6*pop)
+	var r := 15.0*pop
+	draw_colored_polygon(PackedVector2Array([center+Vector2(-7,r-4),center+Vector2(1,r-2),center+Vector2(-12,r+9)]),ink)
+	draw_circle(center,r+1.5,ink)
+	draw_circle(center,r,Color(c("paper"),fade))
+	if pop<1.0:
+		return
+	var font := Style.font("display")
+	match icon_name:
+		"exclaim","question":
+			var glyph := "!" if icon_name=="exclaim" else "?"
+			var color := Color(c("red") if icon_name=="exclaim" else c("blue"),fade)
+			draw_string(font,center+Vector2(-12,8),glyph,HORIZONTAL_ALIGNMENT_CENTER,24,22,color)
+		"dots":
+			for i: int in 3:
+				draw_circle(center+Vector2(-7+i*7,2),2.2,ink)
+		"note":
+			draw_circle(center+Vector2(-3,5),3.6,ink)
+			draw_line(center+Vector2(0.4,5),center+Vector2(0.4,-8),ink,2)
+			draw_line(center+Vector2(0.4,-8),center+Vector2(6,-4),ink,2)
+		"anger":
+			var red := Color(c("red"),fade)
+			for corner: Vector2 in [Vector2(-1,-1),Vector2(1,-1),Vector2(1,1),Vector2(-1,1)]:
+				var a := center+corner*2.5
+				draw_line(a,a+Vector2(corner.x*6,0),red,2.4)
+				draw_line(a,a+Vector2(0,corner.y*6),red,2.4)
+		"spark":
+			var gold := Color(c("gold"),fade)
+			for i: int in 8:
+				var dir := Vector2.from_angle(i*TAU/8)
+				draw_line(center+dir*2.5,center+dir*(9.0 if i%2==0 else 5.5),gold,2)
+
+# Lines heard so far, newest at the bottom. The scene holds still while it is open.
+func draw_log() -> void:
+	offset = Vector2.ZERO
+	draw_rect(Rect2(Vector2.ZERO,size),Color(c("ink"),0.72))
+	var width := minf(980.0,size.x-80)
+	var height := size.y-150
+	offset = Vector2((size.x-width)/2,84)
+	plate(Rect2(0,0,width,height),"drawer")
+	txt(t("log"),28,26,width-56,22,"gold",false,"display")
+	var row := 92.0
+	var rows := maxi(1,int((height-70)/row))
+	scroll = clampi(scroll,0,maxi(0,history.size()-rows))
+	var last := history.size()-scroll
+	var first := maxi(0,last-rows)
+	var y := 58.0
+	for i: int in range(first,last):
+		var entry: Dictionary = history[i]
+		var id: String = entry.speaker
+		var current := i==history.size()-1
+		if id!="narrator":
+			txt(speaker_name(id),28,y+12,width-56,17,"gold" if current else "brass",false,"display")
+		paragraph(entry.text,28,y+28,width-56,2,18,"mist" if id=="narrator" else "paper")
+		if i<last-1:
+			rect(28,y+row-8,width-56,1,Color(c("brass"),0.35))
+		y += row
+	offset = Vector2.ZERO

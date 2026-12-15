@@ -1,0 +1,401 @@
+"""Check cutscene scripts in the selected theme and render design/cutscenes.md.
+
+Usage: python3 tools/scenes.py          # check, then rewrite design/cutscenes.md
+       python3 tools/scenes.py --check  # check only, exit 1 on problems
+
+Mirrors game/cutscene/scene_script.gd so the scripts can be checked without Godot.
+"""
+import json
+import sys
+
+if __package__:
+    from . import theme_pack
+else:
+    import theme_pack
+
+ROOT = theme_pack.ROOT
+DATA = ROOT / "data"
+PACK, _ = theme_pack.selected()
+OUTPUT = ROOT / "design" / ("cutscenes.md" if PACK == theme_pack.DEFAULT else f"cutscenes-{PACK.name}.md")
+
+TERRAIN = json.loads((DATA / "balance/terrain.json").read_text(encoding="utf-8"))
+TILE_INDEX = {row["id"]: i for i, row in enumerate(TERRAIN)}
+TUNING = json.loads((DATA / "balance/tuning.json").read_text(encoding="utf-8"))
+CREATURES = {row["id"]: row for row in json.loads((DATA / "balance/creatures.json").read_text(encoding="utf-8"))}
+NAMES = theme_pack.names(PACK, "creatures.json")
+MASTERS = theme_pack.names(PACK, "masters.json")
+STAGES = theme_pack.content(PACK, "campaign.json")
+TERMS = theme_pack.content(PACK, "terms.json")
+HERO = theme_pack.content(PACK, "protagonist.json")["default_name"]["male"]["zh"]
+ADVISOR = TERMS["advisor"]["zh"].split("·")[0].strip()
+CRYSTAL = TERMS["crystal"]["zh"]
+
+STEPS = [(-2, 0), (-1, -1), (1, -1), (2, 0), (1, 1), (-1, 1)]
+EMOTES = {"exclaim": "！", "question": "？", "dots": "……", "note": "♪", "sweat": "汗", "anger": "怒", "spark": "靈光"}
+MOTIONS = {"attack": "出手", "cast": "施法", "hit": "踉蹌"}
+COMMANDS = {
+    "fade": [], "camera": [], "enter": ["who", "at"], "walk": ["who", "to"], "leave": ["who", "to"],
+    "face": ["who", "to"], "act": ["who", "motion"], "emote": ["who", "icon"],
+    "summon": ["who", "by", "at"], "dismiss": ["who"], "sparkle": ["at"], "shake": [],
+    "wait": ["time"], "say": ["line"], "tide": ["level"], "wither": ["at"],
+}
+PHASES = {"pre": "戰前", "post": "戰後", "defeat": "敗北"}
+
+
+def cost(tile, profile, landing):
+    """Port of core/movement.gd cost()."""
+    movement = profile.get("movement", TUNING["master_movement"])
+    if tile == 16:
+        return -1
+    if tile in (3, 7, 8, 9):
+        if profile.get("element") == "fire":
+            return -1
+        if movement == 4:
+            return -1 if landing else TUNING["flyover_cost"]
+    if tile in (10, 11):
+        return TUNING["flyover_cost"] if movement == 4 and not landing else -1
+    costs = TERRAIN[tile]["costs"]
+    entry = None if costs is None else costs[movement]
+    return -1 if entry is None else entry
+
+
+class Board:
+    def __init__(self, stage_id):
+        data = theme_pack.read(theme_pack.resolve(PACK, f"maps/{stage_id}.json"))
+        self.width, self.height = data["width"], data["height"]
+        self.terrain = [[TILE_INDEX[t] for t in row] for row in data["terrain"]]
+        self.starts = [tuple(p) for p in data["starts"]]
+        self.name = data["name_zh"]
+        self.start_time = data.get("start_time", "")
+
+    def contains(self, p):
+        return 0 <= p[0] < self.width and 0 <= p[1] < self.height
+
+    def tile(self, p):
+        return self.terrain[p[1]][p[0]]
+
+
+def neighbor(p, facing):
+    vx = 2 * p[0] + (p[1] & 1) + STEPS[facing][0]
+    vy = p[1] + STEPS[facing][1]
+    return ((vx - (vy & 1)) // 2, vy)
+
+
+def profile(actor):
+    return CREATURES.get(actor, {})
+
+
+def stands(board, actor, p):
+    return board.contains(p) and cost(board.tile(p), profile(actor), True) >= 0
+
+
+def route(board, actor, a, b):
+    """Breadth-first hex route, same neighbour order as scene_script.gd route()."""
+    if a == b:
+        return []
+    came = {a: None}
+    queue = [a]
+    while queue:
+        p = queue.pop(0)
+        for f in range(6):
+            n = neighbor(p, f)
+            if n in came or not board.contains(n):
+                continue
+            if cost(board.tile(n), profile(actor), n == b) < 0:
+                continue
+            came[n] = p
+            if n == b:
+                path = [n]
+                while came[path[-1]] != a:
+                    path.append(came[path[-1]])
+                return path[::-1]
+            queue.append(n)
+    return None
+
+
+def cell(value):
+    if isinstance(value, list) and len(value) == 2 and all(isinstance(v, int) for v in value):
+        return (value[0], value[1])
+    return None
+
+
+def floats(here, actor):
+    # The advisor floats beside the hero while the hero is on stage.
+    return actor == "advisor" and "hero" in here
+
+
+def check(scene, lines, board):
+    errors = []
+    here = {}
+    for actor, entry in scene.get("cast", {}).items():
+        p = cell(entry.get("at"))
+        if p is None or not stands(board, actor, p):
+            errors.append(f"cast {actor}: bad position {entry.get('at')}")
+        here[actor] = p
+
+    def place(tag, value):
+        if isinstance(value, str):
+            if value not in here:
+                errors.append(f"{tag}: {value} is not on stage")
+            return
+        if cell(value) is None or not board.contains(cell(value)):
+            errors.append(f"{tag}: bad cell {value}")
+
+    expected = 0
+    for i, beat in enumerate(scene.get("beats", [])):
+        kind = beat.get("do", "")
+        tag = f"#{i} {kind}"
+        if kind not in COMMANDS:
+            errors.append(f"{tag}: unknown command")
+            continue
+        missing = [k for k in COMMANDS[kind] if k not in beat]
+        if missing:
+            errors.append(f"{tag}: missing {', '.join(missing)}")
+            continue
+        who = beat.get("who")
+        if kind in ("walk", "leave", "face", "act", "emote", "dismiss") and who not in here \
+                and not (kind == "emote" and floats(here, who)):
+            errors.append(f"{tag}: {who} is not on stage")
+            continue
+        if kind == "say":
+            if beat.get("nowait"):
+                errors.append(f"{tag}: a line always waits")
+            if beat["line"] != expected:
+                errors.append(f"{tag}: line {beat['line']}, expected {expected}")
+            if not 0 <= beat["line"] < len(lines):
+                errors.append(f"{tag}: no line {beat['line']}")
+                continue
+            expected = beat["line"] + 1
+            if "emote" in beat:
+                if beat["emote"] not in EMOTES:
+                    errors.append(f"{tag}: unknown emote")
+                speaker_id = lines[beat["line"]]["speaker"]
+                if speaker_id not in here and not floats(here, speaker_id):
+                    errors.append(f"{tag}: emote needs the speaker on stage")
+        elif kind == "enter":
+            p = cell(beat["at"])
+            if who in here:
+                errors.append(f"{tag}: {who} is already on stage")
+            elif who != "hero" and who not in MASTERS:
+                errors.append(f"{tag}: {who} is not a character")
+            elif p is None or not stands(board, who, p):
+                errors.append(f"{tag}: {who} cannot stand on {beat['at']}")
+            here[who] = p
+            if "face" in beat:
+                place(tag, beat["face"])
+        elif kind == "summon":
+            p = cell(beat["at"])
+            if who in here or who not in CREATURES:
+                errors.append(f"{tag}: {who} must be a creature not on stage")
+            elif beat["by"] not in here:
+                errors.append(f"{tag}: summoner {beat['by']} is not on stage")
+            elif p is None or not stands(board, who, p):
+                errors.append(f"{tag}: {who} cannot stand on {beat['at']}")
+            here[who] = p
+        elif kind in ("walk", "leave"):
+            goal = cell(beat["to"])
+            if goal is None or not stands(board, who, goal):
+                errors.append(f"{tag}: {who} cannot stand on {beat['to']}")
+            elif route(board, who, here[who], goal) is None:
+                errors.append(f"{tag}: no route for {who} to {beat['to']}")
+            if kind == "leave":
+                here.pop(who)
+            else:
+                here[who] = goal
+        elif kind == "dismiss":
+            here.pop(who)
+        elif kind == "face":
+            place(tag, beat["to"])
+        elif kind == "act":
+            if beat["motion"] not in MOTIONS:
+                errors.append(f"{tag}: unknown motion")
+            if "to" in beat:
+                place(tag, beat["to"])
+        elif kind == "emote":
+            if beat["icon"] not in EMOTES:
+                errors.append(f"{tag}: unknown emote")
+        elif kind in ("camera", "sparkle"):
+            target = beat.get("to" if kind == "camera" else "at", "overview")
+            if target != "overview":
+                place(tag, target)
+        elif kind == "tide":
+            if beat["level"] not in (-1, 0, 1):
+                errors.append(f"{tag}: tide level is -1, 0 or 1")
+        elif kind == "wither":
+            p = cell(beat["at"])
+            if p is None or not board.contains(p) or board.tile(p) not in (12, 13, 14, 15):
+                errors.append(f"{tag}: {beat['at']} is not a crystal")
+        elif kind == "fade":
+            if beat.get("to", "black") not in ("black", "clear"):
+                errors.append(f"{tag}: fade goes to black or clear")
+    if expected != len(lines):
+        errors.append(f"uses {expected} of {len(lines)} lines")
+    occupied = {}
+    for actor, p in here.items():
+        if p in occupied:
+            errors.append(f"end: {actor} and {occupied[p]} share {p}")
+        occupied[p] = actor
+    return errors
+
+
+def display(actor):
+    if actor == "hero":
+        return HERO
+    if actor == "advisor":
+        return ADVISOR
+    if actor in MASTERS:
+        return MASTERS[actor]["zh"]
+    if actor in NAMES:
+        return NAMES[actor]["zh"]
+    return actor
+
+
+def speaker(actor):
+    if actor == "advisor":
+        return ADVISOR
+    if actor == "narrator":
+        return TERMS["narrator"]["zh"]
+    return display(actor)
+
+
+def target(value, board):
+    if isinstance(value, str):
+        return display(value)
+    p = tuple(value)
+    if board.contains(p) and board.tile(p) == 12:
+        return CRYSTAL
+    return f"格位 ({p[0]},{p[1]})"
+
+
+def direction(beat, board):
+    kind = beat["do"]
+    who = display(beat.get("who", ""))
+    if beat.get("note"):
+        return beat["note"]
+    if kind == "enter":
+        return f"{who}登場。"
+    if kind == "walk":
+        return f"{who}{'跑' if beat.get('run') else '走'}到{target(beat['to'], board)}。"
+    if kind == "leave":
+        return f"{who}{'跑' if beat.get('run') else '走'}出畫面。"
+    if kind == "face":
+        return f"{who}轉向{target(beat['to'], board)}。"
+    if kind == "act":
+        return f"{who}{MOTIONS.get(beat['motion'], beat['motion'])}。"
+    if kind == "emote":
+        return f"{who}頭上冒出「{EMOTES.get(beat['icon'], beat['icon'])}」。"
+    if kind == "summon":
+        return f"{display(beat['by'])}召出{who}。"
+    if kind == "dismiss":
+        return f"{who}化為光點散去。"
+    if kind == "camera":
+        to = beat.get("to", "overview")
+        return "鏡頭拉遠，看見整片戰場。" if to == "overview" else (f"鏡頭移向{target(to, board)}。" if isinstance(to, str) or target(to, board) == CRYSTAL else "鏡頭跟過去。")
+    if kind == "sparkle":
+        return f"{target(beat['at'], board)}迸出金色光點。"
+    if kind == "shake":
+        return "地面一震。"
+    if kind == "tide":
+        return {1: "潮水漲起一階。", -1: "潮水退下一階。", 0: "水位回到原處。"}[beat["level"]]
+    if kind == "wither":
+        return f"{target(beat['at'], board)}的{CRYSTAL}褪成灰白。"
+    if kind == "fade":
+        return "畫面轉暗。" if beat.get("to", "black") == "black" else "畫面亮起。"
+    return ""
+
+
+def render(scripts):
+    out = [
+        "# 關卡間過場演出劇本",
+        "",
+        f"由 `tools/scenes.py` 依 `themes/{PACK.name}/scenes/*.json` 與 `themes/{PACK.name}/dialogue/*.json` 產生，請勿手改。",
+        f"台詞一字不改沿用對話檔，〔 〕內是演出指示。主角名以預設的「{HERO}」代入。",
+        "",
+        f"腳本格式：每關一個 `themes/{PACK.name}/scenes/stage_XX.json`，內含 `pre`（戰前）與 `post`（戰後）。"
+        "每段有 `clock`（光線時刻）、`cast`（開場站位與朝向）與依序執行的 `beats`。"
+        "指令有 fade、camera、enter、walk、leave、face、act（attack／cast／hit）、emote、summon、dismiss、"
+        "sparkle、shake、wait、say、tide、wither；`say` 以 `line` 序號引用對話檔，每句恰好用一次且照順序；"
+        f"加上 `nowait` 的指令和下一步同時進行。畫面轉暗時台詞照樣顯示在黑幕上，可用來交代換場。{ADVISOR}沒有自己的站位，主角在場時跟在主角肩旁。座標是地圖格位 [x, y]。",
+        "",
+    ]
+    for index, (stage_id, script) in enumerate(scripts, 1):
+        stage = next(s for s in STAGES if s["id"] == stage_id)
+        dialogue = theme_pack.content(PACK, f"dialogue/{stage_id}.json")
+        board = Board(stage_id)
+        out.append(f"## {index:02d}　{stage['name']['zh']}")
+        out.append("")
+        for phase, title in PHASES.items():
+            scene = script.get(phase)
+            if not scene:
+                continue
+            clock = scene.get("clock", board.start_time)
+            out.append(f"### {title}")
+            out.append("")
+            cast = "、".join(display(a) for a in scene.get("cast", {})) or "無"
+            out.append(f"場景：{board.name}　時刻 {clock}　開場在場：{cast}")
+            out.append("")
+            if scene.get("note"):
+                out.append(scene["note"])
+                out.append("")
+            together = []
+            for beat in scene["beats"]:
+                if beat["do"] == "say":
+                    if together:
+                        out.append(f"〔{''.join(together)}〕")
+                        out.append("")
+                        together = []
+                    entry = dialogue[phase][beat["line"]]
+                    text = entry["text"]["zh"].replace("{hero}", HERO)
+                    mark = f"（{EMOTES[beat['emote']]}）" if "emote" in beat else ""
+                    if entry["speaker"] == "narrator":
+                        out.append(f"> {text}")
+                    else:
+                        out.append(f"**{speaker(entry['speaker'])}**{mark}：「{text}」")
+                    out.append("")
+                else:
+                    words = direction(beat, board)
+                    if words:
+                        together.append(words)
+            if together:
+                out.append(f"〔{''.join(together)}〕")
+                out.append("")
+    return "\n".join(out).rstrip() + "\n"
+
+
+def main():
+    problems = []
+    scripts = []
+    ids = {stage["id"] for stage in STAGES}
+    for local in (PACK / "scenes").glob("*.json"):
+        if local.stem not in ids:
+            problems.append(f"{local.name}: unknown stage")
+    for stage in STAGES:
+        path = theme_pack.resolve(PACK, f"scenes/{stage['id']}.json")
+        if not path.exists():
+            continue
+        script = json.loads(path.read_text(encoding="utf-8"))
+        stage_id = path.stem
+        if script.get("id") != stage_id:
+            problems.append(f"{path.name}: id must match filename")
+            continue
+        dialogue = theme_pack.content(PACK, f"dialogue/{stage_id}.json")
+        board = Board(stage_id)
+        for phase in PHASES:
+            if phase in script:
+                for error in check(script[phase], dialogue.get(phase, []), board):
+                    problems.append(f"{stage_id} {phase} {error}")
+        scripts.append((stage_id, script))
+    for problem in problems:
+        print(problem)
+    if problems:
+        sys.exit(1)
+    if "--check" not in sys.argv:
+        OUTPUT.parent.mkdir(parents=True, exist_ok=True)
+        OUTPUT.write_text(render(scripts), encoding="utf-8")
+        print(f"{len(scripts)} scripts OK, wrote {OUTPUT.relative_to(ROOT)}")
+    else:
+        print(f"{len(scripts)} scripts OK")
+
+
+if __name__ == "__main__":
+    main()

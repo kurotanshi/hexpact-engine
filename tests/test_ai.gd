@@ -1,0 +1,280 @@
+extends "fixture.gd"
+
+const CPU = preload("../core/ai/cpu.gd")
+const Score = preload("../core/ai/scoring.gd")
+
+func arena(dim: Vector2i = Vector2i(16,12)) -> State:
+	var map: Board = Board.new()
+	map.size = dim
+	map.starts = [Vector2i(2, 5), Vector2i(13, 5)]
+	for y: int in map.size.y:
+		var row: Array[int] = []
+		row.resize(map.size.x)
+		row.fill(0)
+		map.terrain.append(row)
+		map.heights.append(row.duplicate())
+	var s: State = State.new()
+	s.setup(map, 123, [{"id":"class_00"}, {"id":"class_01"}])
+	return s
+
+func test_timing() -> bool:
+	return benchmark(Vector2i(16,12), 200000)
+
+func test_large_timing() -> bool:
+	return benchmark(Vector2i(32,32), 300000)
+
+func benchmark(dim: Vector2i, budget: int) -> bool:
+	var s: State = arena(dim)
+	for side: int in 2:
+		for i: int in 9:
+			s.create(side, ["earth_1", "sky_2", "earth_4"][i % 3], Vector2i(5 + side * 5, i + 1))
+	s.units[4].pos = Vector2i(7, 6)
+	var total: int = 0
+	var peak: int = 0
+	var actors: Array[int] = [0, 1, 2, 3, 4, 5, 0]
+	for sample: int in actors.size():
+		var i: int = actors[sample]
+		if sample == actors.size() - 1:
+			s.units[0].pos = Vector2i(7, 5)
+			s.units[0].adjustment = 39
+			s.mp[0] = s.units[0].stat("max_mp")
+		activate(s, s.units[i])
+		s.units[1 if i == 0 else (0 if i < 4 else 2)].wait = 5
+		var start: int = Time.get_ticks_usec()
+		var cmd: Dictionary = CPU.choose(s, i)
+		var elapsed: int = Time.get_ticks_usec() - start
+		total += elapsed
+		peak = maxi(peak, elapsed)
+		if not A.apply(s.clone(), cmd).ok:
+			return false
+	print("CPU ", dim, ", 20 units, mean ", total / (1000.0 * actors.size()), " ms, peak ", peak / 1000.0, " ms")
+	return peak <= budget
+
+func test_summon_and_rng() -> bool:
+	var s: State = arena()
+	var expected: State = s.clone()
+	for row: Dictionary in B.creatures.values():
+		if row.summon_mp <= s.mp[0]:
+			expected.roll()
+	for p: Vector2i in M.routes(s, s.units[0]).stops:
+		expected.roll()
+	var cmd: Dictionary = CPU.choose(s, 0)
+	return cmd.kind == "summon" and snapshot(s) == snapshot(expected) and A.apply(s, cmd).ok
+
+func test_unlimited_summons() -> bool:
+	var s: State = arena()
+	s.units[0].species = ["earth_1"]
+	for i: int in 26:
+		assert(s.place(0, "earth_1", Vector2i(i % 16, i / 16)))
+	var score: Score = Score.new(s, 0)
+	assert(score.species_scores().has("earth_1"))
+	for i: int in 26:
+		assert(A.dismiss(s, 0, i + 2).ok)
+	var cmd: Dictionary = CPU.choose(s, 0)
+	return cmd.kind == "summon" and A.apply(s, cmd).ok and s.created == [28,1]
+
+func test_deficit() -> bool:
+	var s: State = arena()
+	s.units[0].species = ["earth_1"]
+	for i: int in 4:
+		s.create(0, "earth_1", Vector2i(i, 0))
+	var score: Score = Score.new(s, 0)
+	return (score.penalty(16, 2) == -100000 and A.can_summon(s, s.units[0], "earth_1", Vector2i(3, 5))
+		and CPU.choose(s, 0).kind != "summon")
+
+func test_attack() -> bool:
+	var s: State = arena()
+	var u: Unit = s.create(0, "earth_2", Vector2i(4, 4))
+	var v: Unit = s.create(1, "earth_1", Vector2i(5, 4))
+	v.hp = 1
+	activate(s, u)
+	var cmd: Dictionary = CPU.choose(s, u.serial)
+	return (cmd.kind == "attack" and cmd.target == v.pos and cmd.facing == H.direction(cmd.dest, v.pos)
+		and A.apply(s, cmd).ok and not v.alive())
+
+func test_crystal() -> bool:
+	var s: State = arena()
+	var u: Unit = s.create(0, "earth_1", Vector2i(4, 4))
+	var p: Vector2i = Vector2i(5, 4)
+	s.board.terrain[p.y][p.x] = 12
+	activate(s, u)
+	var cmd: Dictionary = CPU.choose(s, u.serial)
+	return cmd.dest == p and A.apply(s, cmd).ok and s.board.owners.get(p) == 0
+
+# Always replay the first demo skirmish, regardless of the project's active theme.
+func demo_log() -> String:
+	const Pack = preload("../game/theme_pack.gd")
+	var demo: Dictionary = Pack.json_at(Pack.path("demo","pack.json"))
+	var maps: Array = Pack.json_at(Pack.path("demo","skirmish.json"))
+	var board := Board.new()
+	board.read(Pack.path("demo","maps/%s.json" % maps[0]))
+	var roster := Pack.records("masters")
+	var players: Array = []
+	for id: String in demo.skirmish_masters:
+		var row: Dictionary = roster[id]
+		players.append({"id":row.class_id,"species":row.creatures})
+	var s := State.new()
+	if not s.setup(board,1,players):
+		return ""
+	var replay: PackedStringArray = []
+	for turn: int in 150:
+		var u := T.advance_to_turn(s,[])
+		var cmd := CPU.choose(s,u.serial)
+		replay.append(JSON.stringify([s.clock,s.rng,cmd]))
+		if not A.apply(s,cmd).ok:
+			return ""
+		if s.winner!=State.ONGOING:
+			break
+	print("Demo self-play ", replay.size(), " turns, winner ", s.winner)
+	replay.append(JSON.stringify(snapshot(s)))
+	return "[\n"+",\n".join(replay)+"\n]\n"
+
+func test_self_play() -> bool:
+	var replay := demo_log()
+	return not replay.is_empty() and replay==FileAccess.get_file_as_string("res://tests/golden/demo.json") and replay==demo_log()
+
+func test_random_legal() -> bool:
+	var random: State = arena()
+	for trial: int in 100:
+		var s: State = arena()
+		s.rng = random.roll()
+		s.clock = random.roll() % 1440
+		for side: int in 2:
+			s.mp[side] = random.roll() % 61
+		for i: int in 6:
+			var p: Vector2i = Vector2i(random.roll() % 16, random.roll() % 12)
+			while s.at(p) != null:
+				p.x = (p.x + 1) % 16
+			var id: String = B.creatures.keys()[random.roll() % B.creatures.size()]
+			if B.creatures[id].movement == 2:
+				s.board.terrain[p.y][p.x] = 7
+			var v: Unit = s.create(i % 2, id, p)
+			v.hp = 1 + random.roll() % 10
+			v.facing = random.roll() % 6
+		var u: Unit = s.units[random.roll() % s.units.size()]
+		activate(s, u)
+		var cmd: Dictionary = CPU.choose(s, u.serial)
+		if not A.apply(s, cmd).ok:
+			printerr("Illegal command at trial ", trial, " ", cmd)
+			return false
+	return true
+
+func test_effects() -> bool:
+	var s: State = arena()
+	var u: Unit = s.create(0, "water_4", Vector2i(3, 3))
+	var v: Unit = s.create(1, "earth_1", Vector2i(4, 3))
+	var ally: Unit = s.create(0, "earth_1", Vector2i(3, 4))
+	var score: Score = Score.new(s, u.serial)
+	v.remaining = 100
+	ally.remaining = 55
+	ally.hp = 9
+	if (score.effect_value(B.actions[26], v.pos) != 10000
+			or score.effect_value(B.actions[14], ally.pos) != 27500
+			or score.effect_value(B.actions[22], ally.pos) != 10000
+			or score.effect_value(B.actions[13], null) != 10000):
+		return false
+	v.remaining = 140
+	v.hp = 1
+	ally.hp = 1
+	var ring: Dictionary = B.actions[30]
+	var net: int = score.hp_value(v, ring) + score.hp_value(ally, ring) + score.hp_value(s.units[0], ring)
+	return (score.effect_value(B.actions[26], v.pos) == 0 and score.effect_value(ring, u.pos) == net
+		and score.hp_value(v, u.basic()) == 40000 and score.hp_value(ally, ring) == -40000)
+
+func test_global() -> bool:
+	var s: State = arena()
+	s.units[0].species = []
+	var ally: Unit = s.create(0, "fire_1", Vector2i(1, 0))
+	ally.hp = 8
+	s.board.terrain[2][4] = 6
+	var score: Score = Score.new(s, 0)
+	if score.effect_value(B.actions[10], null) != -1000 or s.board.offset != 0:
+		return false
+	var cmd: Dictionary = CPU.choose(s, 0)
+	return cmd.kind == "cast" and cmd.id == "spell_renew" and A.apply(s, cmd).ok and ally.hp == 9
+
+func test_reserve_and_duplicates() -> bool:
+	var s: State = arena()
+	s.create(0, "earth_5", Vector2i(0, 1))
+	s.create(0, "earth_5", Vector2i(1, 1))
+	s.units[0].species = ["earth_5"]
+	var score: Score = Score.new(s, 0)
+	# T = E = 6, L = 8, R = 32. Net after another summon is 1.
+	s.mp[0] = 28
+	if (score.penalty(29, 0) != -2000000000 or score.penalty(24, 3) != -120 * 24 * (28 + 12) - 900):
+		return false
+	s.mp[0] = 60
+	var value: int = 12000 * 185 / 256
+	value = value * 128 / 256
+	value = value * (800 + s.clone().roll() % 500) / 1000
+	return score.species_scores()["earth_5"] == value - 900
+
+func test_wait_and_direction() -> bool:
+	var s: State = arena()
+	s.units[1].pos = Vector2i(14, 5)
+	var u: Unit = s.create(0, "water_3", Vector2i(6, 5))
+	s.board.terrain[5][6] = 7
+	activate(s, u)
+	var cmd: Dictionary = CPU.choose(s, u.serial)
+	return cmd.kind == "wait" and cmd.facing == 5 and A.apply(s, cmd).ok
+
+func test_arrears_preview() -> bool:
+	var s: State = arena()
+	s.clock = 539
+	s.mp[0] = 0
+	s.create(0, "water_6", Vector2i(0, 0))
+	s.board.terrain[0][0] = 7
+	activate(s, s.units[0])
+	var first: Dictionary = {"cmd":{"actor":0, "kind":"wait"}, "score":0, "original":0}
+	var before: Array = snapshot(s)
+	# This master's next turn is 28 minutes away. The hour removes the creature.
+	var preview := s.clone()
+	assert(A.wait(preview, 0).ok)
+	T.advance(preview, 28, [])
+	var reply: Dictionary = CPU.generate(preview, 0, [])[0]
+	var gain: int = reply.score - reply.original
+	var expected: int = CPU.discount(gain, 28) - CPU.discount(32000, 28)
+	return gain > 0 and CPU.simulate(s, first) == expected and snapshot(s) == before
+
+func test_large_area_reply() -> bool:
+	var s := arena(Vector2i(32,32))
+	for master: Unit in s.units:
+		master.adjustment = 39
+		master.pos += Vector2i(6,10)
+		s.mp[master.side] = master.stat("max_mp")
+	for i: int in 18:
+		s.create(i%2,"earth_4" if i == 0 else "earth_1",Vector2i(12+i%6,13+i/6))
+	for y: int in 10:
+		s.board.terrain[y].fill(6)
+	activate(s,s.units[0])
+	s.units[2].wait = 5
+	var start: int = Time.get_ticks_usec()
+	var cmd: Dictionary = CPU.choose(s,0)
+	var elapsed: int = Time.get_ticks_usec()-start
+	print("CPU 32x32, area reply ",elapsed/1000.0," ms")
+	return elapsed <= 300000 and A.apply(s,cmd).ok
+
+func test_area_pruning() -> bool:
+	var s := arena(Vector2i(32,32))
+	var caster := s.create(0,"earth_4",Vector2i(8,8))
+	var target := s.create(1,"earth_1",Vector2i(14,8))
+	activate(s,caster)
+	s.board.heights[8][8] = 4
+	var scoring := Score.new(s,caster.serial)
+	var centers: Array = scoring.area_targets()["skill_earth_4"]
+	assert(centers.has(target.pos) and not centers.has(caster.pos))
+	var all: Array[Dictionary] = A.legal_actions(s,caster.serial)
+	for action: Dictionary in all:
+		if action.kind == "cast" and action.dest == caster.pos and action.target == target.pos:
+			return true
+	return false
+
+func test_attack_after_zoc_entry() -> bool:
+	var s: State = arena()
+	var u: Unit = s.create(0, "earth_2", Vector2i(4, 4))
+	var v: Unit = s.create(1, "earth_1", Vector2i(6, 4))
+	v.hp = 1
+	activate(s, u)
+	var cmd: Dictionary = CPU.choose(s, u.serial)
+	assert(cmd.kind == "attack" and cmd.target == v.pos and H.distance(cmd.dest, v.pos) == 1)
+	return A.apply(s, cmd).ok and not v.alive()

@@ -1,0 +1,139 @@
+"""Offline counterpart to game/theme_pack.gd for asset tools and exports."""
+import argparse
+import json
+import re
+import shutil
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+PROJECT = (ROOT / "project.godot").read_text(encoding="utf-8")
+BASE = re.search(r'^base="([\w-]+)"', PROJECT, re.M)
+DEFAULT = ROOT / "themes" / (BASE[1] if BASE else "demo")
+if not (DEFAULT / "pack.json").is_file():
+    DEFAULT = ROOT / "themes/demo"
+
+
+def read(path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def overlay(base, changes):
+    for key, value in changes.items():
+        if isinstance(value, dict) and isinstance(base.get(key), dict):
+            overlay(base[key], value)
+        else:
+            base[key] = value
+    return base
+
+
+def selected(args=None):
+    parser = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
+    setting = re.search(r'^active="([^"]+)"', PROJECT, re.M)
+    parser.add_argument("--theme", default=setting[1] if setting else DEFAULT.name)
+    options, rest = parser.parse_known_args(args)
+    name = options.theme
+    pack = DEFAULT.parent / name
+    manifest = pack / "pack.json"
+    if (not re.fullmatch(r"[\w-]+", name) or not manifest.is_file()
+            or read(manifest).get("id") != name):
+        parser.error(f"Unknown theme: {name}")
+    return pack, rest
+
+
+def fallback(pack):
+    manifest = pack / "pack.json"
+    return pack if manifest.is_file() and read(manifest).get("standalone") else DEFAULT
+
+
+def resolve(pack, file):
+    if Path(file).is_absolute() or ".." in Path(file).parts:
+        raise ValueError(f"Expected a pack-relative path: {file}")
+    path = pack / file
+    return path if path.is_file() else fallback(pack) / file
+
+
+def content(pack, file):
+    """Merge dictionaries by key. Lists such as campaigns are replaced."""
+    path = resolve(pack, file)
+    value = read(path)
+    base = fallback(pack) / file
+    if path != base and isinstance(value, dict) and base.is_file():
+        return overlay(read(base), value)
+    return value
+
+
+def names(pack, table):
+    folder = "rules" if table == "masters.json" else "balance"
+    result = {r["id"]: dict.fromkeys(("zh", "en"), r["id"]) for r in read(ROOT / "data" / folder / table)}
+    for source in dict.fromkeys((fallback(pack), pack)):
+        if (source / table).is_file():
+            for row in read(source / table):
+                if row["id"] in result:
+                    result[row["id"]].update(row.get("name", {}))
+    return result
+
+
+def audio_dir(pack):
+    root = Path(content(pack, "theme.json")["audio_root"])
+    if root.is_absolute() or ".." in root.parts:
+        raise ValueError("audio_root must stay inside the selected pack")
+    return pack / root
+
+
+def stage_export(pack, target):
+    # Import only the engine, the selected pack and its fallback resources.
+    for directory in ("core", "game", "data"):
+        shutil.copytree(ROOT / directory, target / directory,
+                        ignore=shutil.ignore_patterns(".DS_Store", "__pycache__", "*.pyc"))
+    shutil.copy2(ROOT / "default_bus_layout.tres", target)
+    stages = {row["id"] for row in content(pack, "campaign.json")}
+    maps = stages.union(content(pack, "skirmish.json"))
+    for source in {fallback(pack), pack}:
+        for path in source.rglob("*"):
+            local = path.relative_to(source)
+            if not path.is_file() or {"samples", "raw", "src", ".DS_Store"}.intersection(local.parts):
+                continue
+            if local.parts[0] in ("scenes", "dialogue") and path.stem not in stages:
+                continue
+            if local.parts[0] == "maps" and path.stem not in maps:
+                continue
+            if source != pack and (pack / local).is_file():
+                # Keep default dictionaries and name rows for partial translations.
+                if path.suffix != ".json" or local.parts[0] in ("maps", "scenes") or local.name in ("campaign.json", "skirmish.json"):
+                    continue
+            dest = target / path.relative_to(ROOT)
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(path, dest)
+
+    # Godot reads the splash and project icon before GDScript runs.
+    theme = content(pack, "theme.json")
+    settings = re.sub(r'^base=.*$', f'base="{fallback(pack).name}"', PROJECT, flags=re.M)
+    settings = re.sub(r'^active=.*$', f'active="{pack.name}"', settings, flags=re.M)
+    # Keep config/name stable: it selects the existing user:// save directory.
+    rgb = bytes.fromhex(theme["colors"]["recess"].lstrip("#"))[:3]
+    color = ", ".join(str(channel / 255) for channel in rgb)
+    settings = re.sub(r"^boot_splash/bg_color=.*$", f"boot_splash/bg_color=Color({color}, 1)", settings, flags=re.M)
+    presets = (ROOT / "export_presets.cfg").read_text()
+    accent = theme["colors"]["gold"].lstrip("#")
+    if not re.fullmatch(r"[a-fA-F0-9]{6,8}", accent):
+        raise ValueError("Expected a hex color for gold")
+    presets = re.sub(r"accent-color:#[a-fA-F0-9]+", "accent-color:#" + accent, presets)
+    icon = resolve(pack, "icon.png")
+    splash = resolve(pack, "art/icon/256.png")
+    for key, path in (("config/icon", icon), ("boot_splash/image", splash if splash.is_file() else icon)):
+        resource = "res://" + path.relative_to(ROOT).as_posix() if path.is_file() else ""
+        settings = re.sub(rf"^{key}=.*$", f'{key}="{resource}"', settings, flags=re.M)
+    for ext in ("ico", "icns"):
+        path = resolve(pack, "art/icon/icon." + ext)
+        resource = "res://" + path.relative_to(ROOT).as_posix() if path.is_file() else ""
+        presets = re.sub(rf'^application/icon=".*\.{ext}"$', f'application/icon="{resource}"', presets, flags=re.M)
+    (target / "project.godot").write_text(settings)
+    (target / "export_presets.cfg").write_text(presets)
+
+
+if __name__ == "__main__":
+    selected_pack, args = selected()
+    if len(args) != 1:
+        raise SystemExit("Expected a temporary export directory")
+    stage_export(selected_pack, Path(args[0]))
+    print(selected_pack.name)

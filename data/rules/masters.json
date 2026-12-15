@@ -1,0 +1,218 @@
+[
+  {
+    "id": "master_00",
+    "class_id": "class_04",
+    "creatures": [
+      "earth_1",
+      "water_1",
+      "fire_1",
+      "sky_1"
+    ],
+    "campaign_unlocks_all": true
+  },
+  {
+    "id": "master_01",
+    "class_id": "class_24",
+    "creatures": [
+      "earth_1",
+      "earth_3",
+      "earth_5",
+      "water_1",
+      "fire_1",
+      "sky_1"
+    ]
+  },
+  {
+    "id": "master_02",
+    "class_id": "class_00",
+    "creatures": [
+      "earth_1",
+      "earth_2",
+      "fire_1",
+      "fire_3",
+      "sky_1",
+      "sky_4"
+    ]
+  },
+  {
+    "id": "master_03",
+    "class_id": "class_09",
+    "creatures": [
+      "water_1",
+      "water_2",
+      "water_3",
+      "water_5",
+      "sky_1",
+      "sky_4"
+    ]
+  },
+  {
+    "id": "master_04",
+    "class_id": "class_08",
+    "creatures": [
+      "earth_1",
+      "earth_3",
+      "fire_1",
+      "fire_4",
+      "sky_1",
+      "sky_3"
+    ]
+  },
+  {
+    "id": "master_05",
+    "class_id": "class_03",
+    "creatures": [
+      "earth_1",
+      "earth_2",
+      "earth_3",
+      "earth_5",
+      "fire_1",
+      "fire_2",
+      "sky_5"
+    ]
+  },
+  {
+    "id": "master_06",
+    "class_id": "class_06",
+    "creatures": [
+      "earth_3",
+      "earth_5",
+      "fire_3",
+      "sky_1",
+      "sky_3",
+      "sky_4",
+      "sky_5"
+    ]
+  },
+  {
+    "id": "master_07",
+    "class_id": "class_07",
+    "creatures": [
+      "water_1",
+      "water_2",
+      "water_3",
+      "water_4",
+      "water_5",
+      "water_6",
+      "earth_4"
+    ]
+  },
+  {
+    "id": "master_08",
+    "class_id": "class_12",
+    "creatures": [
+      "fire_1",
+      "fire_2",
+      "fire_3",
+      "fire_4",
+      "fire_5",
+      "earth_6",
+      "sky_2"
+    ]
+  },
+  {
+    "id": "master_09",
+    "class_id": "class_05",
+    "creatures": [
+      "earth_6",
+      "water_5",
+      "fire_4",
+      "sky_1",
+      "sky_2",
+      "sky_3"
+    ]
+  },
+  {
+    "id": "master_10",
+    "class_id": "class_13",
+    "creatures": [
+      "sky_1",
+      "sky_2",
+      "sky_4",
+      "sky_5",
+      "earth_2",
+      "water_4"
+    ]
+  },
+  {
+    "id": "master_11",
+    "class_id": "class_11",
+    "creatures": [
+      "sky_1",
+      "sky_2",
+      "sky_3",
+      "sky_4",
+      "sky_5",
+      "sky_6",
+      "earth_6"
+    ]
+  },
+  {
+    "id": "master_12",
+    "class_id": "class_19",
+    "creatures": [
+      "fire_1",
+      "fire_2",
+      "fire_3",
+      "fire_5",
+      "fire_6",
+      "earth_2",
+      "earth_4"
+    ]
+  },
+  {
+    "id": "master_13",
+    "class_id": "class_16",
+    "creatures": [
+      "earth_2",
+      "earth_4",
+      "earth_6",
+      "water_2",
+      "water_4",
+      "sky_2",
+      "sky_5"
+    ]
+  },
+  {
+    "id": "master_14",
+    "class_id": "class_23",
+    "creatures": [
+      "fire_2",
+      "fire_3",
+      "fire_4",
+      "fire_5",
+      "fire_6",
+      "earth_6",
+      "sky_6"
+    ]
+  },
+  {
+    "id": "master_15",
+    "class_id": "class_01",
+    "creatures": [
+      "earth_2",
+      "earth_6",
+      "water_2",
+      "water_6",
+      "fire_5",
+      "fire_6",
+      "sky_5",
+      "sky_6"
+    ]
+  },
+  {
+    "id": "master_16",
+    "class_id": "class_25",
+    "creatures": [
+      "earth_2",
+      "earth_6",
+      "water_2",
+      "water_6",
+      "fire_5",
+      "fire_6",
+      "sky_2",
+      "sky_5",
+      "sky_6"
+    ]
+  }
+]

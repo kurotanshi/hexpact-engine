@@ -1,0 +1,171 @@
+[
+  {
+    "id": "terrain_plain",
+    "costs": [
+      1,
+      1,
+      null,
+      2,
+      1
+    ],
+    "damage_pct": 100
+  },
+  {
+    "id": "terrain_sand",
+    "costs": [
+      2,
+      2,
+      null,
+      3,
+      1
+    ],
+    "damage_pct": 100
+  },
+  {
+    "id": "terrain_grass",
+    "costs": [
+      2,
+      2,
+      null,
+      3,
+      1
+    ],
+    "damage_pct": 80
+  },
+  {
+    "id": "terrain_wetland",
+    "costs": [
+      null,
+      2,
+      1,
+      1,
+      1
+    ],
+    "damage_pct": 100
+  },
+  {
+    "id": "terrain_snow",
+    "costs": [
+      2,
+      2,
+      null,
+      3,
+      1
+    ],
+    "damage_pct": 100
+  },
+  {
+    "id": "terrain_poison",
+    "costs": [
+      3,
+      3,
+      null,
+      3,
+      1
+    ],
+    "damage_pct": 100
+  },
+  {
+    "id": "terrain_surface",
+    "costs": [
+      1,
+      1,
+      null,
+      2,
+      1
+    ],
+    "damage_pct": 100
+  },
+  {
+    "id": "terrain_depth1",
+    "costs": [
+      null,
+      2,
+      1,
+      1,
+      1
+    ],
+    "damage_pct": 90
+  },
+  {
+    "id": "terrain_depth2",
+    "costs": [
+      null,
+      3,
+      1,
+      1,
+      1
+    ],
+    "damage_pct": 80
+  },
+  {
+    "id": "terrain_depth3",
+    "costs": [
+      null,
+      3,
+      1,
+      1,
+      1
+    ],
+    "damage_pct": 75
+  },
+  {
+    "id": "terrain_obstacle",
+    "costs": null,
+    "damage_pct": 100
+  },
+  {
+    "id": "terrain_void",
+    "costs": null,
+    "damage_pct": 100
+  },
+  {
+    "id": "terrain_crystal1",
+    "costs": [
+      1,
+      1,
+      null,
+      2,
+      1
+    ],
+    "damage_pct": 70
+  },
+  {
+    "id": "terrain_crystal2",
+    "costs": [
+      1,
+      1,
+      null,
+      2,
+      1
+    ],
+    "damage_pct": 70
+  },
+  {
+    "id": "terrain_crystal3",
+    "costs": [
+      1,
+      1,
+      null,
+      2,
+      1
+    ],
+    "damage_pct": 70
+  },
+  {
+    "id": "terrain_crystal4",
+    "costs": [
+      1,
+      1,
+      null,
+      2,
+      1
+    ],
+    "damage_pct": 70
+  },
+  {
+    "id": "terrain_wall",
+    "costs": null,
+    "damage_pct": 100
+  }
+]

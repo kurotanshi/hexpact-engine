@@ -1,0 +1,18 @@
+{
+  "default_name": {
+    "male": {
+      "zh": "舟平",
+      "en": "Reed"
+    },
+    "female": {
+      "zh": "小舟",
+      "en": "Skiff"
+    }
+  },
+  "variants": [
+    {
+      "class_id": "class_04",
+      "gender": "female"
+    }
+  ]
+}
