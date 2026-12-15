@@ -12,6 +12,8 @@
 
 先完成待結算的指令再保存。期間 `BattleSave.encode(state)` 和新建的錄製資料會回傳空字典，`Replay.state_hash(session)` 回傳空字串。新版玩家存檔與重播在外層記錄合併後數值的 SHA-256 指紋 `balance_hash`。版本不符時，存檔顯示數值版本不同，重播在第 0 步停止。舊版缺少指紋仍可載入，請自行確認主題與數值版本。設定檔與獨立戰局快照不做此檢查。
 
+單位快照包含 `skills`。調整陣師法術的順序或內容會改變數值指紋，驗證舊重播時要使用錄製時的數值表。只改法術譯名、角色法線圖或 `piece_outline` 不會改變指紋。
+
 ## 錄製並播放一次 CPU 行動
 
 將下列程式存為專案根目錄的 `replay_turn.gd`，在匯入資源後執行 `godot --headless --path . --script res://replay_turn.gd`。

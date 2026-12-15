@@ -41,14 +41,28 @@ godot --path . -- --theme=extended
 在 `balance/masters.json` 依選單順序指定最多六個不重複的法術 ID。省略 `skills` 會保留預設六招，空陣列則無法施法。戰役主角沿用 `master_00` 的法術。遭遇戰與地圖編輯器試玩也會讀取所選陣師的清單。
 
 ```json
-[{"id":"master_00","skills":["spell_rime","spell_slate","spell_bind"]}]
+[
+  {"id":"master_00","skills":["spell_rime","spell_slate","spell_bind","spell_burst","spell_cleanse","spell_rise"]}
+]
 ```
 
 預設陣師法術保留動作編號 10–15。新增法術時，在 [balance/spells.json](../tests/extended/balance/spells.json) 設定 `"master":true`，選用 20 以上未使用的 `action`。陣獸不能引用陣師法術。在主題根目錄的 [spells.json](../tests/extended/spells.json) 依 ID 填寫各語言的 `name` 和 `description`，圖示可提供 `icon_<id>.png` 或在 [theme.json](../tests/extended/theme.json) 設定 `aliases`。
 
+要核對順序，使用 [extended 的陣師設定](../tests/extended/balance/masters.json) 開始自由對戰，選「留在原地」後開啟法術選單。數字鍵由上到下對應 `skills`，與 `action` 編號無關。下圖第一招霜封是 `action` 36，按 **1** 即可選取。
+
+![extended 的六招法術，依序為霜封、岩縛、凝結、震盪、淨化、漲水](screenshots/spells.png)
+
 舊主題的 `terms.json` 可沿用 `short_spells`。這六段說明依內建法術的原始順序對應 ID，調整陣師的技能順序不會改變對應。同一主題、同一語言以 `spells.json` 的 `description` 優先。
 
-狀態法術使用 `kind: 2`，`mask` 選一個值。結凍用 4、石化用 2、金屬化用 1。所有職業與能力索引的魔力加上 `correction` 都須落在 0–30。引擎會用主題色 `frost`、`stone`、`alloy` 即時處理靜態圖、動作圖集與替代棋子，保留原輪廓和點選範圍。狀態解除時恢復原色與待機動作，無須另畫素材。
+狀態法術使用 `kind: 2`，每招選一個 `mask`。所有職業與能力索引的魔力加上 `correction` 都須落在 0–30。下表列出 `extended` 的設定。
+
+| 法術 | 狀態 | `mask` | 主題色 | 畫面效果 |
+|---|---|---:|---|---|
+| 霜封 | 結凍 | 4 | `frost` | 原色透出，冰晶集中在輪廓 |
+| 岩縛 | 石化 | 2 | `stone` | 灰石色階疊上細裂紋與苔斑 |
+| 凝結 | 金屬化 | 1 | `alloy` | 斜向反光保留裝備明暗 |
+
+引擎直接處理靜態圖、動作圖集與替代棋子，保留原輪廓和點選範圍。三種狀態都會暫停待機動作，解除後恢復，無須另畫素材。
 
 ![同一角色由左至右為原色、結凍、石化、金屬化](screenshots/statuses.png)
 
@@ -84,14 +98,16 @@ godot --path . -- --theme=extended
 
 demo 的 `theme.json` 使用 `"piece_outline": "ink"`，平時以 `colors.ink` 描邊，指向或選取時換成陣營色，行動中的單位優先顯示金色。輪廓與受擊、治療閃光不受日夜亮度影響。設為 `"side"` 可保留舊版外框，舊獨立包省略此欄位時沿用舊版。腳下圓環和菱形分別代表兩個陣營。
 
-使用 demo 主題和 GPU，在目前工作目錄執行下列指令。將 `OLD` 換成已匯入資源的舊版專案目錄。兩次執行共用同一份腳本，暖色點光源與霧由測試場景建立。
+下圖使用同一版引擎。先比較白天旋轉前後的亮度，再看夜晚的暖光、受擊、治療和選取輪廓。右下角示範距離霧。
+
+![八種情境下的原色、結凍、石化和金屬化角色](screenshots/lighting.png)
+
+若要比較兩個版本，請在新版專案根目錄使用 GPU 執行 [capture_lighting.gd](../tools/capture_lighting.gd)。將 `OLD` 換成已匯入資源的舊版專案目錄。第一條指令擷取舊版，第二條指令把新版排在右側。兩次都使用 demo 主題與同一份腳本。
 
 ```sh
 godot --path OLD --script "$PWD/tools/capture_lighting.gd" -- "$PWD/baseline.png"
 godot --script res://tools/capture_lighting.gd -- "$PWD/baseline.png" "$PWD/comparison.png"
 ```
-
-![左為調整前、右為調整後，對照日夜、暖光、旋轉、受擊、治療、選取與霧](screenshots/lighting.png)
 
 ## 介面語言
 

@@ -36,6 +36,8 @@ func _initialize() -> void:
 
 `setup()` 和 `setup_skirmish()` 失敗仍回傳 `false`，可從 `state.setup_error` 取得失敗欄位、座標或原因。下一次初始化會清除訊息。
 
+施法指令使用法術 ID。若陣師只配置了 `["spell_bind"]`，即使 MP 足夠也無法施放 `spell_rise`。用 [主題包的法術範例](THEME_PACK.md#自訂陣師法術) 新增法術後，還要把 ID 加入施法者的 `skills`。
+
 ## 指令與事件
 
 每筆指令的 `actor` 是 `advance()` 回傳的單位序號。座標使用 `Vector2i`。可在一般指令中指定 `facing`（0–5），省略或填 -1 時自動決定朝向。
