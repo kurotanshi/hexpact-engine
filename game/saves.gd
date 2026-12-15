@@ -76,6 +76,14 @@ static func valid_payload(payload: Dictionary, slot: String = "") -> bool:
 			return false
 	if not Snapshot.between(payload.get("map_index"),0,Campaign.maps.size()-1) or not payload.battle is Dictionary:
 		return false
+	var fired: Variant = payload.battle.get("dialogue_fired",[])
+	if not fired is Array:
+		return false
+	var seen := {}
+	for id: Variant in fired:
+		if not id is String or id.strip_edges().is_empty() or seen.has(id):
+			return false
+		seen[id] = true
 	var state := Snapshot.decode(payload.battle)
 	return state != null and state.winner == Snapshot.State.ONGOING
 

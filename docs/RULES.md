@@ -1,6 +1,6 @@
 # 戰鬥規則
 
-範圍為單場雙方戰鬥。除已註明確認或決定者外，D 編號為待核准提案，引用指出已知部分與缺口。程式只載入 `data/balance/*.json`。下文省略副檔名，陣列從 0 起算，整除向零截斷，另寫 floor、ceil、算術右移者依標示。
+範圍為單場雙方戰鬥。除已註明確認或決定者外，D 編號為待核准提案，引用指出已知部分與缺口。預設數值來自 `data/balance/*.json`，主題可依 [ENGINE.md](ENGINE.md) 擴充陣獸、技能與基本攻擊。下文省略副檔名，陣列從 0 起算，整除向零截斷，另寫 floor、ceil、算術右移者依標示。
 
 ## 1. 棋盤、地形與移動
 
@@ -61,7 +61,7 @@
 
 ## 4. 能力
 
-`creatures` 按地、水、火、天（earth、water、fire、sky）各 1–6，`levels[Lv−1]` 直接讀 attack 攻、defense 防、magic 魔力、resistance 魔防、speed 速度。move 移動力、movement（0–4 對應上表五欄）、cycle、召喚與維持、普攻 basic、專用 skill（null 無）屬物種。
+`creatures` 預設按地、水、火、天（earth、water、fire、sky）各 1–6，主題可增加各系數量。`levels[Lv−1]` 直接讀 attack 攻、defense 防、magic 魔力、resistance 魔防、speed 速度。move 移動力、movement（0–4 對應上表五欄）、cycle、召喚與維持、普攻 basic、專用 skill（null 無）屬物種。
 
 `classes[0..26]` 對應 class_00–26，含後九種特殊職業。`adjustments[0..39]` 各有上述五能力、move、max_mp。直接模式使用調整索引，來源模式 0 用 `floor((17×max(v−7,0)+5)/22)` 換算，v=0–58 有效，59 起越界，上游須驗證。
 

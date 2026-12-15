@@ -11,6 +11,12 @@ signal finished(won: bool)
 signal menu_requested
 signal language_changed(language: String)
 signal display_changed
+signal exchange_finished
+var triggers: Array = []
+var fired: Array[String] = []
+var exchange: Array[Dictionary] = []
+var line_index := 0
+var dialogue_focus := Grid.NONE
 var campaign: Campaign
 var cpu: Array[bool] = [false,false]
 var speed := 1
@@ -129,6 +135,8 @@ static func roster_error(stage: Dictionary) -> String:
 
 func setup() -> bool:
 	phase = Phase.SETUP
+	triggers = []
+	fired.clear()
 	settings = false
 	pause_pending = false
 	actor = null
@@ -159,6 +167,10 @@ func setup() -> bool:
 			push_error(problem)
 			hud.hide()
 			return false
+		var entries: Variant = campaign.dialogue(campaign.selected).get("battle",[])
+		if entries is Array:
+			triggers = B.integers(entries)
+		fired.assign(resume_data.get("dialogue_fired",[]))
 		board = campaign.board_for(stage,MAPS[campaign.selected%MAPS.size()])
 		names[0] = campaign.player(stage)
 		names[1] = Campaign.masters[stage.opponent_id]
@@ -210,13 +222,19 @@ func layout() -> void:
 	field.locked = settings or dismiss_id>=0 or phase in [Phase.END,Phase.PLAY]
 	if field.lens:
 		var safe := Rect2(8,70,hud.size.x-(436 if phase==Phase.SETUP else 280),hud.size.y-150)
+		if not exchange.is_empty():
+			safe = Rect2(0,64,hud.size.x,hud.size.y-hud.BOX-120)
 		safe.position *= factor
 		safe.size *= factor
-		if field.lens.safe!=safe or previous_size!=size:
-			field.lens.safe = safe
+		var resized_view := previous_size!=size
+		var refit := field.lens.safe!=safe
+		field.lens.safe = safe
+		if resized_view or (refit and dialogue_focus==Grid.NONE):
 			field.fit()
 			previous_size = size
 		field.resize_view()
+		if not exchange.is_empty():
+			field.center_camera(Grid.center(state.board,dialogue_focus))
 	hud.refresh()
 
 func choose_map(index: int) -> void:
@@ -363,6 +381,8 @@ func update_layers() -> void:
 	hud.queue_redraw()
 
 func next_turn() -> void:
+	if state.pending_resolution:
+		return
 	phase = Phase.PLAY
 	sync_depth()
 	var old: State = state.clone()
@@ -480,6 +500,7 @@ func confirm_dismiss() -> void:
 	dismiss_id = -1
 	if result.ok:
 		sound.emit("dismiss")
+		await play_dialogue(result.events)
 		next_turn()
 		if dest!=Grid.NONE:
 			select_cell(dest)
@@ -653,12 +674,22 @@ func commit_action(facing: int) -> void:
 func execute(cmd: Dictionary) -> void:
 	tutorial = ""
 	var old := state.clone()
-	var result := session.submit(cmd)
+	var result := session.commit(cmd)
 	if not result.ok:
 		sound.emit("ui_error")
 		change(Phase.MOVE)
 		return
 	var spell_area: Array[Vector2i] = field.area.duplicate()
+	# Until the move finishes, the field must not build newly summoned pieces.
+	field.state = old
+	field.active = null
+	field.destination = Grid.NONE
+	change(Phase.PLAY)
+	if result.events[0].type=="move" and field.land:
+		await animate_move(result.events[0])
+	if actor.master() and cmd.kind in ["attack","cast"]:
+		await play_dialogue(result.events,true)
+	result = session.resolve()
 	if cpu[actor.side] and cmd.kind=="cast":
 		for event: Dictionary in result.events:
 			if event.type in ["hp","status"]:
@@ -667,12 +698,8 @@ func execute(cmd: Dictionary) -> void:
 				for p: Vector2i in field.tiles:
 					if state.board.tile(p)!=old.board.tile(p):
 						spell_area.append(p)
-	# Until the move finishes, the field must not build newly summoned pieces.
-	field.state = old
-	field.active = null
-	field.destination = Grid.NONE
-	change(Phase.PLAY)
 	await animate(old,result.events,spell_area)
+	await play_dialogue(result.events)
 	if state.winner != State.ONGOING:
 		phase = Phase.END
 		if campaign:
@@ -683,21 +710,128 @@ func execute(cmd: Dictionary) -> void:
 	else:
 		next_turn()
 
+func dialogue_master(id: Variant, include_dead: bool = false) -> Unit:
+	if not id is String or names[0].id==names[1].id:
+		return null
+	if id=="hero":
+		id = "master_00"
+	for side: int in 2:
+		if names[side].id==id and (include_dead or state.units[side].alive()):
+			return state.units[side]
+	return null
+
+func dialogue_subject(condition: Dictionary, events: Array) -> Vector2i:
+	match condition.get("type"):
+		"attack":
+			var victim := dialogue_master(condition.get("target"))
+			if not victim or victim==actor or actor!=dialogue_master(condition.get("by")):
+				return Grid.NONE
+			var melee: Variant = condition.get("melee",false)
+			if not melee is bool or (melee and Hex.distance(actor.pos,victim.pos)!=1):
+				return Grid.NONE
+			var action: Dictionary = events.back()
+			var strike: Dictionary = actor.basic() if action.kind=="attack" else B.spells[action.id]
+			if strike.kind==0 and Actions.Spells.includes(state,strike,action.target,victim.pos):
+				return victim.pos
+		"adjacent":
+			var a := dialogue_master(condition.get("a"))
+			var b := dialogue_master(condition.get("b"))
+			if a and b and Hex.distance(a.pos,b.pos)==1:
+				return a.pos
+		"master_hp":
+			if condition.has("side")==condition.has("target") or condition.get("at_most") not in range(1,B.tuning.start_hp):
+				return Grid.NONE
+			var master := dialogue_master(condition.get("target"))
+			if condition.get("side") in [0,1]:
+				master = state.units[int(condition.side)]
+			if master and master.alive() and master.hp<=condition.at_most:
+				return master.pos
+		"death":
+			var fallen := dialogue_master(condition.get("target"),true)
+			if fallen and not fallen.alive() and not condition.has("side"):
+				for event: Dictionary in events:
+					if event.type=="death" and event.unit==fallen.serial:
+						return fallen.pos
+		"pylon":
+			if condition.get("by") not in [0,1] or not condition.get("pos") is Array:
+				return Grid.NONE
+			for event: Dictionary in events:
+				if event.type=="capture" and condition.by==event.side and condition.pos==[event.pos.x,event.pos.y]:
+					return event.pos
+	return Grid.NONE
+
+# Remain in PLAY until every matching exchange has finished, including on CPU turns.
+func play_dialogue(events: Array, before_strike: bool = false) -> void:
+	if triggers.is_empty():
+		return
+	var lens := field.lens
+	var target := lens.target if lens else Vector3.ZERO
+	var following := lens.following if lens else Vector3.ZERO
+	var focus := field.focus_unit
+	for entry: Variant in triggers:
+		if not entry is Dictionary or not entry.get("id") is String or entry.id.strip_edges().is_empty() or entry.id in fired:
+			continue
+		if not entry.get("when") is Dictionary or not entry.get("lines") is Array:
+			continue
+		if (entry.when.get("type")=="attack")!=before_strike:
+			continue
+		var pos := dialogue_subject(entry.when,events)
+		if pos==Grid.NONE:
+			continue
+		var lines := campaign.localized(entry.lines,lang)
+		if lines.is_empty():
+			continue
+		if before_strike:
+			field.state = state
+			field.refresh()
+		fired.append(entry.id)
+		exchange = lines
+		line_index = 0
+		dialogue_focus = pos
+		var unit := state.at(pos)
+		field.focus_unit = unit.serial if unit else -1
+		field.stop_camera()
+		hud.zones.clear()
+		if phase!=Phase.PLAY:
+			field.refresh()
+			change(Phase.PLAY)
+		else:
+			layout()
+		await exchange_finished
+	if exchange.is_empty():
+		return
+	exchange.clear()
+	hud.zones.clear()
+	field.focus_unit = focus
+	layout()
+	dialogue_focus = Grid.NONE
+	if lens:
+		lens.target = target
+		lens.following = following
+		lens.update_pose()
+
+func advance_dialogue(skip: bool = false) -> void:
+	sound.emit("ui_cancel" if skip else "dialogue_advance")
+	if skip or line_index+1==exchange.size():
+		exchange_finished.emit()
+	else:
+		line_index += 1
+		hud.queue_redraw()
+
+func animate_move(e: Dictionary) -> void:
+	var rate := speed if cpu[actor.side] else 1
+	field.refresh()
+	var motion: Tween = create_tween().set_speed_scale(rate)
+	var previous: Vector2i = e.from
+	var movement: int = B.creatures.get(actor.id,{}).get("movement",B.tuning.master_movement)
+	for p: Vector2i in e.path:
+		motion.tween_callback(sound.emit.bind(Cues.step(movement)))
+		motion.tween_method(field.hop.bind(e.unit,previous,p),0.0,1.0,0.16)
+		previous = p
+	await motion.finished
+
 func animate(old: State, events: Array, spell_area: Array[Vector2i] = []) -> void:
 	var rate := speed if actor and cpu[actor.side] else 1
-	for e: Dictionary in events:
-		if e.type != "move":
-			continue
-		field.state = old
-		field.refresh()
-		var motion: Tween = create_tween().set_speed_scale(rate)
-		var previous: Vector2i = e.from
-		var movement: int = B.creatures.get(actor.id,{}).get("movement",B.tuning.master_movement)
-		for p: Vector2i in e.path:
-			motion.tween_callback(sound.emit.bind(Cues.step(movement)))
-			motion.tween_method(field.hop.bind(e.unit,previous,p),0.0,1.0,0.16)
-			previous = p
-		await motion.finished
 	var messages := play_events(old,events,spell_area)
 	layout()
 	message = "   ·   ".join(messages)
@@ -875,6 +1009,8 @@ func _notification(what: int) -> void:
 			update_hold()
 
 func _input(event: InputEvent) -> void:
+	if not exchange.is_empty() and not event is InputEventKey:
+		return
 	if event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_RIGHT:
 		if phase==Phase.MOVE and not settings and inspected<0 and not analysis_menu and field.state.at(field.hover) and subject()!=actor.serial:
 			selected_unit = subject()
@@ -897,6 +1033,10 @@ func _input(event: InputEvent) -> void:
 		key(k,event.shift_pressed)
 
 func key(k: int, shift: bool = false) -> void:
+	if not exchange.is_empty():
+		if k in [KEY_ENTER,KEY_KP_ENTER,KEY_SPACE,KEY_ESCAPE]:
+			advance_dialogue(k==KEY_ESCAPE)
+		return
 	if k in [KEY_ESCAPE,KEY_F10] and phase==Phase.PLAY:
 		pause_pending = menu_requested.get_connections().size()>0
 		return

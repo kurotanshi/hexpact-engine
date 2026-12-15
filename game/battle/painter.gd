@@ -1,5 +1,7 @@
 extends Control
 
+const Story = preload("../campaign.gd")
+const BOX := 188.0
 const STAT_KEYS := ["attack","defense","magic","resistance","speed","move"]
 const Style = preload("skin.gd")
 signal sound(id: String)
@@ -166,3 +168,28 @@ func button(value: String, x: float, y: float, w: float, h: float, click: Callab
 	if d>0:
 		icon(icon_id,x+5,y+(h-d)/2,d)
 	txt(value,x+d+4,y+h/2,w-d-8,18 if h>=50 else (14 if h>=28 else 12),"muted" if not enabled else ("ink" if primary and not down else "paper"),true)
+
+func dialogue_box(story: Story, lang: String, line: Dictionary, shown: int, waiting: bool) -> void:
+	var width := minf(1120.0,size.x-64)
+	offset = Vector2((size.x-width)/2,size.y-BOX-24)
+	plate(Rect2(0,0,width,BOX),"drawer")
+	var id: String = line.speaker
+	var left := 36.0
+	var art := story.face_art(id)
+	if art:
+		var d := BOX-40
+		plate(Rect2(20,20,d,d),"recess","bronze")
+		var source := Rect2(Vector2.ZERO,art.get_size())
+		if art.get_height()>art.get_width():
+			# Tall portraits: keep the head and shoulders.
+			source = Rect2(art.get_width()*0.1,0,art.get_width()*0.8,art.get_width()*0.8)
+		draw_texture_rect_region(art,Rect2(offset+Vector2(22,22),Vector2(d-4,d-4)),source)
+		left = 20+d+26
+	var text: String = line.text
+	if id!="narrator":
+		plate(Rect2(left-10,-24,300,44),"panel")
+		txt(story.speaker_name(id,lang),left+4,-2,276,20,"accent",false,"display")
+	paragraph(text.substr(0,shown),left,34,width-left-40,4,22,"mist" if id=="narrator" else "paper")
+	if waiting and shown>=text.length():
+		var tip := offset+Vector2(width-34,BOX-24+3*sin(elapsed*6))
+		draw_colored_polygon(PackedVector2Array([tip,tip+Vector2(-8,-9),tip+Vector2(8,-9)]),c("accent"))

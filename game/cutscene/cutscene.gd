@@ -26,7 +26,6 @@ const MOTION_TIME := 0.72
 const EMOTE_TIME := 1.6
 const TYPE_RATE := 40.0
 const FAST := 4.0
-const BOX := 188.0
 const TITLE_TIME := 4.0
 
 var story: Campaign
@@ -640,23 +639,6 @@ func top_of(id: String) -> Vector2:
 		return lens.screen(advisor_sprite.global_position+Vector3.UP*advisor_sprite.texture.get_height()*0.5*Piece.PIXEL*Piece.UPRIGHT)
 	return head(actors[id].piece)
 
-func speaker_name(id: String) -> String:
-	if id=="hero":
-		return story.progress.name
-	if Campaign.masters.has(id):
-		return Campaign.masters[id].name[lang]
-	return Style.terms["advisor" if id=="advisor" else "narrator"][lang]
-
-func face_art(id: String) -> Texture2D:
-	match id:
-		"narrator":
-			return null
-		"advisor":
-			return Style.art(Style.config.advisor+"tip")
-		"hero":
-			return Style.art(story.art_id(),"portraits")
-	return Style.art(id,"portraits")
-
 func _draw() -> void:
 	cursor = get_local_mouse_position()
 	offset = Vector2.ZERO
@@ -672,7 +654,7 @@ func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO,size),Color(c("ink"),veil))
 	draw_title()
 	if not line.is_empty():
-		draw_box()
+		dialogue_box(story,lang,line,int(shown),waiting)
 	offset = Vector2.ZERO
 	var right := size.x-24
 	button(t("skip"),right-150,18,150,40,skip,false,true,"","",Style.terms.hotkeys.back)
@@ -697,31 +679,6 @@ func draw_title() -> void:
 	txt(stage.name[lang],16,34,520,26,"accent",false,"display")
 	alpha = 1.0
 	offset = Vector2.ZERO
-
-func draw_box() -> void:
-	var width := minf(1120.0,size.x-64)
-	offset = Vector2((size.x-width)/2,size.y-BOX-24)
-	plate(Rect2(0,0,width,BOX),"drawer")
-	var id: String = line.speaker
-	var left := 36.0
-	var art := face_art(id)
-	if art:
-		var d := BOX-40
-		plate(Rect2(20,20,d,d),"recess","bronze")
-		var source := Rect2(Vector2.ZERO,art.get_size())
-		if art.get_height()>art.get_width():
-			# Tall portraits: keep the head and shoulders.
-			source = Rect2(art.get_width()*0.1,0,art.get_width()*0.8,art.get_width()*0.8)
-		draw_texture_rect_region(art,Rect2(offset+Vector2(22,22),Vector2(d-4,d-4)),source)
-		left = 20+d+26
-	var text: String = line.text
-	if id!="narrator":
-		plate(Rect2(left-10,-24,300,44),"panel")
-		txt(speaker_name(id),left+4,-2,276,20,"accent",false,"display")
-	paragraph(text.substr(0,int(shown)),left,34,width-left-40,4,22,"mist" if id=="narrator" else "paper")
-	if waiting and shown>=text.length():
-		var tip := offset+Vector2(width-34,BOX-24+3*sin(elapsed*6))
-		draw_colored_polygon(PackedVector2Array([tip,tip+Vector2(-8,-9),tip+Vector2(8,-9)]),c("accent"))
 
 func draw_emote(entry: Dictionary) -> void:
 	var id: String = entry.who
@@ -791,7 +748,7 @@ func draw_log() -> void:
 		var id: String = entry.speaker
 		var current := i==history.size()-1
 		if id!="narrator":
-			txt(speaker_name(id),28,y+12,width-56,17,"accent" if current else "brass",false,"display")
+			txt(story.speaker_name(id,lang),28,y+12,width-56,17,"accent" if current else "brass",false,"display")
 		paragraph(entry.text,28,y+28,width-56,2,18,"mist" if id=="narrator" else "paper")
 		if i<last-1:
 			rect(28,y+row-8,width-56,1,Color(c("brass"),0.35))

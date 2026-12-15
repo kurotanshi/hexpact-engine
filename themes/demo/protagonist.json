@@ -9,6 +9,11 @@
       "en": "Skiff"
     }
   },
+  "selectable": [
+    "class_00", "class_01", "class_02", "class_03", "class_04", "class_05",
+    "class_06", "class_07", "class_08", "class_09", "class_10", "class_11",
+    "class_12", "class_13", "class_14", "class_15", "class_16", "class_17"
+  ],
   "variants": [
     {
       "class_id": "class_04",

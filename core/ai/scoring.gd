@@ -150,13 +150,14 @@ func hp_value(v: Unit, effect: Dictionary) -> int:
 
 # Spread ignores intervening units. Only the caster changes tiles.
 func area_value(effect: Dictionary, center: Vector2i) -> int:
-	if not area_scores.has(center):
+	var scores: Dictionary = area_scores.get_or_add(effect.id,{})
+	if not scores.has(center):
 		var total: int = 0
 		for v: Unit in s.units:
 			if v != u and v.alive() and Combat.reaches(s, center, v.pos, effect, true):
 				total += hp_value(v, effect)
-		area_scores[center] = total
-	return area_scores[center]
+		scores[center] = total
+	return scores[center]
 
 func area_targets() -> Dictionary:
 	var targets: Dictionary = {}
@@ -166,7 +167,7 @@ func area_targets() -> Dictionary:
 		var effect: Dictionary = B.spells[id]
 		if effect.radius == 0 or effect.mode == 4 or effect.mp > s.mp[u.side]:
 			continue
-		# Both targeted area spells have radius one. A center must hit
+		# Targeted area spells have radius one. A center must hit
 		# an enemy and beat waiting even before possible self damage.
 		var centers: Dictionary = {}
 		var resource: int = penalty(effect.mp, 0)

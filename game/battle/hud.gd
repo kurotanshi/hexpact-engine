@@ -98,6 +98,15 @@ func _draw() -> void:
 	help = ""
 	warning = ""
 	tray_missing = false
+	if not game.exchange.is_empty():
+		offset = Vector2.ZERO
+		var screen := Rect2(Vector2.ZERO,size)
+		draw_rect(screen,Color(c("ink"),0.26))
+		zone(screen,game.advance_dialogue)
+		button(t("skip"),size.x-174,18,150,40,game.advance_dialogue.bind(true),false,true,"","",keycap("back"))
+		var line: Dictionary = game.exchange[game.line_index]
+		dialogue_box(game.campaign,game.lang,line,line.text.length(),true)
+		return
 	if game.phase==Phase.SETUP:
 		setup_screen()
 		return
@@ -292,7 +301,7 @@ func pin_button(x: float,y: float) -> void:
 func attack_line(title: String,e: Dictionary) -> void:
 	var reach := t("adjacent") if e.is_empty() else Style.trajectory(e,game.lang)
 	if not e.is_empty() and e.mode<=3:
-		reach = t("reach")%(1 if e.mode==0 else e.range)
+		reach = t("reach")%e.range
 	txt(title,8,52,168,14,"paper")
 	right_text(reach,248,52,12,"mist")
 	zone(Rect2(8,40,240,24),Callable(),title+" · "+target_range(e))
@@ -502,6 +511,17 @@ func locate(id: int) -> void:
 		game.update_hold()
 
 func _gui_input(event: InputEvent) -> void:
+	if not game.exchange.is_empty():
+		if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT:
+			var item := hit(event.position)
+			if event.pressed:
+				pressed = item.get("rect",Rect2())
+			else:
+				var old := pressed
+				pressed = Rect2()
+				if old.has_point(event.position) and old==item.get("rect"):
+					item.callback.call()
+		return
 	if game.phase==Phase.PLAY and event is InputEventMouseButton and event.pressed and Rect2(size.x-62,37,54,25).has_point(event.position):
 		game.key(KEY_F10)
 	if game.phase==Phase.PLAY and event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT and hit(event.position).get("tag","")=="cycle":

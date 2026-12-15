@@ -1,5 +1,6 @@
 extends "fixture.gd"
 
+const Replay = preload("../core/battle_replay.gd")
 const Session = preload("../core/battle_session.gd")
 
 func compare(session: Session, cmd: Dictionary) -> Dictionary:
@@ -60,3 +61,55 @@ func test_preview_capture_level_and_end() -> bool:
 	assert(session.advance()=={"actor":-1,"events":[]})
 	assert(not session.submit({"actor":0,"kind":"wait"}).ok)
 	return Session.new(State.new()).advance().actor==-1
+
+func test_commit_events_are_detached() -> bool:
+	var s := battle()
+	var u := s.create(0,"earth_1",Vector2i.ONE)
+	s.units[1].pos = Vector2i(4,1)
+	activate(s,u)
+	var session := Session.new(s)
+	session.advance()
+	var cmd := {"actor":u.serial,"kind":"attack","target":Vector2i(4,1),"dest":Vector2i(3,1)}
+	var expected := session.preview(cmd)
+	var partial := session.commit(cmd)
+	assert(partial.ok)
+	partial.events[0].path.clear()
+	partial.events.back().target = Vector2i.ZERO
+	assert(session.resolve()==expected.result)
+	assert(snapshot(s)==snapshot(expected.state))
+	return true
+
+func test_cleared_commit_still_resolves() -> bool:
+	var s := battle()
+	activate(s,s.units[0])
+	var session := Session.new(s)
+	session.advance()
+	var cmd := {"actor":0,"kind":"summon","id":"earth_1","dest":Vector2i.ONE,"target":Vector2i(2,1)}
+	var expected := session.preview(cmd)
+	var partial := session.commit(cmd)
+	assert(partial.ok)
+	partial.events.clear()
+	assert(session.resolve()==expected.result)
+	return snapshot(s)==snapshot(expected.state)
+
+func test_pending_rejects_operations() -> bool:
+	var s := battle()
+	activate(s,s.units[0])
+	var session := Session.new(s)
+	session.advance()
+	var cmd := {"actor":0,"kind":"wait"}
+	assert(session.commit(cmd).ok)
+	var before := snapshot(s)
+	var blocked := {"ok":false,"reason":"pending_resolution","events":[]}
+	assert(session.advance()==blocked)
+	assert(session.commit(cmd)==blocked and session.submit(cmd)==blocked)
+	assert(session.preview(cmd)=={"state":null,"result":blocked})
+	assert(snapshot(s)==before)
+	assert(Replay.Snapshot.encode(s).is_empty() and Replay.Snapshot.encode(s.clone()).is_empty())
+	assert(Replay.state_hash(session).is_empty())
+	var invalid := Replay.new(session)
+	assert(invalid.data.is_empty() and not invalid.submit(cmd).ok)
+	assert(not A.apply(s,cmd).ok and not Session.new(s).advance().ok)
+	assert(session.resolve().ok and not session.resolve().ok)
+	assert(not Replay.Snapshot.encode(s).is_empty() and not Replay.state_hash(session).is_empty())
+	return true

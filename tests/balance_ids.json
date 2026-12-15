@@ -1,0 +1,4 @@
+{
+  "valid": ["earth_7", "Skill_2", "_", "_19", "for", "class_27"],
+  "invalid": ["", "1earth", "a-b", "a b", "foo\n", "陣獸", "skill_火", "cläss", "class_00", "class_26", 7, true, null]
+}

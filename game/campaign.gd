@@ -47,14 +47,38 @@ func complete(index: int) -> Array:
 	selected = progress.cleared
 	return added
 
-func lines(index: int, phase: String, lang: String) -> Array[Dictionary]:
-	var stage: Dictionary = stages[index]
-	var script_data := Style.Pack.dictionary("dialogue/%s.json" % stage.id)
+func speaker_name(id: String, lang: String) -> String:
+	if id=="hero":
+		return progress.name
+	if masters.has(id):
+		return masters[id].name[lang]
+	return Style.terms["advisor" if id=="advisor" else "narrator"][lang]
+
+func face_art(id: String) -> Texture2D:
+	match id:
+		"narrator":
+			return null
+		"advisor":
+			return Style.art(Style.config.advisor+"tip")
+		"hero":
+			return Style.art(art_id(),"portraits")
+	return Style.art(id,"portraits")
+
+func dialogue(index: int) -> Dictionary:
+	return Style.Pack.dictionary("dialogue/%s.json" % stages[index].id)
+
+func localized(entries: Array, lang: String) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
-	for entry: Dictionary in script_data.get(phase,[]):
-		var line: String = entry.text.get(lang,"")
-		if not line.is_empty():
+	for entry: Variant in entries:
+		if not entry is Dictionary or not entry.get("speaker") is String or not entry.get("text") is Dictionary:
+			continue
+		var line: Variant = entry.text.get(lang)
+		if line is String and not line.is_empty():
 			result.append({"speaker":entry.speaker,"text":substitute(line)})
+	return result
+
+func lines(index: int, phase: String, lang: String) -> Array[Dictionary]:
+	var result := localized(dialogue(index).get(phase,[]),lang)
 	if result.is_empty():
 		result.append({"speaker":"hero","text":substitute(Style.terms[phase][lang])})
 	return result

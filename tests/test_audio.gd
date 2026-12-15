@@ -32,8 +32,8 @@ func test_missing_audio() -> bool:
 func test_battle_cues() -> bool:
 	for i: int in 5:
 		assert(Cues.step(i)==["step_walk","step_walk","step_water","step_water","step_fly"][i])
-	for i: int in 3:
-		assert(Cues.attack(i)==["attack_melee","attack_arc","attack_line"][i])
+	for i: int in 4:
+		assert(Cues.attack(i)==["attack_melee","attack_arc","attack_line","attack_line"][i])
 	for i: int in 6:
 		assert(Cues.spell(i,1)==["spell_earth","spell_heal","spell_status","spell_status","spell_water","spell_heal"][i])
 	assert(Cues.spell(0,0)=="attack_line")

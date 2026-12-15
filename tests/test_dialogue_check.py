@@ -1,0 +1,104 @@
+import io
+import json
+import sys
+import tempfile
+import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from pathlib import Path
+from unittest.mock import patch
+
+from tools import scenes
+
+
+class DialogueCheckTest(unittest.TestCase):
+    def setUp(self):
+        self.board = scenes.Board("ford")
+        self.entries = scenes.theme_pack.read(scenes.ROOT / "tests/extended/dialogue/ford.json")["battle"]
+        self.hp, self.pylon = self.entries[:2]
+        self.line = self.hp["lines"][0]
+
+    def test_conditions(self):
+        self.assertEqual(scenes.check_battle(self.entries, self.board), [])
+        for entry, changes in (
+            (self.hp, {"type": "unknown"}), (self.hp, {"side": 2}),
+            (self.hp, {"at_most": 0}), (self.hp, {"at_most": 10}), (self.hp, {"at_most": 1.5}),
+            (self.pylon, {"by": True}), (self.pylon, {"pos": [4, True]}),
+            (self.pylon, {"pos": [0, 0]}), (self.pylon, {"pos": [-1, 1]}),
+        ):
+            with self.subTest(changes=changes):
+                invalid = dict(entry, when=dict(entry["when"], **changes))
+                self.assertTrue(scenes.check_battle([invalid], self.board))
+
+    def test_hp_and_death_targets(self):
+        hp = {"type": "master_hp", "target": "master_01", "at_most": 3}
+        death = {"type": "death", "target": "hero"}
+        for when in (hp, dict(hp, target="hero"), dict(hp, target="master_00"),
+                     {"type": "master_hp", "side": 0, "at_most": 1}, death, dict(death, target="master_01")):
+            self.assertEqual(scenes.check_battle([dict(self.hp, when=when)], self.board), [])
+        for when in ({"type": "master_hp", "at_most": 3}, dict(hp, side=1), dict(hp, side=None),
+                     dict(hp, at_most=10), dict(hp, target="master_02"), dict(hp, target=[]),
+                     {"type": "death"}, {"type": "death", "side": 0}, dict(death, side=0),
+                     dict(death, target="master_02"), dict(death, target="unknown"), dict(death, target=1)):
+            with self.subTest(when=when):
+                self.assertTrue(scenes.check_battle([dict(self.hp, when=when)], self.board))
+
+    def test_ambiguous_master(self):
+        board = scenes.Board("ford", {"player_master": "master_01", "opponent_id": "master_01"})
+        self.assertEqual(scenes.check_battle([self.hp], board), [])
+        death = dict(self.hp, when={"type": "death", "target": "master_01"})
+        self.assertTrue(scenes.check_battle([death], board))
+
+    def test_interactions(self):
+        attack = {"type": "attack", "by": "hero", "target": "master_01"}
+        adjacent = {"type": "adjacent", "a": "master_01", "b": "hero"}
+        for condition in (attack, dict(attack, by="master_01", target="hero", melee=True),
+                          adjacent, dict(adjacent, a="master_00", b="master_01")):
+            self.assertEqual(scenes.check_battle([dict(self.hp, when=condition)], self.board), [])
+        for condition in (dict(attack, melee=1), dict(attack, target="master_00"),
+                          dict(attack, by="master_02"), dict(attack, target="unknown"),
+                          dict(adjacent, a="hero"), dict(adjacent, b=None), dict(adjacent, b=[])):
+            with self.subTest(condition=condition):
+                self.assertTrue(scenes.check_battle([dict(self.hp, when=condition)], self.board))
+
+    def test_guest_leader_on_fallback_map(self):
+        stage = {"id": "extra", "player_master": "master_02", "opponent_id": "master_03"}
+        board = scenes.Board("ford", stage)
+        when = {"type": "attack", "by": "master_02", "target": "master_03"}
+        self.assertEqual(scenes.check_battle([dict(self.hp, when=when)], board), [])
+        self.assertTrue(scenes.check_battle([dict(self.hp, when=dict(when, by="master_01"))], board))
+        for condition in (dict(when, by="hero"), {"type": "master_hp", "at_most": 1, "target": "hero"},
+                          {"type": "death", "target": "hero"}):
+            with redirect_stderr(io.StringIO()) as warnings:
+                self.assertEqual(scenes.check_battle([dict(self.hp, when=condition)], board), [])
+            self.assertIn("player_master is master_02", warnings.getvalue())
+
+    def test_ids_and_lines(self):
+        for entries in (None, [None], [self.hp, self.hp], [dict(self.hp, id=" ")],
+                        [dict(self.hp, lines=[])], [dict(self.hp, lines=[None])]):
+            self.assertTrue(scenes.check_battle(entries, self.board))
+        for change in ({"speaker": "unknown"}, {"text": {"zh": "好"}}, {"text": {"zh": " ", "en": "OK"}}):
+            invalid = dict(self.hp, lines=[dict(self.line, **change)])
+            self.assertTrue(scenes.check_battle([invalid], self.board))
+
+    def test_dialogue_without_cutscene(self):
+        with tempfile.TemporaryDirectory() as root, patch.object(sys, "argv", ["scenes.py", "--check"]):
+            pack = Path(root)
+            (pack / "dialogue").mkdir()
+            (pack / "dialogue/extra.json").write_text(json.dumps({"battle": [self.hp, self.hp]}))
+            output = io.StringIO()
+            with patch.object(scenes, "PACK", pack), patch.object(scenes, "STAGES", [{"id": "extra"}]), \
+                    redirect_stdout(output), self.assertRaises(SystemExit):
+                scenes.main()
+            self.assertIn("dialogue/extra.json battle[1]: missing or duplicate id", output.getvalue())
+
+    def test_missing_fallback(self):
+        with tempfile.TemporaryDirectory() as root:
+            pack = Path(root)
+            (pack / "dialogue").mkdir()
+            (pack / "dialogue/extra.json").write_text(json.dumps({"battle": [self.pylon]}))
+            (pack / "skirmish.json").write_text("[]")
+            output = io.StringIO()
+            with patch.object(scenes, "PACK", pack), patch.object(scenes, "STAGES", [{"id": "extra"}]), \
+                    redirect_stdout(output), self.assertRaises(SystemExit):
+                scenes.main()
+            self.assertIn("extra: missing map and skirmish fallback", output.getvalue())

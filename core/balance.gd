@@ -37,6 +37,125 @@ static func _static_init() -> void:
 	for i: int in terrain.size():
 		tiles[terrain[i].id] = i
 
+static func valid_content_id(id: Variant) -> bool:
+	return id is String and id.is_valid_identifier() and not classes.has(id)
+
+# Validate the complete candidate before publishing any of its tables.
+static func load_balance(directory: String) -> String:
+	var tables := {}
+	for name: String in ["creatures","spells","basics"]:
+		var path := directory.path_join(name+".json")
+		var rows := index(table(name))
+		tables[name] = rows
+		if not FileAccess.file_exists(path):
+			continue
+		var json := JSON.new()
+		if json.parse(FileAccess.get_file_as_string(path)) != OK:
+			return "%s:%d %s" % [path,json.get_error_line(),json.get_error_message()]
+		if not json.data is Array:
+			return path+" must be an array"
+		var seen := {}
+		for change: Variant in integers(json.data):
+			if not change is Dictionary or not change.has("id"):
+				return path+" missing id"
+			var id: Variant = change.id
+			if name=="basics":
+				if not id is int or id<1:
+					return path+" invalid basic id"
+			elif not valid_content_id(id):
+				return "%s invalid id %s" % [path,id]
+			if seen.has(id):
+				return "%s duplicate id %s" % [path,id]
+			seen[id] = true
+			var original: Dictionary = rows.get(id,{})
+			rows[id] = original.merged(change,true)
+	var by_action := {}
+	for name: String in ["spells","basics"]:
+		for effect: Dictionary in tables[name].values():
+			var error := effect_error(effect,name=="basics")
+			if not error.is_empty():
+				return "%s/%s.json %s: %s" % [directory,name,effect.id,error]
+			if name=="spells":
+				if by_action.has(effect.action):
+					return "%s/spells.json %s: duplicate action %d" % [directory,effect.id,effect.action]
+				by_action[effect.action] = effect
+	for row: Dictionary in tables.creatures.values():
+		var error := creature_error(row,tables)
+		if not error.is_empty():
+			return "%s/creatures.json %s: %s" % [directory,row.id,error]
+	creatures = tables.creatures
+	spells = tables.spells
+	basics = tables.basics
+	actions = by_action
+	return ""
+
+static func effect_error(e: Dictionary, basic: bool) -> String:
+	for key: String in ["kind","variant","mode","range","radius","arc","handler","mp","correction"]:
+		if not e.get(key) is int or (key!="correction" and e[key]<0):
+			return "invalid "+key
+	if e.kind>5 or e.mode>5 or e.variant>2 or e.handler>3:
+		return "invalid kind, mode, variant or handler"
+	if basic:
+		if e.has("action") or e.kind!=0 or e.variant!=0 or e.mp!=0 or e.radius!=0 or e.mode>=4:
+			return "expected a single-target physical basic attack at zero MP"
+	elif not e.get("action") is int or (e.action<20 and (e.action<10 or e.action>15)):
+		return "invalid action"
+	elif (e.id in spells.keys().slice(0,6)) != (e.action<20):
+		return "actions 10–15 are reserved for master spells"
+	if e.mode==1 and e.arc not in [16,24,30]:
+		return "unsupported arc"
+	if e.mode==4 and (e.radius not in [1,2] or e.range!=0):
+		return "self-centered attacks need radius 1 or 2 and zero range"
+	if e.mode!=4 and e.radius>1:
+		return "targeted attacks support radius 0 or 1"
+	if (e.kind>=4)!=(e.mode==5) or (e.kind!=0 and e.radius>0):
+		return "incompatible kind, mode or radius"
+	if e.kind==2 and (not e.get("mask") is int or e.mask not in [1,2,4]):
+		return "invalid status mask"
+	if e.kind==3 and (not e.get("mask",0) is int or e.get("mask",0)!=0):
+		return "cleanse cannot set a status mask"
+	if not basic and e.action<20 and e.kind==2:
+		for job: Dictionary in classes.values():
+			for stats: Dictionary in job.adjustments:
+				var duration: int = stats.magic + e.correction
+				if duration<0 or duration>=minutes.size():
+					return "status correction outside duration table"
+	return ""
+
+static func creature_error(row: Dictionary, tables: Dictionary) -> String:
+	if row.get("element") not in ["earth","water","fire","sky"]:
+		return "invalid element"
+	for key: String in ["movement","move","cycle","summon_mp","upkeep","timing","basic"]:
+		if not row.get(key) is int or row[key]<0:
+			return "invalid "+key
+	if row.movement>4 or row.cycle>=cycle.size():
+		return "invalid movement or cycle"
+	if row.timing<400 or row.timing>1600:
+		return "timing must be 400–1600"
+	if row.summon_mp==0 or row.upkeep!=((row.summon_mp+7)>>3):
+		return "invalid summon_mp or upkeep"
+	if not tables.basics.has(row.basic):
+		return "unknown basic"
+	if not row.has("skill") or (row.skill!=null and not row.skill is String):
+		return "invalid skill"
+	if not row.get("levels") is Array or row.levels.size()!=3:
+		return "expected three levels"
+	var skill: Dictionary = tables.spells.get(row.skill,{})
+	if row.skill!=null and skill.get("action",0)<20:
+		return "unknown creature skill"
+	for level: Variant in row.levels:
+		for key: String in ["attack","defense","magic","resistance","speed"]:
+			if not level is Dictionary or not level.get(key) is int or level[key]<0:
+				return "invalid level "+key
+		if level.speed==0:
+			return "speed must be positive"
+		if skill.get("kind")==2:
+			for bonus: int in cycle[row.cycle]:
+				var duration: int = level.magic + bonus + skill.correction
+				if duration<0 or duration>=minutes.size():
+					return "status correction outside duration table"
+	return ""
+
 static func roster_error(values: Variant) -> String:
 	if not values is Array:
 		return "must be an array"

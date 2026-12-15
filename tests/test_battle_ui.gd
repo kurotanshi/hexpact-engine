@@ -710,15 +710,13 @@ func test_range_labels() -> bool:
 
 func test_class_radar() -> bool:
 	const Menu = preload("../game/menu.gd")
-	var jobs: Array[String] = []
-	for i: int in 18:
-		jobs.append("class_%02d"%i)
+	var jobs := Menu.selectable_jobs(Battle.Style.Pack.dictionary("protagonist.json"))
 	for axis: int in 6:
 		var values: Array[int] = []
 		for id: String in jobs:
 			values.append(B.classes[id].adjustments[B.tuning.adjustment][Menu.STAT_KEYS[axis]])
 		for i: int in jobs.size():
-			var ratio := Menu.stat_preview(jobs[i])[axis]
+			var ratio := Menu.stat_preview(jobs[i],jobs)[axis]
 			var expected := 0.5 if values.max()==values.min() else inverse_lerp(values.min(),values.max(),values[i])
 			assert(is_equal_approx(ratio,expected))
 	return true
@@ -771,6 +769,7 @@ func test_control_tooltips_and_ranges() -> bool:
 			assert(hud.map_size_action()==("shrink" if enlarged else "expand"))
 			assert(hud.keycap(hud.map_size_action())=="M")
 		assert(hud.target_range({})==ui.term("adjacent"))
+		assert(hud.target_range({"mode":0,"range":2,"radius":0})==ui.term("reach")%2)
 		assert(hud.target_range({"mode":2,"range":6,"radius":0})==("直線　射程 6 格" if lang=="zh" else "Line, range 6"))
 		assert(hud.target_range({"mode":4,"radius":2}).ends_with(ui.term("radius")%2))
 		hud.zones.clear()
@@ -868,9 +867,9 @@ func test_description_wrap() -> bool:
 	const Menu = preload("../game/menu.gd")
 	var menu := Menu.new()
 	var font := Menu.Style.font("body")
-	for i: int in Menu.BASIC_COUNT:
+	for id: String in menu.jobs:
 		for lang: String in ["zh","en"]:
-			var description: String = menu.classes["class_%02d"%i].description[lang]
+			var description: String = menu.classes[id].description[lang]
 			var bounds := font.get_multiline_string_size(description,HORIZONTAL_ALIGNMENT_LEFT,245,14,-1,Menu.WRAP)
 			assert(bounds.x<=246 and bounds.y>font.get_height(14) and bounds.y<123)
 	menu.free()

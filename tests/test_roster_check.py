@@ -78,3 +78,16 @@ class RosterCheckTest(unittest.TestCase):
         _, player, _, warnings = next(check.rosters([stage]))
         self.assertEqual(warnings, ["player_creatures must be an array"])
         self.assertEqual(player, set(check.MASTERS["master_00"]))
+
+    def test_extended_pack(self):
+        pack = check.theme_pack.ROOT / "tests/extended"
+        rows = check.theme_pack.balance(pack, "creatures.json")
+        self.assertEqual(rows["earth_1"]["move"], 4)
+        self.assertEqual(list(rows), [*check.CREATURES, "earth_7"])
+        self.assertEqual(check.theme_pack.names(pack, "creatures.json")["earth_7"]["en"], "Stonebud")
+        self.assertEqual(check.highest(["earth_7", "stonebud"]), 7)
+        output = io.StringIO()
+        with patch.object(check.theme_pack, "selected", return_value=(pack, [])), redirect_stdout(output):
+            check.main()
+        self.assertIn("O n=1 1/0/0/0 tier=7 mean_mp=16.00 | earth_7", output.getvalue())
+        self.assertNotIn("unknown creature", output.getvalue())

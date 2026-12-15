@@ -161,3 +161,66 @@ func test_demo_skirmish() -> bool:
 	probe.free()
 	battle.free()
 	return missing==18
+
+class JobMenu extends "res://game/menu.gd":
+	# Register the real hit areas without drawing outside a render frame.
+	func button(_label: String, x: float, y: float, w: float, h: float, click: Callable,
+			_primary: bool = false, _enabled: bool = true, _icon: String = "", hint: String = "",
+			_shortcut: String = "", _danger: bool = false) -> void:
+		zone(Rect2(x,y,w,h),click,hint)
+
+func test_selectable_jobs() -> bool:
+	var legacy := JobMenu.B.classes.keys().slice(0,18)
+	assert(JobMenu.selectable_jobs({"variants":[{"class_id":"class_04"}]})==legacy)
+	for ids: Variant in [[],["class_99"],["class_02","class_02"],42]:
+		assert(JobMenu.selectable_jobs({"selectable":ids})==legacy)
+	var game := TestMain.new()
+	game.menu.free()
+	game.menu = JobMenu.new()
+	game.size = Vector2(1280,720)
+	var tree := Engine.get_main_loop() as SceneTree
+	tree.root.add_child(game)
+	var menu := game.menu
+	if Pack.id=="demo":
+		assert(menu.jobs==legacy and game.job=="class_04")
+		menu.job_grid()
+		assert(menu.zones.size()==18 and menu.zones[17].rect==Rect2(428,309,189,34))
+	var config: Dictionary = Pack.json_at("res://tests/extended/protagonist.json")
+	var jobs: Array = config.selectable
+	menu.jobs = JobMenu.selectable_jobs(config)
+	game.new_game()
+	menu.job_grid()
+	assert(menu.jobs==jobs and menu.zones.size()==12 and game.job==jobs[0])
+	menu.select_job("class_04")
+	assert(game.job==jobs[0])
+	var key := InputEventKey.new()
+	key.pressed = true
+	for code: Key in [KEY_LEFT,KEY_UP,KEY_RIGHT,KEY_DOWN]:
+		key.keycode = code
+		game._unhandled_key_input(key)
+	assert(game.job==jobs[3])
+	var mouse := InputEventMouseButton.new()
+	mouse.button_index = MOUSE_BUTTON_LEFT
+	for i: int in jobs.size():
+		var rect: Rect2 = menu.zones[i].rect
+		assert(rect==Rect2(38+i%2*292.5,119+i/2*38,286.5,34))
+		mouse.position = rect.get_center()
+		mouse.pressed = true
+		menu._gui_input(mouse)
+		mouse.pressed = false
+		menu._gui_input(mouse)
+		assert(game.job==jobs[i])
+	key.keycode = KEY_ENTER
+	game._unhandled_key_input(key)
+	assert(game.story.progress.class_id==jobs[-1])
+	var data := game.payload().duplicate(true)
+	assert(game.Saves.unpack("slot1",game.Saves.pack(data))==data)
+	data.progress.class_id = "class_04"
+	game.slots.old = game.Saves.unpack("slot1",game.Saves.pack(data))
+	game.slot("old")
+	assert(game.story.hero().class_id=="class_04" and game.page=="stages")
+	if Pack.id=="demo":
+		game.fight()
+		assert(game.battle.state.units[0].id=="class_04")
+	game.free()
+	return true

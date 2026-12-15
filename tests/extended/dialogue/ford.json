@@ -1,0 +1,39 @@
+{
+  "battle": [
+    {
+      "id": "hp_low",
+      "when": {"type": "master_hp", "side": 1, "at_most": 3},
+      "lines": [
+        {"speaker": "master_01", "text": {"zh": "{hero}，你倒是找到了近路。", "en": "So you found the shortcut, {hero}."}},
+        {"speaker": "hero", "text": {"zh": "是潮水幫的忙。", "en": "I had a little help from the tide."}}
+      ]
+    },
+    {
+      "id": "bridge",
+      "when": {"type": "pylon", "pos": [4, 1], "by": 0},
+      "lines": [
+        {"speaker": "advisor", "text": {"zh": "橋頭已經亮了！", "en": "The bridge is lit!"}}
+      ]
+    },
+    {
+      "id": "duel",
+      "when": {"type": "attack", "by": "hero", "target": "master_01", "melee": true},
+      "lines": [{"speaker": "hero", "text": {"zh": "讓我試試。", "en": "Let me try."}}]
+    },
+    {
+      "id": "counter",
+      "when": {"type": "attack", "by": "master_01", "target": "hero"},
+      "lines": [{"speaker": "master_01", "text": {"zh": "換我了。", "en": "My turn."}}]
+    },
+    {
+      "id": "meet",
+      "when": {"type": "adjacent", "a": "master_01", "b": "hero"},
+      "lines": [{"speaker": "master_01", "text": {"zh": "又見面了。", "en": "We meet again."}}]
+    },
+    {
+      "id": "farewell",
+      "when": {"type": "death", "target": "master_01"},
+      "lines": [{"speaker": "master_01", "text": {"zh": "渡口就交給你了。", "en": "The ford is yours to guard."}}]
+    }
+  ]
+}

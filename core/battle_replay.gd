@@ -12,11 +12,16 @@ var data: Dictionary
 # Start before the first advance. The caller still selects each command.
 func _init(battle: Session) -> void:
 	session = battle
+	if battle.state.pending_resolution:
+		data = {}
+		return
 	data = {"version":VERSION, "rules_version":RULES_VERSION, "seed":battle.state.rng,
 		"initial":Snapshot.encode(battle.state), "steps":[]}
 
 static func state_hash(battle: Session) -> String:
 	var snapshot := Snapshot.encode(battle.state)
+	if snapshot.is_empty():
+		return ""
 	# An active actor distinguishes waiting for a command from awaiting advance.
 	snapshot.actor = battle.actor.serial if battle.actor != null else -1
 	snapshot.board.owners.sort_custom(func(a: Array, b: Array) -> bool:
@@ -24,6 +29,8 @@ static func state_hash(battle: Session) -> String:
 	return JSON.stringify(snapshot, "", true).sha256_text()
 
 func submit(command: Dictionary) -> Dictionary:
+	if data.is_empty():
+		return {"ok":false,"reason":"invalid_initial_state","events":[]}
 	var clock := session.state.clock
 	var rng := session.state.rng
 	var result := session.submit(command)
