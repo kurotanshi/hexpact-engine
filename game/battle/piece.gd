@@ -60,7 +60,9 @@ var mask: BitMap
 var idle_height: float
 var base: StandardMaterial3D
 var tint_base: Color
-var filter := Color.WHITE
+var filter := Color.WHITE # Cutscenes animate the alpha channel.
+var halo_time: float
+var status: int
 var halo: MeshInstance3D
 var shadow: MeshInstance3D
 var sprite := Sprite3D.new()
@@ -104,6 +106,8 @@ func build(u: Unit, id: String, tint: Color) -> void:
 	add_child(sprite)
 	body.shader = preload("piece.gdshader")
 	body.set_shader_parameter("pixel_size",PIXEL)
+	body.set_shader_parameter("glint",Style.c("paper"))
+	body.set_shader_parameter("moss",Style.c("gain"))
 	xray.shader = preload("occluded.gdshader")
 	xray.set_shader_parameter("pixel_size",PIXEL)
 	xray.render_priority = 120
@@ -160,6 +164,7 @@ func build(u: Unit, id: String, tint: Color) -> void:
 		trim.scale = Vector3(1.28 if i==0 else 0.12,1,1.06 if i==0 else 1.0)
 		trim.position.y = -0.008 if i==0 else 0.008
 	elapsed = u.serial*1.7
+	halo_time = elapsed
 
 func highlight_mesh() -> MeshInstance3D:
 	var st := SurfaceTool.new()
@@ -202,7 +207,12 @@ func mark(u: Unit, bright: bool, choosing: bool, active: bool, located: bool, ho
 	body.next_pass = xray if highlighted else null
 	tile.visible = highlighted
 	tile.material_override.albedo_color = Style.c("red") if selected and enemy and not hovered and not active else color
-	filter = Style.c(Style.STATUS[u.flags&7]) if u.remaining>0 else Color.WHITE
+	var effect := (u.flags & 7) if u.remaining>0 else 0
+	if status != effect:
+		status = effect
+		body.set_shader_parameter("status",status)
+		if status:
+			body.set_shader_parameter("material_color",Style.c(Style.STATUS[status]))
 	base.albedo_color = tint_base*(1.35 if bright else 1.0)
 	halo.visible = active or located
 	halo.material_override.albedo_color = Style.c("gold" if active and not located else "paper")
@@ -293,7 +303,9 @@ func step(t: float) -> void:
 	animate(0,1)
 
 func animate(delta: float, t: float) -> void:
-	elapsed += delta
+	halo_time += delta
+	if not status:
+		elapsed += delta
 	if sheet:
 		animate_sheet(t)
 	else:
@@ -308,7 +320,7 @@ func animate(delta: float, t: float) -> void:
 	body.set_shader_parameter("tint",sprite.modulate)
 	if highlighted:
 		var mat: StandardMaterial3D = tile.material_override
-		mat.albedo_color = Color(mat.albedo_color,0.8+0.19*sin(elapsed*TAU/1.8))
+		mat.albedo_color = Color(mat.albedo_color,0.8+0.19*sin(halo_time*TAU/1.8))
 	arrow.visible = not fallen and not bare
 
 func motion_frame(t: float) -> int:

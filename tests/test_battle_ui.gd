@@ -1004,3 +1004,53 @@ func test_poison_forecast() -> bool:
 	assert(ui.field.losses[u.serial]==-B.tuning.poison_hp and ui.actor.hp==10)
 	ui.free()
 	return true
+
+func test_status_materials_and_recovery() -> bool:
+	const Piece = Battle.Field.Piece
+	var unit := battle().create(0,"sky_1",Vector2i.ZERO)
+	for id: String in ["sky_1","static_test","missing"]:
+		if id=="static_test":
+			for suffix: String in ["_front","_back"]:
+				Battle.Style.textures["sprites/"+id+suffix] = Battle.Style.art("sky_1"+suffix,"sprites")
+		var piece := Piece.new()
+		piece.build(unit,id,Color.BLUE)
+		piece.face(1,1)
+		piece.faded = true
+		piece.elapsed = 0.125
+		piece.animate(0,1)
+		var idle_joints: Variant = piece.body.get_shader_parameter("joints")
+		var mask := piece.mask
+		var cover := piece.cover_mask()
+		for effect: int in [1,2,4]:
+			unit.flags = Unit.CREATURE | effect
+			unit.remaining = 4
+			piece.mark(unit,false,false,false,false,true,false,false)
+			piece.animate(0.25,1)
+			assert(piece.body.get_shader_parameter("status")==effect)
+			assert(piece.body.get_shader_parameter("material_color")==Battle.Style.c(Battle.Style.STATUS[effect]))
+			assert(piece.body.get_shader_parameter("tint")==Color.WHITE)
+			assert(piece.body.next_pass==piece.xray and is_equal_approx(piece.body.get_shader_parameter("opacity"),0.45))
+			assert(piece.mask==mask and piece.cover_mask()==cover)
+			if piece.sheet:
+				assert(piece.frame_index==Piece.MotionSheet.PER_VIEW+1)
+			else:
+				assert(piece.body.get_shader_parameter("joints")==idle_joints)
+		piece.filter.a = 0.5
+		piece.animate(0,1)
+		assert(piece.body.get_shader_parameter("tint").a==0.5)
+		piece.struck = true
+		piece.animate(0,Piece.IMPACT)
+		assert(piece.sprite.modulate.r>1)
+		piece.struck = false
+		unit.clear_status()
+		piece.mark(unit,false,false,false,false,false,false,false)
+		piece.animate(0.125,1)
+		assert(piece.body.get_shader_parameter("status")==0 and not piece.body.next_pass)
+		if piece.sheet:
+			assert(piece.frame_index==Piece.MotionSheet.PER_VIEW+2)
+		else:
+			assert(piece.body.get_shader_parameter("joints")!=idle_joints)
+		piece.free()
+	for suffix: String in ["_front","_back"]:
+		Battle.Style.textures.erase("sprites/static_test"+suffix)
+	return true

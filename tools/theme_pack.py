@@ -64,6 +64,23 @@ def content(pack, file):
 
 def balance(pack, table):
     """Apply only the selected pack's row overrides, preserving engine order."""
+    rows = _balance_rows(pack, table)
+    if table in ("creatures.json", "spells.json"):
+        creatures = rows if table == "creatures.json" else _balance_rows(pack, "creatures.json")
+        spells = rows if table == "spells.json" else _balance_rows(pack, "spells.json")
+        master_skills = _master_skills(spells)
+        for key, creature in creatures.items():
+            skill = creature.get("skill")
+            if skill is not None and (not isinstance(skill, str) or skill not in spells or skill in master_skills):
+                raise ValueError(f"{pack}/balance/creatures.json {key}: invalid creature skill {skill!r}")
+    return rows
+
+
+def _master_skills(spells):
+    return set(list(spells)[:6]) | {key for key, spell in spells.items() if spell.get("master") is True}
+
+
+def _balance_rows(pack, table):
     folder = "data/rules" if table == "masters.json" else "data/balance"
     rows = {row["id"]: row for row in read(ROOT / folder / table)}
     path = pack / "balance" / table
@@ -71,16 +88,18 @@ def balance(pack, table):
         changes = read(path)
         if not isinstance(changes, list):
             raise ValueError(f"{path}: expected an array")
-        classes = {row["id"] for row in read(ROOT / "data/balance/classes.json")} if table != "basics.json" else set()
+        jobs = read(ROOT / "data/balance/classes.json") if table != "basics.json" else []
+        classes = {row["id"] for row in jobs}
         if table == "masters.json":
-            creatures = balance(pack, "creatures.json")
+            creatures = _balance_rows(pack, "creatures.json")
+            master_skills = _master_skills(balance(pack, "spells.json"))
         seen = set()
         for index, change in enumerate(changes):
             key = change.get("id") if isinstance(change, dict) else None
             if table == "masters.json":
                 valid = isinstance(key, str) and key in rows
                 if valid:
-                    if change.keys() - {"id", "class_id", "creatures"}:
+                    if change.keys() - {"id", "class_id", "creatures", "skills"}:
                         raise ValueError(f"{path}[{index}]: unsupported master field")
                     job = change.get("class_id", rows[key]["class_id"])
                     if not isinstance(job, str) or job not in classes:
@@ -90,6 +109,11 @@ def balance(pack, table):
                             or any(not isinstance(c, str) or c not in creatures for c in roster)
                             or len(set(roster)) != len(roster)):
                         raise ValueError(f"{path}[{index}]: invalid creatures")
+                    skills = change.get("skills", [])
+                    if (not isinstance(skills, list) or len(skills) > 6
+                            or any(not isinstance(skill, str) or skill not in master_skills for skill in skills)
+                            or len(set(skills)) != len(skills)):
+                        raise ValueError(f"{path}[{index}]: invalid skills")
             elif table == "basics.json":
                 # Godot parses JSON numbers as floats and normalizes integral values.
                 if isinstance(key, float) and key.is_integer():
@@ -103,6 +127,37 @@ def balance(pack, table):
                 raise ValueError(f"{path}: duplicate id {key!r}")
             seen.add(key)
             rows.setdefault(key, {}).update(change)
+            if table == "spells.json" and ("master" in change or "action" in change):
+                action = rows[key].get("action")
+                if isinstance(action, float) and action.is_integer():
+                    action = int(action)
+                legacy = key in list(rows)[:6]
+                master = change.get("master", legacy)
+                if (not isinstance(master, bool) or type(action) is not int
+                        or (legacy and (not master or not 10 <= action <= 15))
+                        or (not legacy and action < 20)):
+                    raise ValueError(f"{path}[{index}]: invalid master flag or action")
+        if table == "spells.json":
+            magic = [stats["magic"] for job in jobs for stats in job["adjustments"]]
+            minutes = len(read(ROOT / "data/balance/status_minutes.json"))
+            lower, upper = -min(magic), minutes - max(magic)
+            master_skills = _master_skills(rows)
+            for key, spell in rows.items():
+                if key in master_skills and spell.get("kind") == 2:
+                    correction = spell.get("correction")
+                    if isinstance(correction, float) and correction.is_integer():
+                        correction = int(correction)
+                    if type(correction) is not int or not lower <= correction < upper:
+                        raise ValueError(f"{path} {key}: status correction outside duration table")
+            # Check after merging so a pair of overrides can swap actions.
+            actions = {}
+            for key, spell in rows.items():
+                if "action" not in spell:
+                    continue
+                action = spell["action"]
+                if action in actions:
+                    raise ValueError(f"{path}: duplicate action {action} for {actions[action]} and {key}")
+                actions[action] = key
     return rows
 
 

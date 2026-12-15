@@ -205,6 +205,9 @@ func setup() -> bool:
 			"adjustment":int(stage.get("player_adjustment",B.tuning.adjustment))})
 		players.append({"id":names[1].class_id,"species":stage.get("opponent_creatures",names[1].creatures),
 			"adjustment":int(stage.get("opponent_adjustment",B.tuning.adjustment))})
+		for side: int in 2:
+			if names[side].has("skills"):
+				players[side].skills = names[side].skills
 		reinforcements = stage.get("reinforcements",[])
 		cpu = [false,true]
 	else:
@@ -222,7 +225,7 @@ func setup() -> bool:
 		first_summon = state.units.size()==2
 	else:
 		var valid := state.setup(board,1,players,reinforcements) if campaign else \
-				state.setup_skirmish(board,1,names[0].class_id,names[1].class_id,Style.Pack.skirmish_adjustment)
+				state.setup_skirmish(board,1,names[0],names[1],Style.Pack.skirmish_adjustment)
 		if not valid:
 			var source: String = Campaign.stages[campaign.selected].id if campaign else MAPS[map_index]
 			return setup_failed(source+" · "+state.setup_error)
@@ -1058,9 +1061,11 @@ func action(number: int) -> void:
 	match number:
 		1: choose("attack","")
 		2:
+			if actor.skills.is_empty():
+				return
 			if actor.master():
 				change(Phase.SPELL)
-			elif not actor.skills.is_empty():
+			else:
 				choose("cast",actor.skills[0])
 		3:
 			if actor.master() and can_use("summon"):

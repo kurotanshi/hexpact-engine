@@ -141,6 +141,16 @@ static func apply_text(records: Dictionary, rows: Array) -> void:
 			if row.get(field) is Dictionary:
 				record[field] = overlay(record.get(field,{}),row[field])
 
+# Legacy short descriptions follow the original spell IDs, never the current
+# caster's slots. Explicit descriptions from the same pack take precedence.
+static func apply_short_spells(records: Dictionary, labels: Dictionary) -> void:
+	var ids := B.spells.keys().slice(0,B.MASTER_SLOTS)
+	for lang: String in labels:
+		if labels[lang] is Array:
+			for i: int in mini(ids.size(),labels[lang].size()):
+				if labels[lang][i] is String:
+					records[ids[i]].description[lang] = labels[lang][i]
+
 static func records(table: String) -> Dictionary:
 	var file := table+".json"
 	var result: Dictionary = {}
@@ -158,6 +168,10 @@ static func records(table: String) -> Dictionary:
 			record[field] = {"zh":row.id,"en":row.id}
 		result[row.id] = record
 	for pack: String in ([fallback,id] if id!=fallback else [id]):
+		if table=="spells":
+			var labels: Variant = json_at(path(pack,"terms.json"))
+			if labels is Dictionary and labels.get("short_spells") is Dictionary:
+				apply_short_spells(result,labels.short_spells)
 		var rows: Variant = json_at(path(pack,file))
 		if rows is Array:
 			apply_text(result,rows)

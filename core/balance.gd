@@ -21,6 +21,8 @@ static func index(rows: Array, key: String = "id") -> Dictionary:
 static func default_masters() -> Dictionary:
 	return index(JSON.parse_string(FileAccess.get_file_as_string("res://data/rules/masters.json")))
 
+const MASTER_SLOTS := 6
+
 static var masters: Dictionary = default_masters()
 static var tuning: Dictionary = table("tuning")
 static var terrain: Array = table("terrain")
@@ -70,7 +72,7 @@ static func load_balance(directory: String) -> String:
 				if not id is String or not rows.has(id):
 					return "%s unknown master %s" % [path,id]
 				for field: String in change:
-					if field not in ["id","class_id","creatures"]:
+					if field not in ["id","class_id","creatures","skills"]:
 						return "%s %s: unsupported field %s" % [path,id,field]
 			elif not valid_content_id(id):
 				return "%s invalid id %s" % [path,id]
@@ -96,6 +98,8 @@ static func load_balance(directory: String) -> String:
 	for row: Dictionary in tables.masters.values():
 		if not row.class_id is String or not classes.has(row.class_id):
 			return "%s/masters.json %s: unknown class_id %s" % [directory,row.id,row.class_id]
+		if not valid_master_skills(row.get("skills",[]),tables.spells):
+			return "%s/masters.json %s.skills expected 0–%d unique master spells, got %s" % [directory,row.id,MASTER_SLOTS,str(row.skills)]
 		var error := roster_error(row.creatures,tables.creatures)
 		if not error.is_empty():
 			return "%s/masters.json %s.creatures %s" % [directory,row.id,error]
@@ -119,7 +123,9 @@ static func effect_error(e: Dictionary, basic: bool) -> String:
 			return "expected a single-target physical basic attack at zero MP"
 	elif not e.get("action") is int or (e.action<20 and (e.action<10 or e.action>15)):
 		return "invalid action"
-	elif (e.id in spells.keys().slice(0,6)) != (e.action<20):
+	elif not e.get("master",false) is bool or (e.action<20 and not e.get("master",true)):
+		return "master must be boolean and cannot disable actions 10–15"
+	elif (e.id in default_master_skills()) != (e.action<20):
 		return "actions 10–15 are reserved for master spells"
 	if e.mode==1 and e.arc not in [16,24,30]:
 		return "unsupported arc"
@@ -135,7 +141,7 @@ static func effect_error(e: Dictionary, basic: bool) -> String:
 		return "invalid status mask"
 	if e.kind==3 and (not e.get("mask",0) is int or e.get("mask",0)!=0):
 		return "cleanse cannot set a status mask"
-	if not basic and e.action<20 and e.kind==2:
+	if not basic and master_spell(e) and e.kind==2:
 		for job: Dictionary in classes.values():
 			for stats: Dictionary in job.adjustments:
 				var duration: int = stats.magic + e.correction
@@ -162,7 +168,7 @@ static func creature_error(row: Dictionary, tables: Dictionary) -> String:
 	if not row.get("levels") is Array or row.levels.size()!=3:
 		return "expected three levels"
 	var skill: Dictionary = tables.spells.get(row.skill,{})
-	if row.skill!=null and skill.get("action",0)<20:
+	if row.skill!=null and (skill.is_empty() or master_spell(skill)):
 		return "unknown creature skill"
 	for level: Variant in row.levels:
 		for key: String in ["attack","defense","magic","resistance","speed"]:
@@ -189,12 +195,18 @@ static func roster_error(values: Variant, available: Dictionary = creatures) -> 
 		seen[id] = true
 	return ""
 
-static func valid_master_skills(values: Variant) -> bool:
-	if not values is Array:
+static func master_spell(effect: Dictionary) -> bool:
+	return effect.action<20 or effect.get("master",false)
+
+static func default_master_skills() -> Array:
+	return spells.keys().slice(0,MASTER_SLOTS)
+
+static func valid_master_skills(values: Variant, available: Dictionary = spells) -> bool:
+	if not values is Array or values.size()>MASTER_SLOTS:
 		return false
 	var seen := {}
 	for id: Variant in values:
-		if not id is String or not spells.has(id) or spells[id].action >= 20 or seen.has(id):
+		if not id is String or not available.has(id) or not master_spell(available[id]) or seen.has(id):
 			return false
 		seen[id] = true
 	return true

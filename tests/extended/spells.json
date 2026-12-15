@@ -1,0 +1,12 @@
+[
+  {
+    "id":"spell_rime",
+    "name":{"zh":"霜封","en":"Rime"},
+    "description":{"zh":"使三格內一名敵人結凍，延後行動。","en":"Freeze one foe within 3 hexes."}
+  },
+  {
+    "id":"spell_slate",
+    "name":{"zh":"岩縛","en":"Stonebind"},
+    "description":{"zh":"使三格內一名敵人石化，延後行動。","en":"Petrify one foe within 3 hexes."}
+  }
+]

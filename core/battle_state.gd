@@ -21,8 +21,14 @@ var pending_resolution: bool = false
 var multiplier: Variant = B.tuning.event_multiplier # D-8
 
 # Skirmishes use the complete roster on both sides.
-func setup_skirmish(map: Board, seed_value: int, first: String, second: String, index: int = B.tuning.adjustment) -> bool:
-	return setup(map, seed_value, [{"id":first,"adjustment":index}, {"id":second,"adjustment":index}])
+func setup_skirmish(map: Board, seed_value: int, first: Variant, second: Variant, index: int = B.tuning.adjustment) -> bool:
+	var players: Array[Dictionary] = []
+	for master: Variant in [first,second]:
+		var player := {"id":master.get("class_id") if master is Dictionary else master,"adjustment":index}
+		if master is Dictionary and master.has("skills"):
+			player.skills = master.skills
+		players.append(player)
+	return setup(map,seed_value,players)
 
 func reject_setup(reason: String) -> bool:
 	setup_error = reason
@@ -44,7 +50,7 @@ func setup(map: Board, seed_value: int, players: Array, reinforcements: Array = 
 		if not value is int:
 			return reject_setup("Player %d adjustment must be an integer" % indices.size())
 		var idx: int = B.adjustment(value, player.get("direct", true))
-		if idx < 0 or not B.classes.has(player.get("id")):
+		if idx < 0 or not player.get("id") is String or not B.classes.has(player.id):
 			return reject_setup("Player %d invalid class or adjustment %s" % [indices.size(),str(player)])
 		if not B.roster_error(player.get("species",[])).is_empty() or not B.valid_master_skills(player.get("skills",[])):
 			return reject_setup("Player %d invalid species or skills" % indices.size())
@@ -62,7 +68,7 @@ func setup(map: Board, seed_value: int, players: Array, reinforcements: Array = 
 		var u: Unit = create(side, player.id, board.starts[side])
 		u.adjustment = indices[side]
 		u.wait = B.tuning.master_wait
-		u.skills = player.get("skills", B.spells.keys().slice(0, 6)).duplicate()
+		u.skills = player.get("skills", B.default_master_skills()).duplicate()
 		u.species = player.get("species", B.creatures.keys()).duplicate()
 		mp.append(u.stat("max_mp") * B.tuning.start_mp_pct / 100) # D-5
 		if board.crystal(u.pos):

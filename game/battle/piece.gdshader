@@ -5,9 +5,42 @@ render_mode unshaded, cull_disabled, depth_draw_always;
 uniform vec4 outline : source_color;
 uniform vec4 tint : source_color;
 uniform float opacity = 1.0;
+uniform int status = 0;
+uniform vec4 material_color : source_color;
+uniform vec4 glint : source_color;
+uniform vec4 moss : source_color;
 
 void vertex() {
 	extend_pose(VERTEX, UV);
+}
+
+// Work in frame-local texels. Only the painted surface changes, never its
+// alpha, selection outline or the mask shared by picking and occlusion.
+vec3 surface_color(vec3 rgb, vec2 p, float edge) {
+	if (status == 0) {
+		return rgb;
+	}
+	float value = dot(rgb, vec3(0.21, 0.72, 0.07));
+	vec3 base = material_color.rgb * (0.025 + 1.28 * value);
+	if (status == 1) {
+		// Let reflections follow the original highlights without washing out shadows.
+		float band = fract((p.y + p.x * 0.46) / 18.0 + value * 0.23);
+		float shine = smoothstep(0.27, 0.46, band) - step(0.51, band);
+		shine += 0.68 * (step(0.74, band) - step(0.79, band));
+		return mix(base, glint.rgb, shine * (0.33 + value * 0.32));
+	}
+	float grain = fract(52.982 * fract(dot(p, vec2(0.06711, 0.00584))));
+	if (status == 2) {
+		// Broken veins and small moss patches on a rough stone surface.
+		float vein = p.x + 4.0*sin(p.y*0.36 + p.x*0.14) + grain*1.8;
+		float patch = sin(p.x*0.51) + cos(p.y*0.68 + p.x*0.34);
+		float crack = (1.0-step(1.25, mod(vein, 13.0))) * step(-0.8, patch);
+		vec3 rock = base * (0.88 + grain*0.32 - crack*0.57);
+		return mix(rock, moss.rgb * (0.18 + value), step(2.08, patch + grain) * 0.68);
+	}
+	// Tint the original paint and collect frost along the silhouette.
+	float crystal = step(0.84, grain) * step(0.55, sin(dot(p, vec2(0.45, 0.33))));
+	return mix(mix(base + material_color.rgb * 0.13, rgb, 0.30), glint.rgb, edge*(0.32 + grain*0.38 + crystal*0.28));
 }
 
 // Outline before interpolating. Taking the maximum after filtering would
@@ -17,17 +50,21 @@ vec4 outlined_texel(ivec2 cell, vec4 bounds) {
 	vec4 body = pose_texel(cell, bounds);
 	ivec2 dx = ivec2(1, 0);
 	ivec2 dy = ivec2(0, 1);
-	float horizontal = max(pose_texel(cell - dx, bounds).a, pose_texel(cell + dx, bounds).a);
-	float vertical = max(pose_texel(cell - dy, bounds).a, pose_texel(cell + dy, bounds).a);
-	float coverage = max(body.a, max(horizontal, vertical));
-	return vec4(body.rgb * tint.rgb * body.a + outline.rgb * (coverage - body.a), coverage);
+	vec2 horizontal = vec2(pose_texel(cell - dx, bounds).a, pose_texel(cell + dx, bounds).a);
+	vec2 vertical = vec2(pose_texel(cell - dy, bounds).a, pose_texel(cell + dy, bounds).a);
+	vec2 outer = max(horizontal, vertical);
+	vec2 inner = min(horizontal, vertical);
+	float coverage = max(body.a, max(outer.x, outer.y));
+	vec3 color = surface_color(body.rgb, vec2(cell) - bounds.xy, 1.0 - min(inner.x, inner.y));
+	return vec4(color * tint.rgb * body.a + outline.rgb * (coverage - body.a), coverage);
 }
 
 void fragment() {
 	vec2 p = sharp_coord(UV);
 	vec4 bounds = pose_bounds();
 	vec4 body = pose_pixel(p, bounds);
-	if (body.a >= 1.0) {
+	// Textured effects must use the same texel interpolation across the entire sprite.
+	if (status == 0 && body.a >= 1.0) {
 		ALBEDO = body.rgb * tint.rgb;
 		ALPHA = tint.a * opacity;
 	} else {

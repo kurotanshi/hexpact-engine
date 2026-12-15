@@ -70,10 +70,14 @@ class ThemeToolsTest(unittest.TestCase):
                         path.write_text(json.dumps([{"id": key}]))
                         with self.assertRaisesRegex(ValueError, "invalid id"):
                             packs.balance(pack, table)
+                path.unlink()
 
     def test_master_overrides(self):
         pack = packs.ROOT / "tests/extended"
-        row = packs.balance(pack, "masters.json")["master_02"]
+        masters = packs.balance(pack, "masters.json")
+        self.assertEqual(masters["master_00"]["skills"][:2], ["spell_rime", "spell_slate"])
+        row = masters["master_02"]
+        self.assertEqual(row["skills"], [])
         self.assertEqual((row["class_id"], row["creatures"]), ("class_03", ["earth_7"]))
         with tempfile.TemporaryDirectory() as tmp:
             pack = Path(tmp)
@@ -84,6 +88,67 @@ class ThemeToolsTest(unittest.TestCase):
                 path.write_text(json.dumps([{"id": "master_02", **change}]))
                 with self.assertRaisesRegex(ValueError, "masters.json"):
                     packs.balance(pack, "masters.json")
+
+    def test_master_spells(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            pack = Path(tmp)
+            (pack / "balance").mkdir()
+            spells = pack / "balance/spells.json"
+            masters = pack / "balance/masters.json"
+            spell = dict(packs.balance(pack, "spells.json")["spell_bind"], id="spell_new", action=48, master=True)
+            spells.write_text(json.dumps([spell]))
+            defaults = list(packs.balance(pack, "spells.json"))[:6]
+            for skills in ([], ["spell_new", "spell_bind"], defaults):
+                masters.write_text(json.dumps([{"id": "master_00", "skills": skills}]))
+                self.assertEqual(packs.balance(pack, "masters.json")["master_00"]["skills"], skills)
+            for skills in (None, [1], [{}], "spell_new", ["skill_sky_2"], ["unknown"],
+                           ["spell_new", "spell_new"], defaults + ["spell_new"]):
+                masters.write_text(json.dumps([{"id": "master_00", "skills": skills}]))
+                with self.assertRaisesRegex(ValueError, "invalid skills"):
+                    packs.balance(pack, "masters.json")
+            for bad in ({"master": 1}, {"action": 15}, {"action": 16}, {"action": None}, {"id": "spell_bind"},
+                        {"id": "spell_bind", "action": 15, "master": False}):
+                spells.write_text(json.dumps([{**spell, **bad}]))
+                with self.assertRaisesRegex(ValueError, "invalid master"):
+                    packs.balance(pack, "spells.json")
+
+    def test_master_status_duration(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            pack = Path(tmp)
+            (pack / "balance").mkdir()
+            spells = pack / "balance/spells.json"
+            jobs = packs.read(packs.ROOT / "data/balance/classes.json")
+            magic = [stats["magic"] for job in jobs for stats in job["adjustments"]]
+            low = -min(magic)
+            high = len(packs.read(packs.ROOT / "data/balance/status_minutes.json")) - 1 - max(magic)
+            for correction in (low, float(high)):
+                spells.write_text(json.dumps([{"id": "spell_bind", "correction": correction}]))
+                self.assertEqual(packs.balance(pack, "spells.json")["spell_bind"]["correction"], correction)
+            for correction in (low - 1, high + 1, False, None, 0.5):
+                spells.write_text(json.dumps([{"id": "spell_bind", "correction": correction}]))
+                with self.assertRaisesRegex(ValueError, "duration table"):
+                    packs.balance(pack, "spells.json")
+
+    def test_merged_spell_actions_and_creature_skills(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            pack = Path(tmp)
+            (pack / "balance").mkdir()
+            spells = pack / "balance/spells.json"
+            creatures = pack / "balance/creatures.json"
+            spells.write_text('[{"id":"skill_water_2","action":20}]')
+            with self.assertRaisesRegex(ValueError, "duplicate action 20"):
+                packs.balance(pack, "spells.json")
+            spells.write_text('[{"id":"skill_water_2","action":20},{"id":"skill_sky_2","action":33}]')
+            self.assertEqual(packs.balance(pack, "spells.json")["skill_water_2"]["action"], 20)
+            spells.write_text('[{"id":"skill_water_2","master":true}]')
+            for table in ("creatures.json", "spells.json"):
+                with self.assertRaisesRegex(ValueError, "water_2.*skill_water_2"):
+                    packs.balance(pack, table)
+            creatures.write_text('[{"id":"water_2","skill":null}]')
+            self.assertTrue(packs.balance(pack, "spells.json")["skill_water_2"]["master"])
+            creatures.write_text('[{"id":"water_2","skill":"spell_bind"}]')
+            with self.assertRaisesRegex(ValueError, "water_2.*spell_bind"):
+                packs.balance(pack, "creatures.json")
 
     def test_integral_basic_id(self):
         with tempfile.TemporaryDirectory() as tmp:

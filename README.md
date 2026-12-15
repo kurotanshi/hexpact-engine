@@ -35,7 +35,7 @@ godot --path .
 }
 ```
 
-想同時試用數值擴充、選職與戰鬥對話，可將 [tests/extended](tests/extended) 複製到 `themes/extended`，執行 `godot --path . -- --theme=extended`。範例提供第 7 種地系陣獸、12 種可選職業，以及六段戰鬥對話，涵蓋攻擊、相鄰、低血量、佔領水晶和陣亡五種條件。
+想同時試用數值擴充、選職與戰鬥對話，可將 [tests/extended](tests/extended) 複製到 `themes/extended`，執行 `godot --path . -- --theme=extended`。範例提供[自訂陣師法術與結凍、石化、金屬化材質](docs/THEME_PACK.md#自訂陣師法術)、第 7 種地系陣獸、12 種可選職業，以及六段戰鬥對話，涵蓋攻擊、相鄰、低血量、佔領水晶和陣亡五種條件。
 
 ![extended 主題的創角畫面，右側列出兩欄共 12 種職業，下方顯示能力雷達圖與職業說明](docs/screenshots/jobs.png)
 

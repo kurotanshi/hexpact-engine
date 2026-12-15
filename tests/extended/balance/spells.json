@@ -2,5 +2,9 @@
   {"id":"skill_earth_7","action":34,"kind":0,"variant":1,"mode":3,"range":3,"radius":0,
    "arc":16,"handler":2,"correction":5,"mp":8,"param_04":30},
   {"id":"skill_mend","action":35,"kind":5,"variant":0,"mode":5,"range":0,"radius":0,
-   "arc":16,"handler":2,"correction":5,"mp":1,"param_04":15}
+   "arc":16,"handler":2,"correction":5,"mp":1,"param_04":15},
+  {"id":"spell_rime","master":true,"action":36,"kind":2,"mask":4,"variant":0,
+   "mode":3,"range":3,"radius":0,"arc":16,"handler":2,"correction":6,"mp":26},
+  {"id":"spell_slate","master":true,"action":37,"kind":2,"mask":2,"variant":0,
+   "mode":3,"range":3,"radius":0,"arc":16,"handler":2,"correction":8,"mp":30}
 ]

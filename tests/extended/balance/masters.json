@@ -1,1 +1,4 @@
-[{"id":"master_02","class_id":"class_03","creatures":["earth_7"]}]
+[
+  {"id":"master_00","skills":["spell_rime","spell_slate","spell_bind","spell_burst","spell_cleanse","spell_rise"]},
+  {"id":"master_02","class_id":"class_03","creatures":["earth_7"],"skills":[]}
+]

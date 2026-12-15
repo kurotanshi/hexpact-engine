@@ -32,16 +32,32 @@ godot --path . -- --theme=extended
 
 在 `pack.json` 設定 `"skirmish_adjustment": 14` 可讓遭遇戰和編輯器試玩雙方使用職業能力表第 14 號索引。限整數 0–39，省略時沿用 `tuning.adjustment`（預設 0）。demo 選 14，讓每種職業至少有 88 MP，足以支付最貴的預設召喚費。新增更昂貴的陣獸時，請同步檢查職業表。能力與 MP 共用同一索引，沒有獨立的 MP 覆寫。戰役可[逐關指定雙方索引](CAMPAIGN.md)。
 
-在 `balance/masters.json` 按 `data/rules/masters.json` 的既有 ID 覆寫 `class_id`、`creatures` 或兩者。例如 `[{"id":"master_02","class_id":"class_03","creatures":["earth_1"]}]`。職業須存在，名單可用主題新增的陣獸，不能重複。空陣列代表不能召喚。戰役主角使用創角選定的職業，起始清單取自 `master_00`。遭遇戰一律開放全部陣獸。
+在 `balance/masters.json` 按 `data/rules/masters.json` 的既有 ID 覆寫 `class_id`、`creatures`、`skills` 中的一或多項。例如 `[{"id":"master_02","class_id":"class_03","creatures":["earth_1"]}]`。職業須存在，名單可用主題新增的陣獸，不能重複。空陣列代表不能召喚。戰役主角使用創角選定的職業，起始清單取自 `master_00`。遭遇戰一律開放全部陣獸。
 
-主題不能新增陣師或覆寫 `classes.json`、`tuning.json` 的規則。陣師法術限預設表前六個 ID，保留動作編號 10–15。可覆寫這些法術的數值，新增技能則供陣獸使用。
+主題不能新增陣師或覆寫 `classes.json`、`tuning.json` 的規則。
+
+## 自訂陣師法術
+
+在 `balance/masters.json` 依選單順序指定最多六個不重複的法術 ID。省略 `skills` 會保留預設六招，空陣列則無法施法。戰役主角沿用 `master_00` 的法術。遭遇戰與地圖編輯器試玩也會讀取所選陣師的清單。
+
+```json
+[{"id":"master_00","skills":["spell_rime","spell_slate","spell_bind"]}]
+```
+
+預設陣師法術保留動作編號 10–15。新增法術時，在 [balance/spells.json](../tests/extended/balance/spells.json) 設定 `"master":true`，選用 20 以上未使用的 `action`。陣獸不能引用陣師法術。在主題根目錄的 [spells.json](../tests/extended/spells.json) 依 ID 填寫各語言的 `name` 和 `description`，圖示可提供 `icon_<id>.png` 或在 [theme.json](../tests/extended/theme.json) 設定 `aliases`。
+
+舊主題的 `terms.json` 可沿用 `short_spells`。這六段說明依內建法術的原始順序對應 ID，調整陣師的技能順序不會改變對應。同一主題、同一語言以 `spells.json` 的 `description` 優先。
+
+狀態法術使用 `kind: 2`，`mask` 選一個值。結凍用 4、石化用 2、金屬化用 1。所有職業與能力索引的魔力加上 `correction` 都須落在 0–30。引擎會用主題色 `frost`、`stone`、`alloy` 即時處理靜態圖、動作圖集與替代棋子，保留原輪廓和點選範圍。狀態解除時恢復原色與待機動作，無須另畫素材。
+
+![同一角色由左至右為原色、結凍、石化、金屬化](screenshots/statuses.png)
 
 ## 擴充陣獸、技能與基本攻擊
 
 在所選主題的 `balance/` 下放入下列任一 JSON 陣列。先讀引擎預設，再按 ID 合併所選主題，不繼承其他主題的數值。既有 ID 只替換列出的欄位，包含 `levels` 在內的陣列整組替換。新 ID 要提供完整資料，按檔案順序附加。同一檔案的 ID 不得重複。陣獸與技能的 ID 必須符合 `[A-Za-z_][A-Za-z0-9_]*`，且不可與現有職業 ID 重複。
 
 - `creatures.json` 的 `element` 是 earth、water、fire、sky 之一。每系數量可不同。`basic` 必須指向既有基本攻擊，`skill` 為 null 或已定義的陣獸技能 ID。維持費須符合 `upkeep == (summon_mp + 7) >> 3`。例如 `[{"id":"earth_1","summon_mp":17,"upkeep":3}]`。
-- `basics.json` 使用正整數 ID。`spells.json` 的 `action` 須唯一，10–15 保留給陣師法術，新增陣獸技能從 20 以上未使用的編號選取。沿用現有結算方式，指定位置的範圍攻擊半徑為 1，自身中心半徑可為 1 或 2。
+- `basics.json` 使用正整數 ID。`spells.json` 的 `action` 須唯一，10–15 保留給陣師法術，新增技能從 20 以上未使用的編號選取。沿用現有結算方式，指定位置的範圍攻擊半徑為 1，自身中心半徑可為 1 或 2。
 - 啟動時一次驗證合併後的四張表。錯誤訊息會列出檔案與原因。存檔與重播應搭配相同的主題及數值版本使用。
 - 範例見 [tests/extended](../tests/extended)。複製到 `themes/extended` 後用 `godot --path . -- --theme=extended` 試玩。主題根目錄的同名檔只提供顯示文字，缺少名稱時顯示 ID。`roster_check.py` 用合併後的召喚費用估算階級，每 16 MP 一階，無條件進位。這只用於陣容報告。
 
