@@ -161,13 +161,18 @@ func place(lens: Camera3D, sign_x: int) -> void:
 	if not vista:
 		return
 	var sky: Dictionary = look.get("vista",{})
-	var forward := -lens.global_basis.z
-	forward.y = 0
-	forward = forward.normalized() if forward.length()>0.001 else Vector3.FORWARD
 	var target: Vector3 = lens.get("target")
 	var height: float = sky.get("height",24.0)
-	vista.global_position = Vector3(target.x,Grid.BASE+height*0.5+sky.get("lift",0.0),target.z)+forward*sky.get("distance",70.0)
-	vista.rotation = Vector3(0,lens.rotation.y,0)
+	# Anchor the sky to the top of the frustum, beyond the board's focus plane.
+	var depth := minf(lens.far-1.0,(lens.global_position-target).dot(lens.global_basis.z)+sky.get("distance",70.0))
+	var screen := lens.get_viewport().get_visible_rect().size
+	var top := lens.project_position(Vector2(screen.x*0.5,0),depth)
+	var width := top.distance_to(lens.project_position(Vector2.ZERO,depth))*2.0
+	vista.global_basis = lens.global_basis
+	vista.global_position = top+lens.global_basis.y*(sky.get("lift",0.0)-height*0.5)
+	var repeats := maxf(1.0,width/vista_width)
+	vista.scale.x = repeats
+	vista_material.set_shader_parameter("repeats",repeats)
 	var reverse: String = sky.get("reverse","")
 	var turned := sign_x<0
 	if not reverse.is_empty():

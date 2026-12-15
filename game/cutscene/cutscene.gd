@@ -248,7 +248,7 @@ func camera(beat: Dictionary) -> void:
 		goal = spot(to)
 		distance = clampf(close*float(beat.get("zoom",1.0)),10.0,lens.fitted*1.25)
 	var time := float(beat.get("time",1.0))
-	if time<=0.0:
+	if instant or time<=0.0:
 		frame(1.0,goal,distance,goal,distance)
 		return
 	var tween := clip().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
@@ -604,7 +604,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	elapsed += delta
 	# The battle's frame clock: still with reduced motion, faster with speed.
-	var clock := 0.0 if instant else delta*speed
+	var playback := delta*speed
+	var clock := 0.0 if instant else playback
 	for actor: Dictionary in actors.values():
 		var piece: Piece = actor.piece
 		piece.animate(clock,actor.t)
@@ -616,7 +617,7 @@ func _process(delta: float) -> void:
 		queue_redraw()
 		return
 	for i: int in range(emotes.size()-1,-1,-1):
-		emotes[i].age += delta
+		emotes[i].age += playback
 		if emotes[i].age>EMOTE_TIME:
 			emotes.remove_at(i)
 	if not line.is_empty():
@@ -628,7 +629,7 @@ func _process(delta: float) -> void:
 			if waiting and (auto or quick) and settled>=(0.35 if quick else 1.2+length*0.035):
 				advanced.emit()
 	if shaking>0.0:
-		shaking = maxf(0.0,shaking-delta)
+		shaking = maxf(0.0,shaking-playback)
 		var amount := minf(1.0,shaking*4.0)
 		lens.h_offset = randf_range(-0.12,0.12)*amount
 		lens.v_offset = randf_range(-0.08,0.08)*amount

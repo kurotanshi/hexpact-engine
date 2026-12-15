@@ -117,3 +117,21 @@ func test_cutscene_settings() -> bool:
 	var ok: bool = fastest==4 and scene.speed==1 and not scene.instant
 	scene.free()
 	return ok
+
+func test_cutscene_camera_and_effect_clocks() -> bool:
+	var scene := Cutscene.new()
+	scene.board = battle().board
+	scene.size = Vector2(1280,720)
+	(Engine.get_main_loop() as SceneTree).root.add_child(scene)
+	scene.instant = true
+	scene.lens.distance = 10.0
+	scene.camera({"to":"overview","time":1.0})
+	var cut := scene.clips.is_empty() and is_equal_approx(scene.lens.distance,scene.lens.fitted)
+	scene.instant = false
+	scene.speed = 4
+	scene.shaking = 0.4
+	scene.emotes.append({"age":0.0})
+	scene._process(0.1)
+	var synced := scene.shaking==0.0 and is_equal_approx(scene.emotes[0].age,0.4)
+	scene.free()
+	return cut and synced

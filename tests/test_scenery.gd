@@ -181,6 +181,35 @@ func test_ornaments() -> bool:
 			var band := Style.trim_margins(kind)
 			var inner := panel.grow_individual(-band.x,-band.y,-band.z,-band.w)
 			for spot: Rect2 in Style.corner_rects(panel,kind).values():
-				ok = ok and panel.encloses(spot) and not spot.intersects(inner)
+				ok = ok and panel.encloses(spot) and (not inner.has_area() or not spot.intersects(inner))
 	Style.ornaments = saved
+	return ok
+
+func test_vista_in_view_after_rotation() -> bool:
+	var tree := Engine.get_main_loop() as SceneTree
+	var viewport := SubViewport.new()
+	viewport.size = Vector2i(1280,720)
+	tree.root.add_child(viewport)
+	var lens := Field.Lens.new()
+	viewport.add_child(lens)
+	lens.configure()
+	var scene := Scenery.new()
+	viewport.add_child(scene)
+	var board := battle().board
+	scene.build(board,Grid.cells(board),sets().sets.harbor)
+	var original := lens.PITCH
+	var ok := true
+	for pitch: float in [35.0,41.0]:
+		lens.PITCH = pitch
+		for sign_x: int in [1,-1]:
+			lens.sign_x = sign_x
+			lens.fit(board.size,Vector2(viewport.size))
+			scene.place(lens,sign_x)
+			var center := lens.unproject_position(scene.vista.global_position)
+			ok = ok and Rect2(Vector2.ZERO,viewport.size).has_point(center)
+			var corner := scene.vista.to_global(scene.vista.mesh.get_aabb().end)
+			var edge := lens.unproject_position(corner)
+			ok = ok and absf(edge.y)<0.01 and edge.x>=viewport.size.x-0.01
+	lens.PITCH = original
+	viewport.free()
 	return ok

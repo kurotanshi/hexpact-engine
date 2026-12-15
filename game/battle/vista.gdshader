@@ -5,6 +5,7 @@ render_mode unshaded, cull_disabled, depth_draw_never, fog_disabled, shadows_dis
 // windows and lamps, and shows stars where the picture is open sky.
 uniform sampler2D picture : source_color, filter_linear, repeat_enable;
 uniform bool has_picture = false;
+uniform float repeats = 1.0;
 uniform float shift = 0.0;
 uniform float aspect = 2.0;
 uniform float night = 0.0;
@@ -18,7 +19,7 @@ float hash(vec2 p) {
 }
 
 void fragment() {
-	vec2 at = vec2(fract(UV.x + shift), UV.y);
+	vec2 at = vec2(fract((UV.x - 0.5) * repeats + 0.5 + shift), UV.y);
 	vec4 base = has_picture ? texture(picture, at) : vec4(0.0);
 	vec3 color = base.rgb * mix(1.0, 0.4, night);
 	float alpha = base.a;
