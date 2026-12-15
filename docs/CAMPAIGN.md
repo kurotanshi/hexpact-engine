@@ -83,6 +83,10 @@
 }
 ```
 
+## 戰場場景
+
+關卡可以加上 `"scenery": "harbor"` 指定主題的場景組，地圖 JSON 也可以有同名欄位。關卡優先於地圖，兩者都沒有時用主題的預設場景組。場景組的內容見 [THEME_PACK.md](THEME_PACK.md#戰場場景組)。
+
 ## 指定場上的其他單位
 
 地圖 `units` 裡預先擺放的單位可以加上 `id`，例如 `{"side":1,"creature":"earth_3","x":6,"y":2,"id":"gatekeeper"}`。ID 須為關卡內唯一的非空字串，不能使用陣師 ID、`hero`、`advisor` 或 `narrator`。對話條件中原本填陣師的欄位（`target`、`by`、`a`、`b`）都可以改填這個 ID。

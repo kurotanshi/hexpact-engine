@@ -153,7 +153,62 @@ godot --script res://tools/capture_lighting.gd -- "$PWD/baseline.png" "$PWD/comp
 
 可選素材放在 `terrain` 目錄：`ground_tuft.png` 是站在草地或濕地時腳邊的草叢，`ground_dust.png` 是落腳時揚起的塵土。沒有這兩張圖時就不顯示。
 
-主題有 `grounding` 時，設定頁會多一列「場景裝飾」（完整、減量、關閉）。減量時草叢較少、漣漪和塵土較淡，關閉時不顯示漣漪和草叢，改回腳下圓形陰影。開啟「減少動態效果」或角色陣亡時，呼吸、跳步、轉身動畫與塵土都會停止，漣漪靜止不動。
+主題有 `grounding` 或 `scenery` 時，設定頁會多一列「場景裝飾」（完整、減量、關閉）。減量時草叢較少、漣漪和塵土較淡，關閉時不顯示漣漪和草叢，改回腳下圓形陰影。開啟「減少動態效果」或角色陣亡時，呼吸、跳步、轉身動畫與塵土都會停止，漣漪靜止不動。
+
+### 戰場場景組
+
+`scenery` 可以定義多組戰場場景，省略時畫面與舊版相同。戰場依序採用關卡（`campaign.json` 的 `scenery`）、自由對戰時玩家選的場景組、地圖（地圖 JSON 的 `scenery`）、`default`。名稱不存在時跳到下一層，全部沒有時維持現有畫面。主題有場景組時，自由對戰的設定畫面會多一個場景選單，預設為「依地圖」。存檔會記下這場戰鬥用的場景組。
+
+```json
+"scenery": {
+  "default": "harbor",
+  "sets": {
+    "harbor": {
+      "name": {"zh": "港口", "en": "Harbor"},
+      "side": "art/scenery/harbor/side.png",
+      "bank": "art/scenery/harbor/bank.png",
+      "terrain": {"terrain_plain": {"tops": ["art/scenery/harbor/plain_a.png", "art/scenery/harbor/plain_b.png"], "side": "art/scenery/harbor/plain_side.png"}},
+      "vista": {"image": "art/scenery/harbor/far.png", "reverse": "art/scenery/harbor/far_back.png", "parallax": 0.15, "distance": 70, "height": 24, "lift": 0},
+      "lights": [{"at": [0.42, 0.61], "color": "ffd27a", "size": 0.02}],
+      "stars": 120,
+      "night_light": [44, "89aaff", 0.74, "6478ae", "10182e"],
+      "props": [{"image": "art/scenery/harbor/lamp.png", "terrain": ["terrain_plain"], "density": 0.2, "height": 1.2, "lit": true, "glow": "ffd27a"}]
+    }
+  }
+}
+```
+
+| 欄位 | 說明 |
+| --- | --- |
+| `terrain.<地形ID>.tops` | 頂面變化圖，最多 16 張。每格依座標固定選一張，同一張地圖每次載入都一樣，不使用戰鬥亂數。缺檔的圖會略過，全部缺檔時用主題原本的地形圖。 |
+| `side`、`terrain.<地形ID>.side`、`bank` | 側面材質。有地形專用的側面時優先使用，鄰接水格的陸地側面用 `bank`。沒有時用原本的 `cliff`。 |
+| `vista` | 棋盤後方的寬幅遠景，永遠擺在鏡頭正對的遠方。`parallax`（0 到 1）是鏡頭平移時遠景跟著移動的比例，`distance`（20 到 200）、`height`（2 到 100）、`lift`（-20 到 20）是距離、高度與上下位置。旋轉 180° 時改用 `reverse`，沒有就把同一張圖錯開半張寬。 |
+| `lights` | 遠景上的窗光或站燈。`at` 是遠景圖上的位置（0 到 1），`size` 是光暈半徑（0.001 到 0.2，以圖高為 1），最多 32 盞。夜晚全亮，清晨與黃昏半亮，時段改變時逐漸亮起或熄滅。 |
+| `stars` | 夜空星點數量（0 到 400），畫在遠景透明的天空部分。沒有 `vista` 時也能只顯示星空。 |
+| `night_light` | 這組場景的夜間主光，排列方式與 `lights` 的一列相同。 |
+| `props` | 直立小物，每種一張圖、一個批次。`terrain` 列出可以放置的地形，`density`（0 到 1）是每格出現的機率，`height`（0.1 到 4）是高度，`lit` 的道具在夜間依 `glow` 發光。最多 16 種。 |
+
+道具的數量跟著「場景裝飾」：完整全部顯示，減量保留所有發光道具與一半其他道具，關閉時不顯示。每種道具只用一個批次，所以設定降低時實例數變少，繪製呼叫數不會增加。道具不影響點選，擋住目前操作或選取的角色時會變淡。過場目前不顯示場景組。
+
+### 介面框飾
+
+`ornaments` 讓面板和抽屜加上框飾，省略時維持原本的細線與角點。圖片名稱和 `frame_*` 一樣是 UI 目錄裡的檔名，不含副檔名。
+
+```json
+"ornaments": {
+  "corners": {"top_left": {"image": "corner_tl", "scale": 0.5}, "top_right": "corner_tr", "bottom_left": "corner_bl", "bottom_right": "corner_br"},
+  "inset": {"image": "ornament_inset", "distance": 6},
+  "texture": "panel_weave",
+  "divider": "ornament_divider"
+}
+```
+
+- `corners`：四角各自一張圖，`scale` 是 0.1 到 4。角飾會縮到面板外框的邊距內，最多佔面板短邊的三分之一，不會進入文字區。
+- `inset`：內框九宮格圖，畫在面板內縮 `distance`（0 到 64）像素的位置，中央透明。邊距寫在 `nine_slice.json`，鍵就是圖片名稱。
+- `texture`：可平鋪的底紋，只鋪在外框邊距和分隔線後方，文字區維持平色。
+- `divider`：面板內的分隔線圖，高度超過 8 像素時會縮到 8 像素。直的分隔線使用同一張圖轉 90°。
+
+框飾在面板之後、文字和按鈕之前繪製，不會蓋住文字，也不改變點選範圍。
 
 ### 嚮導、特殊格與介面版面
 
