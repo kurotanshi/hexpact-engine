@@ -215,7 +215,7 @@ godot --script res://tools/capture_lighting.gd -- "$PWD/baseline.png" "$PWD/comp
 以下欄位都可省略，省略時畫面與舊版相同。
 
 - 過場中浮在主角身旁的嚮導可以在 `theme.json` 的 `companion` 設定自己的 `pixel_size`，以及 `offset: [左移, 上移]`（世界單位，從主角腳下算起，範圍 -4 到 4）。沒有 `pixel_size` 時沿用 `piece_pixel_size`，沒有 `offset` 時位置跟著嚮導的像素尺寸縮放。例如角色改用 0.022 時，可填 `"companion": {"pixel_size": 0.044}` 讓嚮導維持原本大小。
-- `tile_styles` 以地形 ID 為鍵，替特定地形設定 `surface`（表面高度偏移，-0.2 到 0.2）和 `material`（主題內的 `.tres`、`.res`、`.material` 或 `.gdshader` 檔）。繪製、單位站立的位置和點選都使用同一個偏移。晶石格的材質必須是著色器，引擎會照常傳入 `base_color`、`side_color`、`tip_color`、`capture` 和 `owned` 表示佔領方。
+- `tile_styles` 以地形 ID 為鍵，替特定地形設定 `surface`（表面高度偏移，-0.2 到 0.2）和 `material`（主題內的 `.tres`、`.res`、`.material` 或 `.gdshader` 檔）。繪製、單位站立的位置和點選都使用同一個偏移。晶石格的材質必須是著色器，引擎會照常傳入 `base_color`、`side_color`、`tip_color`、`capture` 和 `owned` 表示佔領方。過場的 `wither` 會把這三個顏色（以及著色器有宣告時的 `old_` 版本）漸變成 `mist` 色；著色器若宣告 `uniform float fade`，引擎也會把它從 0 推到 1，用來關掉發光。
 
 ```json
 "tile_styles": {"terrain_crystal1": {"surface": 0.04, "material": "art/terrain/crystal_gem.tres"}}

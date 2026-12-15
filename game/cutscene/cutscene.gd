@@ -27,6 +27,8 @@ const EMOTE_TIME := 1.6
 const TYPE_RATE := 40.0
 const FAST := 4.0
 const TITLE_TIME := 4.0
+const WITHER_TIME := 1.2
+const GEM_COLORS := ["base_color","side_color","tip_color"]
 
 var story: Campaign
 var stage_index: int
@@ -472,13 +474,45 @@ func tide(level: int) -> void:
 		piece.position = Grid.center(board,actor.cell)
 		ground(piece,actor.cell)
 
+# Crystals are shader materials (see Terrain.crystal_material): every theme
+# shader takes the three colour parameters, so those fade to mist, and a
+# shader that also declares "fade" dims its glow with it.
 func wither(p: Vector2i) -> void:
 	if not land.gems.has(p):
 		return
-	var mat: StandardMaterial3D = land.gems[p].material_override
+	var mat: Material = land.gems[p].material_override
+	var mist := Style.c("mist")
+	if mat is StandardMaterial3D:
+		var tween := clip().set_parallel()
+		tween.tween_property(mat,"albedo_color",mist,WITHER_TIME)
+		tween.tween_property(mat,"emission_energy_multiplier",0.0,WITHER_TIME)
+		return
+	if not mat is ShaderMaterial or not (mat as ShaderMaterial).shader:
+		return
+	var gem := mat as ShaderMaterial
+	var names: Array = []
+	for uniform: Dictionary in gem.shader.get_shader_uniform_list():
+		names.append(uniform.name)
+	# A capture sweep still running would mix in the old colours: settle it.
+	land.sweeps.erase(p)
+	gem.set_shader_parameter("capture",1.0)
+	var steps: Array[Callable] = []
+	for key: String in GEM_COLORS:
+		for name: String in [key,"old_"+key]:
+			var from: Variant = gem.get_shader_parameter(name)
+			if names.has(name) and from is Color:
+				steps.append(func(tween: Tween) -> void:
+					tween.tween_method(func(c: Color) -> void: gem.set_shader_parameter(name,c),from,mist,WITHER_TIME))
+	if names.has("fade"):
+		var glow: Variant = gem.get_shader_parameter("fade")
+		var start := float(glow) if glow is float else 0.0
+		steps.append(func(tween: Tween) -> void:
+			tween.tween_method(func(f: float) -> void: gem.set_shader_parameter("fade",f),start,1.0,WITHER_TIME))
+	if steps.is_empty():
+		return
 	var tween := clip().set_parallel()
-	tween.tween_property(mat,"albedo_color",Style.c("mist"),1.2)
-	tween.tween_property(mat,"emission_energy_multiplier",0.0,1.2)
+	for step: Callable in steps:
+		step.call(tween)
 
 func say(beat: Dictionary) -> void:
 	var entry: Dictionary = lines[int(beat.line)]

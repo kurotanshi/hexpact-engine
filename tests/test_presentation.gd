@@ -135,3 +135,28 @@ func test_cutscene_camera_and_effect_clocks() -> bool:
 	var synced := scene.shaking==0.0 and is_equal_approx(scene.emotes[0].age,0.4)
 	scene.free()
 	return cut and synced
+
+func test_cutscene_wither_crystal() -> bool:
+	var scene := Cutscene.new()
+	scene.board = battle().board
+	scene.size = Vector2(1280,720)
+	(Engine.get_main_loop() as SceneTree).root.add_child(scene)
+	assert(not scene.land.gems.is_empty())
+	var cell: Vector2i = scene.land.gems.keys()[0]
+	var gem: ShaderMaterial = scene.land.gems[cell].material_override
+	scene.wither(cell)
+	var running := scene.clips.size()==1
+	for tween: Tween in scene.clips.duplicate():
+		tween.custom_step(Cutscene.WITHER_TIME+0.1)
+	var mist := Style.c("mist")
+	var faded := is_equal_approx(gem.get_shader_parameter("fade"),1.0) and is_equal_approx(gem.get_shader_parameter("capture"),1.0)
+	for key: String in Cutscene.GEM_COLORS:
+		faded = faded and (gem.get_shader_parameter(key) as Color).is_equal_approx(mist)
+		faded = faded and (gem.get_shader_parameter("old_"+key) as Color).is_equal_approx(mist)
+	# The other crystals keep their colours, and a plain hex has nothing to fade.
+	var other: Vector2i = scene.land.gems.keys()[-1]
+	var kept: bool = other==cell or not (scene.land.gems[other].material_override.get_shader_parameter("base_color") as Color).is_equal_approx(mist)
+	scene.wither(Vector2i(-1,-1))
+	var quiet := scene.clips.is_empty()
+	scene.free()
+	return running and faded and kept and quiet

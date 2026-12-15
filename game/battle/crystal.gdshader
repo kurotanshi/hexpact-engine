@@ -12,6 +12,8 @@ uniform bool animate;
 uniform float capture = 1.0;
 uniform float glint_rate = 1.15;
 uniform float ring_width = 0.065;
+// 0 shines as usual, 1 has no glow left (a withered crystal in a scene).
+uniform float fade = 0.0;
 
 varying float seed;
 varying vec3 local_pos;
@@ -85,4 +87,5 @@ void fragment() {
 	ROUGHNESS = 0.21;
 	EMISSION = body * (0.36 + 0.32 * facet + pulse)
 		+ tip * (0.43 * rim + light + 1.6 * flash);
+	EMISSION *= 1.0 - fade;
 }
