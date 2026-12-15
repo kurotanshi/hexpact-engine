@@ -57,7 +57,6 @@ var shaking := 0.0
 var spotlight := ""
 # Shared with the battle settings. Reduced motion holds figures, the ground and
 # the camera still; speed plays every timed step and each frame clock faster.
-var instant := false
 var speed := 1:
 	set(value):
 		speed = clampi(value,1,4)

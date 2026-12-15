@@ -33,7 +33,7 @@ func test_placed_unit_ids() -> bool:
 		rows[0].id = bad
 		var broken := placed_state(rows)
 		assert(not broken.setup_error.is_empty())
-		var saved := Snapshot.encode(s).board
+		var saved: Dictionary = Snapshot.encode(s).board
 		saved.placements = rows
 		assert(not Snapshot.valid_board(saved))
 	return true
