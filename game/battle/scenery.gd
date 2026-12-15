@@ -172,7 +172,7 @@ func place(lens: Camera3D, sign_x: int) -> void:
 	var turned := sign_x<0
 	if not reverse.is_empty():
 		vista_material.set_shader_parameter("picture",load(reverse if turned else sky.image))
-	var shift := target.x*sign_x*sky.get("parallax",0.15)/maxf(1.0,vista_width)
+	var shift: float = target.x*sign_x*sky.get("parallax",0.15)/maxf(1.0,vista_width)
 	if turned and reverse.is_empty():
 		shift += 0.5
 	vista_material.set_shader_parameter("shift",shift)
