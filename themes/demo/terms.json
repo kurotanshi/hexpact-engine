@@ -660,6 +660,8 @@
     "zh": "景深",
     "en": "Depth of field"
   },
+  "decor": {"zh":"場景裝飾","en":"Scene detail"},
+  "decor_levels": {"zh":["關閉","減量","完整"],"en":["Off","Reduced","Full"]},
   "all": {
     "zh": "全部",
     "en": "All"

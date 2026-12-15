@@ -486,6 +486,7 @@ func setting(which: int) -> void:
 			game.field.instant = instant
 		2: game.click_attack = not game.click_attack
 		3: game.depth_of_field = not game.depth_of_field
+		4: game.field.decor = (game.field.decor+2)%3
 	game.display_changed.emit()
 	game.layout()
 
@@ -517,7 +518,12 @@ func dialog() -> void:
 		button(t("instant"),220,112,186,38,setting.bind(1),instant,true,"",t("change")+" · "+t("instant"))
 		button(t("click_attack"),34,158,180,38,setting.bind(2),game.click_attack,true,"",t("change")+" · "+t("click_attack"))
 		button(t("depth"),220,158,186,38,setting.bind(3),game.depth_of_field,true,"",t("change")+" · "+t("depth"))
-		button(t("back"),34,214,372,38,game.back,false,true,"","",keycap("back"))
+		var back_y := 214
+		if Style.Pack.decor_available():
+			var level: String = Style.terms.decor_levels[game.lang][game.field.decor]
+			button(t("decor")+"  ·  "+level,34,204,372,38,setting.bind(4),false,true,"",t("change")+" · "+t("decor"))
+			back_y = 254
+		button(t("back"),34,back_y,372,38,game.back,false,true,"","",keycap("back"))
 
 func _ready() -> void:
 	mouse_exited.connect(leave)

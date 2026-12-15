@@ -2,9 +2,17 @@ extends Camera3D
 
 const Grid = preload("grid.gd")
 const State = preload("res://core/battle_state.gd")
-const PITCH := 41.0
 const Style = preload("skin.gd")
+# Degrees below the horizon. A theme sets it with camera.pitch (default 41).
+# Framing, panning, picking, occlusion, focus and the capture tools all read
+# this one value; tests may assign it and refit.
+static var PITCH: float = Style.Pack.camera_pitch()
 static var LIGHTS: Array = Style.config.lights
+# Moonlight and the fixed indoor lights keep their original angles.
+const NIGHT_SUN := Vector2(44.0,35.0)
+const DAY_YAW := -38.0
+# Daylight that follows the map clock, part of the theme's grounding block.
+var sun_follows_clock: bool = not Style.Pack.grounding().is_empty()
 var safe: Rect2
 var ratio := Vector2.ONE
 var sun := DirectionalLight3D.new()
@@ -47,12 +55,44 @@ func light(s: State) -> void:
 	# period() also resolves fixed indoor lighting.
 	var period: int = s.period()
 	var settings: Array = LIGHTS[period]
-	sun.rotation_degrees = Vector3(-settings[0],-38 if period != 2 else 35,0)
+	sun.rotation_degrees = Vector3(-settings[0],DAY_YAW if period != 2 else NIGHT_SUN.y,0)
 	sun.light_color = Color(settings[1])
 	sun.light_energy = settings[2]
 	environment.ambient_light_color = Color(settings[3])
 	environment.background_color = Color(settings[4])
 	environment.glow_intensity = 1.05 if period == 2 else 0.7
+	if sun_follows_clock and s.fixed_period<0 and period!=2:
+		daylight(hour_of(s))
+
+static func hour_of(s: State) -> float:
+	var cycle: int = maxi(1,s.board.day_cycle_hours*60)
+	return float(s.clock%cycle)*24.0/cycle
+
+# Elevation and yaw in degrees. The sun rises on the right of the default
+# view (+X), stands highest at noon behind the board and sets on the left.
+# It never drops below 8 degrees, so dawn and dusk shadows stay finite.
+static func sun_angles(hour: float) -> Vector2:
+	var day := clampf((hour-6.0)/12.0,0.0,1.0)
+	return Vector2(lerpf(8.0,56.0,sin(PI*day)),lerpf(70.0,-70.0,day))
+
+func daylight(hour: float) -> void:
+	var angles := sun_angles(hour)
+	sun.rotation_degrees = Vector3(-angles.x,angles.y,0)
+	# Low sun takes the dawn colours, high sun the midday colours.
+	var w := smoothstep(10.0,40.0,angles.x)
+	var dawn: Array = LIGHTS[0]
+	var noon: Array = LIGHTS[1]
+	sun.light_color = Color(dawn[1]).lerp(Color(noon[1]),w)
+	sun.light_energy = lerpf(dawn[2],noon[2],w)
+	environment.ambient_light_color = Color(dawn[3]).lerp(Color(noon[3]),w)
+	environment.background_color = Color(dawn[4]).lerp(Color(noon[4]),w)
+
+# Direction the light travels, in world space.
+func light_direction() -> Vector3:
+	return -sun.basis.z
+
+func sun_elevation() -> float:
+	return rad_to_deg(asin(clampf(-light_direction().y,-1.0,1.0)))
 
 func fit(dim: Vector2i, view: Vector2, overview: bool = false) -> void:
 	following = Vector3.INF
@@ -140,7 +180,8 @@ func zoom(mouse: Vector2, closer: bool, height: float = 0) -> void:
 	update_pose()
 
 # 0 off, 1 blur only outside the board, 2 full focus during playback.
-func focus(pos: Vector3, mode: int = 1) -> void:
+# height keeps the figure standing on pos sharp from its feet to its head.
+func focus(pos: Vector3, mode: int = 1, height: float = 0.0) -> void:
 	var cinematic := mode==2
 	post.set_shader_parameter("blur",cinematic and not desktop)
 	post.set_shader_parameter("edge",mode==1)
@@ -148,7 +189,8 @@ func focus(pos: Vector3, mode: int = 1) -> void:
 		var box := board_uv()
 		post.set_shader_parameter("board",Vector4(box.position.x,box.position.y,box.end.x,box.end.y))
 	elif cinematic and not desktop and pixels.y>0:
-		post.set_shader_parameter("focus",clampf(screen(pos).y/pixels.y,0,1))
+		var middle := pos+Vector3.UP*height*0.5
+		post.set_shader_parameter("focus",clampf(screen(middle).y/pixels.y,0,1))
 	if not desktop or attributes==null:
 		return
 	var optics: CameraAttributesPractical = attributes
@@ -157,8 +199,9 @@ func focus(pos: Vector3, mode: int = 1) -> void:
 	if not cinematic:
 		return
 	var depth: float = (position-pos).dot(basis.z)
-	optics.dof_blur_near_distance = maxf(0.1,depth-2)
-	optics.dof_blur_far_distance = depth+2
+	var head: float = (position-pos-Vector3.UP*height).dot(basis.z)
+	optics.dof_blur_near_distance = maxf(0.1,minf(depth,head)-2)
+	optics.dof_blur_far_distance = maxf(depth,head)+2
 	optics.dof_blur_near_transition = distance*0.23
 	optics.dof_blur_far_transition = distance*0.23
 

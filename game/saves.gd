@@ -4,7 +4,7 @@ const B = preload("../core/balance.gd")
 const Snapshot = preload("../core/battle_save.gd")
 const Campaign = preload("campaign.gd")
 const Pack = preload("theme_pack.gd")
-const OPTIONS := {"lang":"zh","compact":false,"speed":1,"fullscreen":false,"master_volume":100,"ui_volume":80,"mute":false,"music":80,"effects":80,"instant":false,"click_attack":false,"depth":true}
+const OPTIONS := {"lang":"zh","compact":false,"speed":1,"fullscreen":false,"master_volume":100,"ui_volume":80,"mute":false,"music":80,"effects":80,"instant":false,"click_attack":false,"depth":true,"decor":2}
 const SLOTS := ["auto","slot1","slot2","slot3"]
 
 static func slot_path(slot: String) -> String:
@@ -96,6 +96,8 @@ static func valid_settings(payload: Dictionary) -> bool:
 		if key == "lang" and value not in Pack.terms.title:
 			return false
 		if key == "speed" and value not in [1,2,4]:
+			return false
+		if key == "decor" and value not in [0,1,2]:
 			return false
 		if value is int and not Snapshot.between(value,0,100):
 			return false

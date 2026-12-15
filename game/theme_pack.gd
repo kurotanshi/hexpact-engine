@@ -45,6 +45,8 @@ static func _static_init() -> void:
 	terms.get_or_add("tile_healing",{"zh":"+1 HP","en":"+1 HP"})
 	terms.get_or_add("balance_mismatch",{"zh":"存檔的數值版本不同","en":"Different balance version"})
 	terms.get_or_add("album",{"zh":"收藏冊","en":"Collection"})
+	terms.get_or_add("decor",{"zh":"場景裝飾","en":"Scene detail"})
+	terms.get_or_add("decor_levels",{"zh":["關閉","減量","完整"],"en":["Off","Reduced","Full"]})
 	fill_languages(terms)
 	if not balance_error.is_empty():
 		push_error(balance_error)
@@ -59,6 +61,50 @@ static func read_pixel_size(value: Variant, fallback_size: float, source: String
 		return value
 	push_warning("Expected a positive pixel size in "+source)
 	return fallback_size
+
+# Optional battle look. Themes without these keys keep the v0.1.0 picture.
+const DEFAULT_PITCH := 41.0
+const PITCH_RANGE := Vector2(20.0,70.0)
+# Upper limits keep a typo from flooding the board with shadow or motion.
+const GROUNDING_LIMITS := {"shadow_strength":1.0,"shadow_length":4.0,"hop_height":1.0,"breath_amplitude":0.2}
+
+static func number(value: Variant, low: float, high: float) -> bool:
+	return (value is int or value is float) and is_finite(value) and value>=low and value<=high
+
+static func camera_pitch() -> float:
+	var camera: Variant = config.get("camera",{})
+	if not camera is Dictionary or not camera.has("pitch"):
+		return DEFAULT_PITCH
+	if number(camera.pitch,PITCH_RANGE.x,PITCH_RANGE.y):
+		return float(camera.pitch)
+	push_warning("theme.json camera.pitch must be from %d to %d degrees, using %d"%[PITCH_RANGE.x,PITCH_RANGE.y,DEFAULT_PITCH])
+	return DEFAULT_PITCH
+
+# Empty when the theme has no grounding block. Missing or invalid keys turn
+# only their own part off, so a theme can adopt one effect at a time.
+static func grounding() -> Dictionary:
+	return read_grounding(config.get("grounding"))
+
+static func read_grounding(source: Variant) -> Dictionary:
+	if source==null:
+		return {}
+	if not source is Dictionary:
+		push_warning("theme.json grounding must be an object, ignoring it")
+		return {}
+	var result := {}
+	for key: String in GROUNDING_LIMITS:
+		result[key] = 0.0
+		if not source.has(key):
+			continue
+		if number(source[key],0.0,GROUNDING_LIMITS[key]):
+			result[key] = float(source[key])
+		else:
+			push_warning("theme.json grounding.%s must be from 0 to %s, turning it off"%[key,GROUNDING_LIMITS[key]])
+	return result
+
+# The scene detail setting matters only to themes with these optional blocks.
+static func decor_available() -> bool:
+	return config.get("grounding") is Dictionary or config.get("scenery") is Dictionary
 
 static func default_theme() -> String:
 	var pack: String = ProjectSettings.get_setting("themes/base","demo")

@@ -11,9 +11,13 @@ uniform int status = 0;
 uniform vec4 material_color : source_color;
 uniform vec4 glint : source_color;
 uniform vec4 moss : source_color;
+// World height of the water a figure wades in. Nothing below it is drawn.
+uniform float water_line = -1.0e6;
+varying float world_y;
 
 void vertex() {
 	extend_pose(VERTEX, UV);
+	world_y = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y;
 }
 
 // Work in frame-local texels. Only the painted surface changes, never its
@@ -63,6 +67,9 @@ vec4 outlined_texel(ivec2 cell, vec4 bounds) {
 
 void fragment() {
 	vec2 p = sharp_coord(UV);
+	if (world_y < water_line) {
+		discard;
+	}
 	vec4 bounds = pose_bounds();
 	vec4 body = pose_pixel(p, bounds);
 	float paint = 1.0;

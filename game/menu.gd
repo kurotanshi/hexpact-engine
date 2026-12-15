@@ -10,6 +10,9 @@ const SETTINGS_ORIGIN := Vector2(322,36)
 const SETTINGS_STEP := 40
 const SETTING_LABELS := ["locale","scale","cpu_speed","fullscreen","instant","click_attack","depth","mute","master_volume","music","sound","ui_volume"]
 const SETTING_KEYS := ["lang","compact","speed","fullscreen","instant","click_attack","depth","mute","master_volume","music","effects","ui_volume"]
+# The scene detail row appears only for themes with optional scene effects.
+const DECOR_ROW := 7
+const DECOR_STEP := 37
 var jobs := selectable_jobs(Style.Pack.dictionary("protagonist.json"))
 var items: Array[Dictionary] = []
 var album_index := 0
@@ -52,8 +55,8 @@ func reset() -> void:
 		for i: int in VOLUMES.size():
 			var key: String = VOLUMES[i]
 			var slider := HSlider.new()
-			var row := 8+i
-			slider.position = SETTINGS_ORIGIN+Vector2(314,88+row*SETTINGS_STEP+2)
+			var row := setting_keys().find(key)
+			slider.position = SETTINGS_ORIGIN+Vector2(314,88+row*settings_step()+2)
 			slider.size = Vector2(207,32)
 			slider.value = game.prefs[key]
 			slider.add_theme_stylebox_override("slider",Style.box("recess"))
@@ -391,10 +394,26 @@ func dialogue() -> void:
 	txt("%02d  /  %02d"%[game.index+1,game.lines.size()],50,183,200,15,"mist")
 	button(t("next")+"   ›",872,160,214,46,game.advance,true,true,"","",Style.terms.hotkeys.next)
 
+func setting_keys() -> Array:
+	var keys: Array = SETTING_KEYS.duplicate()
+	if Style.Pack.decor_available():
+		keys.insert(DECOR_ROW,"decor")
+	return keys
+
+func setting_labels() -> Array:
+	var labels: Array = SETTING_LABELS.duplicate()
+	if Style.Pack.decor_available():
+		labels.insert(DECOR_ROW,"decor")
+	return labels
+
+func settings_step() -> int:
+	return DECOR_STEP if Style.Pack.decor_available() else SETTINGS_STEP
+
 func setting_value(index: int) -> String:
-	var key: String = SETTING_KEYS[index]
+	var key: String = setting_keys()[index]
 	var p := game.prefs
 	match key:
+		"decor": return Style.terms.decor_levels[p.lang][clampi(p.decor,0,2)]
 		"lang": return t("language")
 		"compact": return t("compact" if p.compact else "standard")
 		"speed": return "%d ×"%p.speed
@@ -404,11 +423,13 @@ func setting_value(index: int) -> String:
 func settings() -> void:
 	panel(SETTINGS_ORIGIN.x,SETTINGS_ORIGIN.y,636,640,"drawer")
 	txt(t("settings"),40,40,556,27,"accent",true,"display")
-	for i: int in SETTING_LABELS.size():
-		var label := t(SETTING_LABELS[i])
-		var row := 88+i*SETTINGS_STEP
+	var labels := setting_labels()
+	var keys := setting_keys()
+	for i: int in labels.size():
+		var label := t(labels[i])
+		var row := 88+i*settings_step()
 		txt(label,60,row+18,238,16)
-		var key: String = SETTING_KEYS[i]
+		var key: String = keys[i]
 		if key in VOLUMES:
 			txt(setting_value(i),526,row+18,62,15,"accent")
 		else:

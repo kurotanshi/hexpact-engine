@@ -61,6 +61,31 @@ def check_pixel_size(path, data, key):
             raise ValueError(f"{path}: {key} must be a positive finite number")
 
 
+GROUNDING_LIMITS = {"shadow_strength": 1.0, "shadow_length": 4.0, "hop_height": 1.0, "breath_amplitude": 0.2}
+
+
+def finite(value, low, high):
+    return type(value) in (int, float) and low <= value <= high
+
+
+def check_camera_and_grounding(path, data):
+    camera = data.get("camera", {})
+    if not isinstance(camera, dict):
+        raise ValueError(f"{path}: camera must be an object")
+    if "pitch" in camera and not finite(camera["pitch"], 20, 70):
+        raise ValueError(f"{path}: camera.pitch must be a number from 20 to 70")
+    grounding = data.get("grounding")
+    if grounding is None:
+        return
+    if not isinstance(grounding, dict):
+        raise ValueError(f"{path}: grounding must be an object")
+    for key, value in grounding.items():
+        if key not in GROUNDING_LIMITS:
+            raise ValueError(f"{path}: unknown grounding.{key}")
+        if not finite(value, 0, GROUNDING_LIMITS[key]):
+            raise ValueError(f"{path}: grounding.{key} must be a number from 0 to {GROUNDING_LIMITS[key]:g}")
+
+
 def content(pack, file):
     """Merge dictionaries by key. Lists such as campaigns are replaced."""
     path = resolve(pack, file)
@@ -72,6 +97,7 @@ def content(pack, file):
         check_pixel_size(path, value, "piece_pixel_size")
         if value.get("piece_outline", "side") not in ("ink", "side"):
             raise ValueError(f"{path}: piece_outline must be 'ink' or 'side'")
+        check_camera_and_grounding(path, value)
     return value
 
 

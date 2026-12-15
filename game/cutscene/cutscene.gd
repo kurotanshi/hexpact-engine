@@ -272,21 +272,29 @@ func spawn(id: String, at: Vector2i) -> Dictionary:
 	piece.bare = true
 	land.add_child(piece)
 	piece.build(u,art,Style.side(0))
-	# Keep the figure and its shadow. Rings, tiles and arrows belong to the battle.
+	# Keep the figure, its shadows and its water ring. Rings, tiles and arrows belong to the battle.
 	for child: Node in piece.get_children():
-		if child is MeshInstance3D and child!=piece.shadow:
+		if child is MeshInstance3D and child!=piece.shadow and child!=piece.ripple:
 			child.visible = false
 	piece.position = Grid.center(board,at)
 	var actor := {"id":id,"piece":piece,"cell":at,"facing":4,"t":1.0}
 	actors[id] = actor
 	piece.face(4,lens.sign_x)
+	ground(piece,at)
 	return actor
+
+# The same grounding as the battle: water, grass and the cast shadow.
+func ground(piece: Piece, cell: Vector2i) -> void:
+	piece.settle(board.tile(cell))
+	if piece.grounded:
+		var shade := Piece.shading(lens,light.period()==2)
+		piece.lit(shade.direction,shade.length,shade.strength,shade.soften)
 
 func make_advisor_sprite() -> void:
 	advisor_sprite = Sprite3D.new()
 	advisor_sprite.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 	advisor_sprite.pixel_size = Piece.theme_pixel_size()
-	advisor_sprite.scale.y = Piece.UPRIGHT
+	advisor_sprite.scale.y = Piece.upright()
 	advisor_sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	advisor_sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 	advisor_sprite.shaded = false
@@ -307,7 +315,7 @@ func float_advisor_sprite(delta: float) -> void:
 		return
 	var piece: Piece = hero.piece
 	var side := lens.global_basis.x
-	var goal := piece.position-side*advisor_sprite.pixel_size*23.0+lens.global_basis.z*0.4+Vector3.UP*(piece.idle_height*piece.sprite.pixel_size*Piece.UPRIGHT*0.8+0.09*sin(elapsed*2.6))
+	var goal := piece.position-side*advisor_sprite.pixel_size*23.0+lens.global_basis.z*0.4+Vector3.UP*(piece.idle_height*piece.sprite.pixel_size*Piece.upright()*0.8+0.09*sin(elapsed*2.6))
 	advisor_sprite.position = advisor_sprite.position.lerp(goal,1.0-exp(-delta*7.0)) if advisor_sprite_shown else goal
 	advisor_sprite.modulate.a = piece.filter.a
 	advisor_sprite_shown = true
@@ -366,7 +374,8 @@ func hop(t: float, actor: Dictionary, a: Vector2i, b: Vector2i) -> void:
 	actor.facing = Hex.direction(a,b)
 	piece.face(actor.facing,lens.sign_x)
 	piece.position = Grid.center(board,a).lerp(Grid.center(board,b),t)
-	piece.stride = t
+	piece.settle(board.tile(a if t<0.5 else b))
+	piece.stride_to(t)
 
 func act(beat: Dictionary) -> void:
 	var id := str(beat.who)
@@ -449,6 +458,7 @@ func tide(level: int) -> void:
 	for actor: Dictionary in actors.values():
 		var piece: Piece = actor.piece
 		piece.position = Grid.center(board,actor.cell)
+		ground(piece,actor.cell)
 
 func wither(p: Vector2i) -> void:
 	if not land.gems.has(p):
@@ -614,10 +624,13 @@ func _process(delta: float) -> void:
 	var focus_at := lens.target
 	if spotlight=="advisor" and advisor_sprite.visible:
 		focus_at = advisor_sprite.position
-	elif actors.has(spotlight):
+	var height := 0.0
+	if spotlight!="advisor" and actors.has(spotlight):
 		var piece: Piece = actors[spotlight].piece
 		focus_at = piece.position
-	lens.focus(focus_at,2 if depth else 0)
+		if piece.grounded:
+			height = piece.focus_height()
+	lens.focus(focus_at,2 if depth else 0,height)
 	queue_redraw()
 
 func sort_pieces() -> void:
@@ -638,7 +651,7 @@ func head(piece: Piece) -> Vector2:
 
 func top_of(id: String) -> Vector2:
 	if id=="advisor":
-		return lens.screen(advisor_sprite.global_position+Vector3.UP*advisor_sprite.texture.get_height()*0.5*advisor_sprite.pixel_size*Piece.UPRIGHT)
+		return lens.screen(advisor_sprite.global_position+Vector3.UP*advisor_sprite.texture.get_height()*0.5*advisor_sprite.pixel_size*Piece.upright())
 	return head(actors[id].piece)
 
 func _draw() -> void:

@@ -101,6 +101,24 @@ class ThemeToolsTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "piece_outline"):
                     packs.content(pack, "theme.json")
 
+    def test_camera_pitch_and_grounding(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            pack = Path(tmp)
+            theme = pack / "theme.json"
+            good = {"camera": {"pitch": 35}, "grounding": {"shadow_strength": 0.5, "shadow_length": 1.6, "hop_height": 0.12, "breath_amplitude": 0.015}}
+            theme.write_text(json.dumps(good))
+            self.assertEqual(packs.content(pack, "theme.json")["grounding"]["hop_height"], 0.12)
+            theme.write_text(json.dumps({"grounding": {}}))
+            self.assertEqual(packs.content(pack, "theme.json")["grounding"], {})
+            for camera in ({"pitch": 19.9}, {"pitch": 71}, {"pitch": "35"}, {"pitch": True}, []):
+                theme.write_text(json.dumps({"camera": camera}))
+                with self.assertRaisesRegex(ValueError, "camera"):
+                    packs.content(pack, "theme.json")
+            for grounding in ([], {"shadow_strength": 1.5}, {"breath_amplitude": -0.1}, {"hop_height": None}, {"glow": 1}):
+                theme.write_text(json.dumps({"grounding": grounding}))
+                with self.assertRaisesRegex(ValueError, "grounding"):
+                    packs.content(pack, "theme.json")
+
     def test_balance_ids(self):
         cases = packs.read(packs.ROOT / "tests/balance_ids.json")
         with tempfile.TemporaryDirectory() as tmp:

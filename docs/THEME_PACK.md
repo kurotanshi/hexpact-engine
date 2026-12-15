@@ -129,6 +129,32 @@ godot --path OLD --script "$PWD/tools/capture_lighting.gd" -- "$PWD/baseline.png
 godot --script res://tools/capture_lighting.gd -- "$PWD/baseline.png" "$PWD/comparison.png"
 ```
 
+### 鏡頭角度與落地感
+
+`camera.pitch` 設定戰場鏡頭的俯角，可填 20 到 70 度，省略時是 41 度。角色直立補正、點選和遮擋判斷都跟著這個角度計算。
+
+`grounding` 讓角色貼合地面，省略整個區塊時效果與舊版相同。四個欄位各自控制一種效果，填 0 或省略就關閉：
+
+| 欄位 | 範圍 | 效果 |
+| --- | --- | --- |
+| `shadow_strength` | 0 到 1 | 依太陽方向投出的影子濃度 |
+| `shadow_length` | 0 到 4 | 影子長度，以角色身高為 1 |
+| `hop_height` | 0 到 1 | 移動每一步的跳躍高度（格） |
+| `breath_amplitude` | 0 到 0.2 | 待機時呼吸的伸縮幅度 |
+
+```json
+{
+  "camera": {"pitch": 35},
+  "grounding": {"shadow_strength": 0.5, "shadow_length": 1.6, "hop_height": 0.12, "breath_amplitude": 0.015}
+}
+```
+
+有 `grounding` 時，白天太陽會隨遊戲時間移動，早上影子朝西、傍晚朝東，正午最短。夜晚、室內與固定時段的關卡照舊。浮空角色的影子較淡、較遠也較模糊。站在水面、淺水、中水或深水格時角色下沉一點，水面以下不畫，並在腳邊顯示漣漪，一般和透視（被遮擋時）兩種畫法都會切齊水面。轉身時角色會先收窄再翻面。過場角色也套用同樣的影子、跳步和漣漪。
+
+可選素材放在 `terrain` 目錄：`ground_tuft.png` 是站在草地或濕地時腳邊的草叢，`ground_dust.png` 是落腳時揚起的塵土。沒有這兩張圖時就不顯示。
+
+主題有 `grounding` 時，設定頁會多一列「場景裝飾」（完整、減量、關閉）。減量時草叢較少、漣漪和塵土較淡，關閉時不顯示漣漪和草叢，改回腳下圓形陰影。開啟「減少動態效果」或角色陣亡時，呼吸、跳步、轉身動畫與塵土都會停止，漣漪靜止不動。
+
 ## 介面語言
 
 `terms.json` 的 `title` 語言鍵決定設定與戰鬥介面的切換順序。保留 `zh`、`en`，另外加入如 `"fr": "Le gué"`，再補上同一語言的名詞、角色與劇情。缺少額外語言的雙語欄位會沿用英文。請同步調整 `language` 和 `switch_lang` 以顯示下一個語言。

@@ -31,6 +31,12 @@ var instant: bool:
 		instant = value
 		if land:
 			land.instant = value
+		settle_pieces()
+# Scene detail from the settings: 0 off, 1 reduced, 2 full.
+var decor := 2:
+	set(value):
+		decor = clampi(value,0,2)
+		settle_pieces()
 var locked: bool:
 	set(value):
 		locked = value
@@ -78,7 +84,10 @@ var dirty: bool
 var drawing_marks: bool
 var focus_unit: int = -1
 # 0 off, 1 background only, 2 full depth of field.
-var depth_mode := 1
+var depth_mode := 1:
+	set(value):
+		depth_mode = value
+		update_focus()
 
 func _ready() -> void:
 	clip_contents = true
@@ -187,6 +196,39 @@ func center_camera(pos: Vector3) -> void:
 	lens.following = pos
 	lens.target = pos
 	lens.update_pose()
+	update_focus()
+
+# Called from _process and whenever the board or camera changes, so a
+# capture tool that never runs _process still gets a focused picture.
+func update_focus() -> void:
+	if not lens or not lens.is_inside_tree() or not state:
+		return
+	var focus_at := lens.target
+	var height := 0.0
+	if pieces.has(focus_unit):
+		var piece := pieces[focus_unit]
+		focus_at = piece.position
+		# Themes without grounding keep the original focus band.
+		if piece.grounded:
+			height = piece.focus_height()
+	lens.focus(focus_at,depth_mode,height)
+
+func settle_pieces() -> void:
+	if not state:
+		return
+	for id: int in pieces:
+		var piece := pieces[id]
+		piece.calm = instant
+		piece.decor = decor
+		piece.settle(state.board.tile(state.units[id].pos))
+
+# Shadow length, opacity and blur follow the sun, the moon or the fixed indoor light.
+func shade_pieces() -> void:
+	if Piece.grounding.is_empty():
+		return
+	var shade := Piece.shading(lens,state.period()==2)
+	for piece: Piece in pieces.values():
+		piece.lit(shade.direction,shade.length,shade.strength,shade.soften)
 
 func rotate_board() -> void:
 	lens.sign_x *= -1
@@ -223,8 +265,11 @@ func refresh() -> void:
 		var obj: Piece = pieces[u.serial]
 		obj.position = Grid.center(state.board,u.pos)
 		obj.face(u.facing,lens.sign_x)
+	settle_pieces()
+	shade_pieces()
 	refresh_marks()
 	sort_pieces()
+	update_focus()
 	queue_redraw()
 
 func sort_pieces() -> void:
@@ -269,9 +314,7 @@ func pick(mouse: Vector2) -> Vector2i:
 			continue
 		var anchor := obj.sprite.global_position
 		var distance := (anchor.z-eye.z)/ray.z
-		var local := (eye+ray*distance-anchor)/obj.sprite.pixel_size
-		var pixel := Vector2(local.x*lens.sign_x,-local.y/obj.sprite.scale.y)-obj.pixel_rect().position
-		if distance>0 and Visibility.hit(obj.mask,pixel,obj.sprite.flip_h):
+		if distance>0 and obj.covers(eye+ray*distance,lens.sign_x):
 			limit = distance
 			hit = state.units[id].pos
 			break
@@ -320,8 +363,7 @@ func _process(delta: float) -> void:
 		last_camera = lens.transform
 		queue_redraw()
 	update_occlusion()
-	var focus_at := pieces[focus_unit].position if pieces.has(focus_unit) else lens.target
-	lens.focus(focus_at,depth_mode)
+	update_focus()
 	if dirty:
 		draw_marks()
 		dirty = false
@@ -428,6 +470,7 @@ func hop(t: float, id: int, a: Vector2i, b: Vector2i) -> void:
 	var piece: Piece = pieces[id]
 	piece.face(Hex.direction(a,b),lens.sign_x)
 	piece.position = Grid.center(state.board,a).lerp(Grid.center(state.board,b),t)
+	piece.settle(state.board.tile(a if t<0.5 else b))
 	piece.step(t)
 	sort_pieces()
 	queue_redraw()
