@@ -89,6 +89,8 @@ func build_vista(sky: Dictionary) -> void:
 	vista.mesh = quad
 	vista.material_override = vista_material
 	vista.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Hidden until place() has a real view to measure against.
+	vista.visible = false
 	add_child(vista)
 
 func build_props(board: Board, tiles: Array[Vector2i], prop: Dictionary, salt: int) -> void:
@@ -166,8 +168,15 @@ func place(lens: Camera3D, sign_x: int) -> void:
 	# Anchor the sky to the top of the frustum, beyond the board's focus plane.
 	var depth := minf(lens.far-1.0,(lens.global_position-target).dot(lens.global_basis.z)+sky.get("distance",70.0))
 	var screen := lens.get_viewport().get_visible_rect().size
+	# Before the first layout the view has no size and the projection gives NaN:
+	# keep the last good placement until there is something to measure.
+	if screen.x<=0 or screen.y<=0 or not is_finite(depth) or depth<=lens.near:
+		return
 	var top := lens.project_position(Vector2(screen.x*0.5,0),depth)
 	var width := top.distance_to(lens.project_position(Vector2.ZERO,depth))*2.0
+	if not top.is_finite() or not is_finite(width) or not lens.global_basis.is_finite():
+		return
+	vista.visible = true
 	vista.global_basis = lens.global_basis
 	vista.global_position = top+lens.global_basis.y*(sky.get("lift",0.0)-height*0.5)
 	var repeats := maxf(1.0,width/vista_width)

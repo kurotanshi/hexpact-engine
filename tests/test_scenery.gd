@@ -213,3 +213,28 @@ func test_vista_in_view_after_rotation() -> bool:
 	lens.PITCH = original
 	viewport.free()
 	return ok
+
+# Before the first layout the view has no size: the vista waits, hidden, and
+# never receives a transform with NaN or infinity in it.
+func test_vista_waits_for_layout() -> bool:
+	var tree := Engine.get_main_loop() as SceneTree
+	var viewport := SubViewport.new()
+	viewport.size = Vector2i.ZERO
+	tree.root.add_child(viewport)
+	var lens := Field.Lens.new()
+	viewport.add_child(lens)
+	lens.configure()
+	var scene := Scenery.new()
+	viewport.add_child(scene)
+	var board := battle().board
+	scene.build(board,Grid.cells(board),sets().sets.harbor)
+	# The field fits the camera to its size before the first layout, when that size is zero.
+	lens.fit(board.size,Vector2.ZERO)
+	scene.place(lens,1)
+	var waited := not scene.vista.visible and scene.vista.global_transform.is_finite()
+	viewport.size = Vector2i(1280,720)
+	lens.fit(board.size,Vector2(viewport.size))
+	scene.place(lens,1)
+	var placed := scene.vista.visible and scene.vista.global_transform.is_finite() and scene.vista.global_position!=Vector3.ZERO
+	viewport.free()
+	return waited and placed
