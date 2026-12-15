@@ -5,7 +5,9 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
+from tests import engine_theme  # noqa: F401  (before any tool reads the theme)
 from tools import theme_pack as packs
 
 
@@ -38,6 +40,15 @@ class ThemeToolsTest(unittest.TestCase):
             packs.selected(["--theme=../data"])
         with self.assertRaises(ValueError):
             packs.resolve(pack, "../data/balance/terrain.json")
+
+    def test_active_theme_does_not_reach_engine_tests(self):
+        project = 'active="downstream"\nbase="demo"\n'
+        with patch.object(packs, "PROJECT", project):
+            self.assertEqual(packs.selected([])[0].name, "demo")
+            self.assertEqual(packs.selected(["--theme=demo"])[0].name, "demo")
+            with patch.dict("os.environ", {packs.THEME_ENV: ""}), \
+                    contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                packs.selected([])
 
     def test_demo_export(self):
         pack, _ = packs.selected(["--theme=demo"])

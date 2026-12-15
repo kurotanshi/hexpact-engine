@@ -7,6 +7,7 @@ from contextlib import redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
+from tests import engine_theme  # noqa: F401  (before any tool reads the theme)
 from tools import roster_check as check
 
 

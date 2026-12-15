@@ -1,6 +1,7 @@
 """Offline counterpart to game/theme_pack.gd for asset tools and exports."""
 import argparse
 import json
+import os
 import re
 import shutil
 from pathlib import Path
@@ -11,6 +12,9 @@ BASE = re.search(r'^base="([\w-]+)"', PROJECT, re.M)
 DEFAULT = ROOT / "themes" / (BASE[1] if BASE else "demo")
 if not (DEFAULT / "pack.json").is_file():
     DEFAULT = ROOT / "themes/demo"
+# Overrides themes/active when no --theme is given. The engine's own Python
+# tests set it to demo so a project's active theme cannot change their results.
+THEME_ENV = "HEXPACT_THEME"
 
 
 def read(path):
@@ -29,7 +33,8 @@ def overlay(base, changes):
 def selected(args=None):
     parser = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
     setting = re.search(r'^active="([^"]+)"', PROJECT, re.M)
-    parser.add_argument("--theme", default=setting[1] if setting else DEFAULT.name)
+    active = os.environ.get(THEME_ENV) or (setting[1] if setting else DEFAULT.name)
+    parser.add_argument("--theme", default=active)
     options, rest = parser.parse_known_args(args)
     name = options.theme
     pack = DEFAULT.parent / name

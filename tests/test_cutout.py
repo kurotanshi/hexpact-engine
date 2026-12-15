@@ -4,6 +4,7 @@ import unittest
 import numpy as np
 from PIL import Image
 
+from tests import engine_theme  # noqa: F401  (before any tool reads the theme)
 from tools.cutout import cutout, fit, tile
 
 
