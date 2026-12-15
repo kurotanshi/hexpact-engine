@@ -23,8 +23,11 @@
 
 `data/balance/creatures.json` 的 element、cycle、movement 是唯一生效的物種分類。職業的攻擊型態和距離由 classes 的 type_code 和 basics 取得。已移除文字表中重複的分類、射程及 tier 註記。17 位角色的職業和起始清單放在 `data/rules/masters.json`。劇情保留原檔，劇情內的勝敗敘述只供顯示。
 
+`campaign.json` 的每一關可用 `opponent_creatures` 指定對手的召喚清單。由其他角色帶隊時（`player_master` 不是 `hero`），可用 `player_creatures` 指定我方清單。兩欄都只接受 `data/balance/creatures.json` 內的 ID 陣列。省略時沿用角色的起始清單，空陣列代表不能召喚。主角帶隊時一律使用已解鎖的清單。遭遇戰雙方都能召喚全部 24 種陣獸。
+
 ## 素材與缺檔處理
 
+- `theme.json` 的 `colors.gold` 只標示正在行動的單位。選單、對話和編輯器使用 `colors.accent`，舊版獨立包缺少此色時沿用 `colors.frost`。
 - 角色使用 `master_00` 等 ID，主角預設為 `hero_<gender>_<class_id>`。可在 `theme.json` 的 `hero_art` 按性別指定共用外觀。立繪放在 `portraits`，頭像放在 `avatars`。兩者缺圖時會顯示空框。
 - `sprites/<id>_motion.png` 每格 96×96 像素，每列 8 格，共 12 列。正背面各 48 格，依序是待機、移動、攻擊、施法、受擊、倒下。缺少圖集時使用 `<id>_front.png` 與 `<id>_back.png`，再缺圖就用元素色六角棋子。缺少的元素圖示也會顯示對應符號，其他圖示用問號。沒提供名稱的單位會顯示規則 ID。
 - `audio.json` 依關卡和階段指定曲目。音樂放在 `music/<id>.ogg`，音效放在 `sfx/<id>.wav`。找不到的音訊保持靜音。demo 的選單、對話與戰鬥共用 `title`。

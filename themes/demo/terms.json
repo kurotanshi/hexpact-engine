@@ -419,8 +419,8 @@
       "en": "Point at a marked foe to preview damage. One click attacks and faces it. Use Attack to choose facing."
     },
     "confirm_strike": {
-      "zh": "再點一次這個目標，或按 Enter，才會出手。點別處或 Esc 取消。",
-      "en": "Click this target again, or press Enter, to strike. Click elsewhere or Esc to cancel."
+      "zh": "移到其他可攻擊的敵人可切換目標。再點一下或按 Enter 出手，點空格或按 Esc 取消。",
+      "en": "Hover over another marked foe to switch targets. Click or press Enter to strike. Click an empty hex or press Esc to cancel."
     },
     "face": {
       "zh": "點角色旁的箭頭或棋盤選擇朝向並執行。按 Enter 自動選向，Esc 返回。",

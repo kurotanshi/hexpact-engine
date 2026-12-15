@@ -114,9 +114,10 @@ def stage_export(pack, target):
     color = ", ".join(str(channel / 255) for channel in rgb)
     settings = re.sub(r"^boot_splash/bg_color=.*$", f"boot_splash/bg_color=Color({color}, 1)", settings, flags=re.M)
     presets = (ROOT / "export_presets.cfg").read_text()
-    accent = theme["colors"]["gold"].lstrip("#")
+    colors = theme["colors"]
+    accent = colors.get("accent", colors["frost"]).lstrip("#")
     if not re.fullmatch(r"[a-fA-F0-9]{6,8}", accent):
-        raise ValueError("Expected a hex color for gold")
+        raise ValueError("Expected a hex color for accent")
     presets = re.sub(r"accent-color:#[a-fA-F0-9]+", "accent-color:#" + accent, presets)
     icon = resolve(pack, "icon.png")
     splash = resolve(pack, "art/icon/256.png")

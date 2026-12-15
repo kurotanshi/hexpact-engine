@@ -7,7 +7,7 @@ static var margins: Dictionary = frame_margins()
 static var textures: Dictionary = {}
 static var fonts: Dictionary = {}
 static var colors: Dictionary = {}
-const ELEMENTS := ["gold","earth","water","fire","sky"]
+const ELEMENTS := ["neutral","earth","water","fire","sky"]
 const MOVES := ["walk1","walk2","swim1","swim2","fly"]
 const STATUS := {0:"",1:"alloy",2:"stone",4:"frost"}
 
@@ -115,7 +115,7 @@ static func box(kind: String, edge: String = "brass") -> StyleBox:
 			frame.set_texture_margin(i,margins[key][["left","top","right","bottom"][i]])
 		return frame
 	var style := StyleBoxFlat.new()
-	style.bg_color = c("gold" if kind=="button_primary" else kind)
+	style.bg_color = c("accent" if kind=="button_primary" else kind)
 	style.border_color = c(edge)
 	style.set_border_width_all(1)
 	style.set_corner_radius_all(5 if kind=="drawer" else 4)

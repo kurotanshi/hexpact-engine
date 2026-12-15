@@ -539,6 +539,43 @@ func banner(tip: Vector2, height: float, side: int) -> void:
 	fly.append(fly[0])
 	draw_polyline(fly,INK,1.5,true)
 
+func draw_badges(u: Unit, pos: Vector2, top: Vector2, tile: float) -> void:
+	if u.master():
+		var mast := clampf(tile*0.42,16,30)
+		var tip := top+Vector2(-mast*0.85,-mast*0.2)
+		banner(tip,mast,u.side)
+		badge_tips.append({"rect":Rect2(tip+Vector2(-4,-2),Vector2(mast,mast)),"hint":Style.terms.master[lang]})
+	var badge := pos+Vector2(-8,2)
+	var roles := board_roles(u)
+	if tile<34 and hover!=u.pos:
+		# At map scale the healer cross takes the element badge's place.
+		if roles.has("heal"):
+			role_glyph(badge,"heal")
+		return
+	var hint: String = Style.terms.elements[lang][u.element()]+"\n"+Style.terms.inspect_tip[lang]
+	var glyph := badge+Vector2(-15,0)
+	for role: String in roles:
+		hint += "\n"+Style.terms.roles[lang][role]
+		role_glyph(glyph,role)
+		glyph.y -= 13
+	badge_tips.append({"rect":Rect2(badge-Vector2.ONE*8,Vector2.ONE*16),"hint":hint})
+	var key: String = Style.ELEMENTS[u.element()]
+	if tile<52:
+		diamond(badge,4,Style.c(key))
+	else:
+		draw_texture_rect(Style.icon(key),Rect2(badge-Vector2.ONE*7,Vector2.ONE*14),false)
+
+func hp_segment(u: Unit, index: int) -> Color:
+	var color := Style.side(u.side)
+	if index>=u.hp-losses.get(u.serial,0):
+		return color.lerp(Style.c("paper"),0.25+0.2*sin(elapsed*7))
+	return color
+
+func danger_outline(u: Unit) -> Color:
+	if u.hp>3:
+		return Color.TRANSPARENT
+	return Color(Style.c("low"),0.45+0.55*absf(sin(elapsed*7)))
+
 func diamond(c: Vector2, radius: float, color: Color) -> void:
 	draw_colored_polygon([c+Vector2.UP*radius,c+Vector2.RIGHT*radius,c+Vector2.DOWN*radius,c+Vector2.LEFT*radius],color)
 
@@ -626,41 +663,16 @@ func _draw() -> void:
 		var bar := Rect2(pos,Vector2(width,high))
 		draw_rect(bar.grow(1),INK)
 		draw_rect(bar,Style.c("recess"))
-		var flash := 0.5+0.5*sin(elapsed*7)
-		var color := Style.side(u.side)
 		for i: int in u.hp:
-			var tint := color if i<u.hp-losses.get(id,0) else Style.c("paper").lerp(Style.c("b"),flash)
-			draw_rect(Rect2(pos+Vector2(i*width/10,0),Vector2(width/10-(0 if far_view else 1),high)),tint)
-		if u.hp<=3:
-			draw_rect(bar.grow(2),Color(Style.c("low"),0.45+0.55*absf(sin(elapsed*7))),false,2)
+			draw_rect(Rect2(pos+Vector2(i*width/10,0),Vector2(width/10-(0 if far_view else 1),high)),hp_segment(u,i))
+		var danger := danger_outline(u)
+		if danger.a>0:
+			draw_rect(bar.grow(2),danger,false,2)
 		if not far_view:
 			draw_rect(Rect2(pos+Vector2(width/2-1.5,0),Vector2(2,high)),Style.c("brass"))
-		if not far_view or hover==u.pos:
-			var badge := pos+Vector2(-8,2)
-			var roles := board_roles(u)
-			var hint: String = Style.terms.elements[lang][u.element()]+"\n"+Style.terms.inspect_tip[lang]
-			var glyph := badge+Vector2(-15,0)
-			for role: String in roles:
-				hint += "\n"+Style.terms.roles[lang][role]
-				role_glyph(glyph,role)
-				glyph.y -= 13
-			badge_tips.append({"rect":Rect2(badge-Vector2.ONE*8,Vector2.ONE*16),"hint":hint})
-			var key: String = Style.ELEMENTS[u.element()]
-			var tex := Style.icon(key)
-			if tile<52:
-				diamond(badge,4,Style.c(key))
-			elif tex:
-				draw_texture_rect(tex,Rect2(badge-Vector2.ONE*7,Vector2.ONE*14),false)
-			else:
-				diamond(badge,8,INK)
-				draw_colored_polygon([badge+Vector2(-5,-3),badge+Vector2(-2,0),badge+Vector2(0,-5),badge+Vector2(2,0),badge+Vector2(5,-3),badge+Vector2(4,3),badge+Vector2(-4,3)],Style.c(key))
 		var sprite := pieces[id].sprite
 		var top := lens.screen(sprite.global_position+Vector3.UP*pieces[id].idle_height*Piece.PIXEL*sprite.scale.y)
-		if u.master():
-			var mast := clampf(tile*0.42,16,30)
-			var tip := top+Vector2(-mast*0.85,-mast*0.2)
-			banner(tip,mast,u.side)
-			badge_tips.append({"rect":Rect2(tip+Vector2(-4,-2),Vector2(mast,mast)),"hint":Style.terms.master[lang]})
+		draw_badges(u,pos,top,tile)
 		if active==u and not preview:
 			var marker := Style.art("board_active_marker")
 			var drop := 0.0 if instant else 14*pow(maxf(0,1-marker_age/0.18),2)
@@ -681,7 +693,7 @@ func _draw() -> void:
 				else:
 					for i: int in 6:
 						var dir := Piece.direction(i)*lens.sign_x
-						diamond(c+Vector2(dir.x*0.55,dir.z*0.36)*tile,4,GOLD)
+						diamond(c+Vector2(dir.x*0.55,dir.z*0.36)*tile,4,Style.c("paper"))
 		if u.remaining>0:
 			var icon := Style.icon("status_"+Style.STATUS[u.flags&7])
 			var d := clampf(tile*0.24,14,22)
@@ -692,7 +704,7 @@ func _draw() -> void:
 			else:
 				diamond(loc,8,Style.c(Style.STATUS[u.flags&7]))
 			if hover==u.pos or tile>88:
-				caption(loc+Vector2(0,16),Style.terms.minutes[lang]%u.remaining,GOLD,11)
+				caption(loc+Vector2(0,16),Style.terms.minutes[lang]%u.remaining,Style.c("frost"),11)
 	if summoning:
 		draw_summons()
 	if shot_origin!=Grid.NONE and progress>=0.10 and progress<=Piece.IMPACT:

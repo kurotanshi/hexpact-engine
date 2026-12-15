@@ -32,6 +32,7 @@ var hot_since: float
 var pressed: Rect2
 var alpha := 1.0
 var interactive := true
+var primary_style := "button_primary"
 
 func faded(color: Color) -> Color:
 	return Color(color,color.a*alpha)
@@ -93,7 +94,7 @@ func plate(rect: Rect2, kind: String = "panel", edge: String = "brass") -> void:
 			draw_line(r.position+Vector2(6,r.size.y),r.end-Vector2(6,0),c("bronze"))
 			for x: float in [r.position.x+1,r.end.x-1]:
 				for y: float in [r.position.y+1,r.end.y-1]:
-					draw_circle(Vector2(x,y),1.45,c("gold"),true,-1,true)
+					draw_circle(Vector2(x,y),1.45,c("brass"),true,-1,true)
 
 func panel(x: float, y: float, width: float, height: float, kind: String = "panel") -> void:
 	offset = Vector2(x,y)
@@ -156,11 +157,11 @@ func button(value: String, x: float, y: float, w: float, h: float, click: Callab
 	if over and hot!=global:
 		hot = global
 		hot_since = elapsed
-	plate(r,"recess" if down else ("button_primary" if primary else ("button" if enabled else "inner")),"bronze" if not enabled else "brass")
+	plate(r,"recess" if down else (primary_style if primary else ("button" if enabled else "inner")),"bronze" if not enabled else "brass")
 	if danger and not down:
 		draw_rect(Rect2(offset+r.position,r.size).grow(-3),c("red"))
 	if over:
-		draw_rect(Rect2(offset+r.position,r.size).grow(-1),Color(c("gold"),1.0 if instant else minf(1,(elapsed-hot_since)/0.07)),false,1.5)
+		draw_rect(Rect2(offset+r.position,r.size).grow(-1),Color(c("frost"),1.0 if instant else minf(1,(elapsed-hot_since)/0.07)),false,1.5)
 	var d := minf(16 if w<82 else 22,h-6) if icon_id!="" and Style.icon(icon_id) else 0.0
 	if d>0:
 		icon(icon_id,x+5,y+(h-d)/2,d)

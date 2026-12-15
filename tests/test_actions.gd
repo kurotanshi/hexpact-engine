@@ -32,8 +32,14 @@ func test_summon() -> bool:
 			break
 	assert(found and s.created == [26,1] and s.mp[0] == 44)
 	activate(s, s.units[0])
-	assert(A.dismiss(s, 0, s.at(Vector2i.ONE).serial).ok)
+	var wounded: Unit = s.at(Vector2i.ONE)
+	wounded.hp = 1
+	assert(A.dismiss(s, 0, wounded.serial).ok and not wounded.alive())
+	assert(s.mp[0] == 44 and T.ready(s) == s.units[0])
 	assert(A.summon(s, 0, "earth_1", Vector2i.ONE).ok and s.created == [27,1])
+	var replacement: Unit = s.at(Vector2i.ONE)
+	assert(replacement.serial != wounded.serial and replacement.hp == 10)
+	assert(s.mp[0] == 28 and replacement.wait == 37)
 	activate(s, s.units[0])
 	return s.winner == State.ONGOING and A.wait(s, 0).ok
 

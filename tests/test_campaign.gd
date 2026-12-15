@@ -50,7 +50,11 @@ func test_progression() -> bool:
 		ui.campaign = campaign
 		ui.size = Vector2(1280,720)
 		ui._ready()
-		assert(ui.state.units[0].species==campaign.player(stage).creatures)
+		var expected: Array = campaign.player(stage).creatures
+		if stage.get("player_master","hero")!="hero":
+			expected = stage.get("player_creatures",expected)
+		assert(ui.state.units[0].species==expected)
+		assert(ui.state.units[1].species==stage.get("opponent_creatures",Campaign.masters[stage.opponent_id].creatures))
 		assert(ui.state.units[1].id==Campaign.masters[stage.opponent_id].class_id and ui.cpu[1])
 		ui.free()
 		campaign.complete(i)
@@ -63,6 +67,59 @@ func test_progression() -> bool:
 	if Campaign.Style.Pack.id!="demo":
 		return campaign.hero().creatures.size()==24
 	return campaign.hero().creatures==campaign.progress.unlocked
+
+func stage_rosters(stage: Dictionary) -> Array:
+	var original: Dictionary = Campaign.stages[0]
+	Campaign.stages[0] = stage
+	var ui := Battle.new()
+	ui.size = Vector2(1280,720)
+	ui.campaign = Campaign.new()
+	ui.campaign.start("female","Iris","class_00")
+	ui._ready()
+	Campaign.stages[0] = original
+	var rosters := [ui.state.units[0].species,ui.state.units[1].species]
+	ui.free()
+	return rosters
+
+func test_stage_rosters() -> bool:
+	var stage := {"id":"ford","player_master":"master_01","opponent_id":"master_02"}
+	var defaults := [Campaign.masters.master_01.creatures.duplicate(),Campaign.masters.master_02.creatures.duplicate()]
+	stage.player_creatures = ["water_6"]
+	stage.opponent_creatures = ["sky_6","earth_1"]
+	assert(stage_rosters(stage)==[stage.player_creatures,stage.opponent_creatures])
+	stage.erase("player_creatures")
+	stage.erase("opponent_creatures")
+	assert(stage_rosters(stage)==defaults)
+	stage.player_master = "hero"
+	stage.player_creatures = ["water_6"]
+	stage.opponent_creatures = []
+	return stage_rosters(stage)==[Campaign.masters.master_00.creatures,[]]
+
+func test_invalid_stage_roster() -> bool:
+	var stage := {"id":"ford","opponent_creatures":["earth_1","fire_7"]}
+	var message := Battle.roster_error(stage)
+	assert(message.contains("ford.opponent_creatures") and message.contains("fire_7"))
+	stage.opponent_creatures = []
+	stage.player_creatures = ["sky_0"]
+	assert(Battle.roster_error(stage).contains("sky_0"))
+	stage.player_creatures = "earth_1"
+	return Battle.roster_error(stage).contains("player_creatures")
+
+func test_skirmish_rosters() -> bool:
+	var ui := Battle.new()
+	ui.size = Vector2(1280,720)
+	ui._ready()
+	ui.choose_master(0,1)
+	for side: int in 2:
+		var master := ui.state.units[side]
+		assert(master.species.size()==24 and master.species==B.creatures.keys())
+		master.species = ["earth_1"]
+	ui.resume_data = Save.encode(ui.state)
+	assert(ui.setup())
+	for side: int in 2:
+		assert(ui.state.units[side].species==B.creatures.keys())
+	ui.free()
+	return true
 
 func test_placements() -> bool:
 	var s := battle()

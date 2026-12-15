@@ -32,6 +32,8 @@ class ThemeToolsTest(unittest.TestCase):
             settings = (target / "project.godot").read_text()
             self.assertIn('active="demo"', settings)
             self.assertIn('base="demo"', settings)
+            accent = packs.content(pack, "theme.json")["colors"]["accent"]
+            self.assertIn(f"accent-color:#{accent}", (target / "export_presets.cfg").read_text())
             self.assertEqual(set(packs.content(pack, "audio.json")["music"]), {"title"})
             self.assertEqual(packs.names(pack, "creatures.json")["sky_6"]["zh"], "sky_6")
             self.assertFalse((target / "themes/demo/art/samples").exists())

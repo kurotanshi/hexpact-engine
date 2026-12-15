@@ -31,7 +31,7 @@ func drawer_panel(kind: int) -> void:
 		detail(game.field.state.units[drawer_unit])
 	elif kind==Phase.SPELL:
 		panel(right-340,size.y-496,340,408,"drawer")
-		txt(t("cast"),16,21,214,16,"gold",false,"display")
+		txt(t("cast"),16,21,214,16,"paper",false,"display")
 		button(t("back"),264,10,62,23,game.back,false,true,"","",keycap("back"))
 		for i: int in game.actor.skills.size():
 			var id: String = game.actor.skills[i]
@@ -39,7 +39,7 @@ func drawer_panel(kind: int) -> void:
 			var ok := not interactive or not game.matches("cast",id).is_empty()
 			plate(Rect2(10,y,320,56),"button" if ok else "inner")
 			icon(id,18,y+11,32)
-			txt(game.spells[id].name[game.lang],56,y+12,124,13,"gold" if ok else "muted")
+			txt(game.spells[id].name[game.lang],56,y+12,124,13,"paper" if ok else "muted")
 			txt(spell_info(B.spells[id]),180,y+12,144,11,"paper" if ok else "muted")
 			paragraph(w("short_spells",i),55,y+22,267,2,11,"mist" if ok else "muted")
 			zone(Rect2(10,y,320,56),game.choose.bind("cast",id) if ok else Callable(),(t("picker_spell") if ok else t("unavailable"))+"\n"+Style.trajectory(B.spells[id],game.lang)+"   "+spell_info(B.spells[id]),"spell",id,Style.terms.hotkeys.numbers[i])
@@ -55,7 +55,7 @@ func detail(u: Unit) -> void:
 	var s := game.state
 	unit_icon(u,16,12,48)
 	zone(Rect2(16,12,48,48),Callable(),game.unit_name(u))
-	txt(game.unit_name(u),72,20,176,14,"gold")
+	txt(game.unit_name(u),72,20,176,14,"paper")
 	right_text(w("direction",u.facing),344,20,12,"mist")
 	zone(Rect2(248,8,96,24),Callable(),t("direction_label")+w("direction",u.facing))
 	txt(game.classes[u.id].name[game.lang] if u.master() else level_text(u),72,40,184,12,"mist")
@@ -95,17 +95,17 @@ func detail(u: Unit) -> void:
 				order += 1
 		txt(t("summon")+" %d %s    "%[row.summon_mp,t("mp")]+t("hourly_cost")+" %d   "%u.upkeep()+t("summon_order")+" %d"%order,16,139,328,14,"move")
 		zone(Rect2(15,125,328,30),Callable(),game.tip("order"))
-		txt(matchup(u.element()),18,443,324,14,"gold")
+		txt(matchup(u.element()),18,443,324,14,"frost")
 	detail_stats(u,18,161)
 	rect(16,211,328,1,c("bronze"))
 	icon("act_attack",16,220,22)
 	zone(Rect2(16,220,22,22),Callable(),t("attack")+" · "+Style.trajectory(u.basic(),game.lang))
-	txt(t("attack")+"   ·   "+(game.classes[u.id].weapon[game.lang] if u.master() else game.names[u.id].attack_name[game.lang]),46,231,296,15,"gold")
+	txt(t("attack")+"   ·   "+(game.classes[u.id].weapon[game.lang] if u.master() else game.names[u.id].attack_name[game.lang]),46,231,296,15,"paper")
 	glyphs(u.basic(),18,249)
 	rect(16,278,328,1,c("bronze"))
 	icon("act_cast",16,284,22)
 	zone(Rect2(16,284,22,22),Callable(),t("cast"))
-	txt(t("cast"),46,295,290,15,"gold")
+	txt(t("cast"),46,295,290,15,"paper")
 	if u.skills.is_empty():
 		txt(game.tip("none"),20,333,320,14,"mist")
 	elif u.master():
@@ -134,27 +134,30 @@ func filter_list(tab: int) -> void:
 	game.summon_tab = tab
 	game.scroll = 0
 	preview_id = ""
+	refresh_summon_list()
 	preview_summon("")
 
 func in_summon_tab(id: String) -> bool:
 	return game.summon_tab==0 or B.creatures[id].element==Style.ELEMENTS[game.summon_tab]
 
-func summons() -> void:
-	txt(t("summon")+"  ·  "+t("creature"),15,22,280,16,"gold",false,"display")
-	button(t("back"),305,11,61,24,game.back,false,true,"","",keycap("back"))
-	for i: int in 5:
-		var label := t("all") if i==0 else w("elements",i)
-		button(label,8+i*73,44,72,24,filter_list.bind(i),game.summon_tab==i,true,Style.ELEMENTS[i] if game.lang=="zh" else "",t("filter")+" · "+label)
+func refresh_summon_list() -> void:
 	summon_list.clear()
 	for id: String in game.actor.species:
 		if in_summon_tab(id):
 			summon_list.append(id)
 	summon_list.sort_custom(earlier)
+	game.scroll = clampi(game.scroll,0,maxi(0,summon_list.size()-VISIBLE_ROWS))
+
+func summons() -> void:
+	txt(t("summon")+"  ·  "+t("creature"),15,22,280,16,"paper",false,"display")
+	button(t("back"),305,11,61,24,game.back,false,true,"","",keycap("back"))
+	for i: int in 5:
+		var label := t("all") if i==0 else w("elements",i)
+		button(label,8+i*73,44,72,24,filter_list.bind(i),game.summon_tab==i,true,Style.ELEMENTS[i] if game.lang=="zh" else "",t("filter")+" · "+label)
 	var enemies := {}
 	for unit: Unit in game.state.units:
 		if unit.alive() and not unit.master() and unit.side!=game.actor.side:
 			enemies[unit.element()] = enemies.get(unit.element(),0)+1
-	game.scroll = clampi(game.scroll,0,maxi(0,summon_list.size()-VISIBLE_ROWS))
 	var show := mini(VISIBLE_ROWS,summon_list.size()-game.scroll)
 	for i: int in show:
 		var id: String = summon_list[i+game.scroll]
@@ -166,7 +169,7 @@ func summons() -> void:
 		portrait(id,false,17,y+5,44)
 		icon(["clock","day","night"][row.cycle],193,y+2,18)
 		icon("move_"+Style.MOVES[row.movement],213,y+2,18)
-		txt(game.names[id].name[game.lang],69,y+12,124,14,"gold")
+		txt(game.names[id].name[game.lang],69,y+12,124,14,"paper")
 		for j: int in 6:
 			var value: int = row.move if j==5 else row.levels[0][STAT_KEYS[j]]
 			var column := j%3
@@ -181,7 +184,7 @@ func summons() -> void:
 		txt(t("upkeep")+" %d"%row.upkeep,298,y+34,63,12,"upkeep",true)
 		var element := Style.ELEMENTS.find(row.element)
 		icon(row.element,17,y+69,18)
-		txt(w("elements",element),37,y+78,39,12,"gold")
+		txt(w("elements",element),37,y+78,39,12,"paper")
 		txt(matchup(element),79,y+78,167,12,"paper")
 		var strong: int = enemies.get(Combat.beats(element),0)
 		var weak: int = enemies.get(Combat.beats(element,true),0)
@@ -197,7 +200,7 @@ func summons() -> void:
 		zone(Rect2(11,y,355,ROW_HEIGHT-2),game.choose.bind("summon",id) if ok else Callable(),w("elements",element)+" · "+w("cycle",row.cycle)+" · "+w("movement",row.movement)+" · "+t("hourly_cost")+" %d"%row.upkeep+"\n"+(reason if not ok else game.tip("summon")),"summon",id)
 	if summon_list.size()>VISIBLE_ROWS:
 		var step := float(ROW_HEIGHT*VISIBLE_ROWS)/summon_list.size()
-		rect(368,85+game.scroll*step,3,VISIBLE_ROWS*step,c("gold"))
+		rect(368,85+game.scroll*step,3,VISIBLE_ROWS*step,c("frost"))
 	txt("%d / %d"%[game.scroll+show,summon_list.size()],14,470,340,12,"mist",true)
 	if interactive and preview_id!="" and B.creatures.has(preview_id):
 		var row: Dictionary = B.creatures[preview_id]

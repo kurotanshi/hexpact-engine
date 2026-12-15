@@ -46,7 +46,7 @@ func design() -> Theme:
 			if "hover" in key:
 				color = "hover"
 			if "pressed" in key:
-				color = "gold"
+				color = "accent"
 			if key == "disabled":
 				color = "ink"
 			skin.set_stylebox(key,type,box(Style.c(color),8))
@@ -89,7 +89,7 @@ func label(parent: Control, text: String, heading := false) -> Label:
 	var result := Label.new()
 	result.text = text
 	if heading:
-		result.add_theme_color_override("font_color",Style.c("gold"))
+		result.add_theme_color_override("font_color",Style.c("accent"))
 		result.add_theme_font_size_override("font_size",16)
 	parent.add_child(result)
 	return result
@@ -140,7 +140,7 @@ func _ready() -> void:
 	action(bar,"top","俯視  T").toggle_mode = true
 	action(bar,"validate","驗證")
 	var play := action(bar,"play","▶  試玩","Esc 返回編輯器")
-	play.add_theme_stylebox_override("normal",box(Style.c("gold"),10))
+	play.add_theme_stylebox_override("normal",box(Style.c("accent"),10))
 	play.add_theme_color_override("font_color",Style.c("ink"))
 	var body := row_in(self)
 	body.size_flags_vertical = SIZE_EXPAND_FILL
@@ -154,7 +154,7 @@ func _ready() -> void:
 	expand(status)
 	status.clip_text = true
 	footer.add_child(notice)
-	notice.add_theme_color_override("font_color",Style.c("gold"))
+	notice.add_theme_color_override("font_color",Style.c("accent"))
 	label(footer,"  右鍵取樣   ·   中鍵平移   ·   滾輪縮放")
 	choose_tile(0)
 

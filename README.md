@@ -1,6 +1,6 @@
 # Hexpact Engine
 
-Hexpact Engine 是用 Godot 4.8 製作的六角格即時制戰略遊戲引擎。戰鬥時間軸、電腦對手、3D 棋盤、像素角色、戰役、對話和存檔都能直接使用。內附的獨立主題《渡口試陣》有一關戰役、兩張遭遇戰地圖和六種陣獸。
+Hexpact Engine 是用 Godot 4.8 製作的六角格即時制戰略遊戲引擎。戰鬥時間軸、電腦對手、3D 棋盤、像素角色、戰役、對話和存檔都能直接使用。內附的獨立主題《渡口試陣》有一關戰役和兩張遭遇戰地圖。遭遇戰雙方都能召喚 24 種陣獸，其中 6 種有專屬圖像，其餘以元素棋子顯示。
 
 ## 試玩
 
@@ -59,6 +59,7 @@ godot --path . res://tools/map_editor/editor.tscn -- --theme=demo --map=res://th
 ```sh
 godot --headless --path . --script res://tests/run_tests.gd
 python3 tools/scenes.py --check
+python3 tools/roster_check.py  # 檢查戰役各關的召喚清單，可加 --theme=<id> 指定主題
 python3 -m unittest discover -s tests
 ```
 

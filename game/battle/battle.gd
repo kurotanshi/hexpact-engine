@@ -99,7 +99,8 @@ func _ready() -> void:
 	field.pointed.connect(inspect)
 	field.chosen.connect(select_cell)
 	resized.connect(layout)
-	setup()
+	if not setup():
+		return
 	if campaign or not resume_data.is_empty():
 		resume_data = {}
 		begin()
@@ -116,7 +117,18 @@ func word(key: String, index: int) -> String:
 func tip(key: String) -> String:
 	return Style.terms.tips[key][lang]
 
-func setup() -> void:
+static func roster_error(stage: Dictionary) -> String:
+	for key: String in ["opponent_creatures","player_creatures"]:
+		if not stage.has(key):
+			continue
+		if not stage[key] is Array:
+			return "%s.%s must be an array" % [stage.id,key]
+		for id: Variant in stage[key]:
+			if not id is String or not B.creatures.has(id):
+				return "%s.%s contains unknown creature %s" % [stage.id,key,id]
+	return ""
+
+func setup() -> bool:
 	phase = Phase.SETUP
 	settings = false
 	pause_pending = false
@@ -140,30 +152,45 @@ func setup() -> void:
 	field.losses.clear()
 	var board := Board.new()
 	var reinforcements: Array = []
+	var players: Array[Dictionary] = []
 	if campaign:
 		var stage: Dictionary = Campaign.stages[campaign.selected]
+		var problem := roster_error(stage)
+		if not problem.is_empty():
+			push_error(problem)
+			hud.hide()
+			return false
 		board = campaign.board_for(stage,MAPS[campaign.selected%MAPS.size()])
 		names[0] = campaign.player(stage)
 		names[1] = Campaign.masters[stage.opponent_id]
+		# The hero keeps the campaign unlocks even on stages with a guest roster.
+		var allies: Array = names[0].creatures
+		if stage.get("player_master","hero")!="hero":
+			allies = stage.get("player_creatures",allies)
+		players.append({"id":names[0].class_id,"species":allies})
+		players.append({"id":names[1].class_id,"species":stage.get("opponent_creatures",names[1].creatures)})
 		reinforcements = stage.get("reinforcements",[])
 		cpu = [false,true]
 	else:
 		board.read(Style.Pack.resolve("maps/%s.json" % MAPS[map_index]))
 		for side: int in 2:
 			names[side] = masters[selected[side]]
-	var players: Array = []
-	for side: int in 2:
-		var master: Dictionary = names[side]
-		players.append({"id":master.class_id,"species":master.creatures})
+			# Omitting species gives both skirmish sides the full balance roster.
+			players.append({"id":names[side].class_id})
 	state = State.new()
 	if not resume_data.is_empty():
 		state = Snapshot.decode(resume_data)
+		if not campaign:
+			for side: int in 2:
+				state.units[side].species = B.creatures.keys()
 		first_summon = state.units.size()==2
 	elif not state.setup(board,1,players,reinforcements):
 		push_error("Invalid loadout")
-		return
+		return false
 	field.load_board(state,names,true)
+	hud.show()
 	layout()
+	return true
 
 func sync_depth() -> void:
 	field.depth_mode = 0 if not depth_of_field else (2 if phase==Phase.PLAY else 1)
@@ -247,11 +274,11 @@ func inspect(p: Vector2i) -> void:
 	if phase==Phase.FACE:
 		if p!=Grid.NONE and p!=field.destination:
 			preview_face(Hex.direction(field.destination,p))
+	elif phase==Phase.ACTION and aim!=Grid.NONE:
+		if options.has(p) and p!=aim:
+			arm(p)
 	elif phase in [Phase.ACTION,Phase.TARGET]:
-		var shown := p
-		if phase==Phase.ACTION and aim!=Grid.NONE and not options.has(p):
-			shown = aim
-		highlight_area(shown)
+		highlight_area(p)
 	update_hold()
 	hud.queue_redraw()
 
@@ -593,8 +620,8 @@ func predict(center: Variant) -> void:
 		forecast.append(e)
 
 func restart() -> void:
-	setup()
-	begin()
+	if setup():
+		begin()
 
 func commit_action(facing: int) -> void:
 	if phase != Phase.FACE:
@@ -692,7 +719,7 @@ func play_events(old: State, events: Array, spell_area: Array[Vector2i] = []) ->
 						healed.append(unit.pos)
 				add_fx(unit.pos,"%+d" % e.delta,Style.c("b") if e.delta<0 else Style.c("gain"))
 			"status","expiry":
-				add_fx(state.units[e.unit].pos,word("status",e.get("mask",0)),Style.c("gold"))
+				add_fx(state.units[e.unit].pos,word("status",e.get("mask",0)),Style.c("spread"))
 			"capture":
 				add_fx(e.pos,term("claimed"),Style.side(e.side))
 			"summon":
@@ -700,14 +727,14 @@ func play_events(old: State, events: Array, spell_area: Array[Vector2i] = []) ->
 				if first_summon:
 					tutorial = "first"
 					first_summon = false
-				add_fx(state.units[e.unit].pos,term("summon"),Style.c("gold"))
+				add_fx(state.units[e.unit].pos,term("summon"),Style.c("summon"))
 			"death":
 				sound.emit("master_death" if state.units[e.unit].master() else "unit_death")
 				add_fx(state.units[e.unit].pos,term("fallen"),Style.c("paper"))
 			"sat":
 				if e.level>old.units[e.unit].level:
 					sound.emit("level_up")
-				add_fx(state.units[e.unit].pos,term("experience")+" %+d" % e.gain,Style.c("gold"))
+				add_fx(state.units[e.unit].pos,term("experience")+" %+d" % e.gain,Style.c("gain"))
 			"hour","finish":
 				var side: int = e.side if e.type == "hour" else state.units[e.unit].side
 				if e.type=="hour":

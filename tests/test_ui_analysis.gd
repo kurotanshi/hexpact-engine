@@ -89,17 +89,26 @@ func test_direct_attack_confirms_with_enter() -> bool:
 	ui.choose_map(1)
 	var archer := ui.state.create(0,"earth_3",Vector2i(11,5))
 	var target := ui.state.create(1,"water_1",Vector2i(9,4))
+	var other := ui.state.create(1,"earth_1",Vector2i(11,4))
 	activate(ui.state,archer)
 	ui.begin()
 	var destination := Vector2i(10,5)
 	ui.select_cell(destination)
-	ui.inspect(target.pos)
-	var expected_hp: int = ui.forecast[0].hp
+	ui.field.point(target.pos)
 	ui.select_cell(target.pos)
-	assert(ui.aim==target.pos and target.hp>expected_hp)
+	assert(ui.aim==target.pos and ui.options.has(other.pos))
+	ui.field.point(other.pos)
+	assert(ui.hud.quick_cell()==other.pos and ui.forecast[0].unit==other.serial)
+	assert(ui.selected_unit==other.serial and ui.field.losses.has(other.serial))
+	assert(not ui.field.losses.has(target.serial))
+	var expected_hp: int = ui.forecast[0].hp
+	assert(expected_hp<other.hp)
+	ui.field.point(Grid.NONE)
+	assert(ui.hud.quick_cell()==other.pos and ui.forecast[0].unit==other.serial)
+	ui.field.point(other.pos)
 	ui.key(KEY_ENTER)
-	assert(ui.phase!=Battle.Phase.ACTION and target.hp==expected_hp)
-	assert(archer.facing==H.direction(destination,target.pos))
+	assert(ui.phase!=Battle.Phase.ACTION and other.hp==expected_hp and target.hp==10)
+	assert(archer.facing==H.direction(destination,other.pos))
 	ui.free()
 	return true
 
@@ -248,6 +257,45 @@ func test_status_tide_and_cycle() -> bool:
 	assert(ui.hud.period_index(0)==4)
 	ui.hud.free()
 	ui.field.free()
+	ui.free()
+	return true
+
+class CommandPanel extends Battle.Hud:
+	var actions: Array[StringName] = []
+
+	func panel(_x: float, _y: float, _w: float, _h: float, _kind: String = "panel") -> void:
+		actions.clear()
+
+	func txt(_value: String, _x: float, _y: float, _width: float, _px: int = 13, _color: String = "paper", _center: bool = false, _role: String = "body") -> void:
+		pass
+
+	func button(_value: String, _x: float, _y: float, _w: float, _h: float, click: Callable,
+			_primary: bool = false, _enabled: bool = true, _icon: String = "", _hint: String = "",
+			_shortcut: String = "", _danger: bool = false) -> void:
+		actions.append(click.get_method())
+
+func test_analysis_menu_and_threat_toggle() -> bool:
+	var ui := Battle.new()
+	ui.size = Vector2(1280,720)
+	ui._ready()
+	ui.begin()
+	var panel := CommandPanel.new()
+	panel.game = ui
+	panel.commands(0)
+	assert(panel.actions.count(&"toggle_threat")==1 and panel.actions.has(&"menu_toggle"))
+	assert(not panel.actions.has(&"analyze") and not panel.actions.has(&"pin"))
+	panel.toggle_threat()
+	assert(ui.layer==Vector2i(ui.actor.serial,Zones.THREAT))
+	ui.field.point(ui.state.units[1].pos)
+	panel.toggle_threat()
+	assert(ui.layer==Grid.NONE)
+	panel.menu_toggle()
+	panel.commands(0)
+	assert(panel.actions.count(&"analyze")==10 and panel.actions.has(&"pin"))
+	assert(not panel.actions.has(&"toggle_threat"))
+	ui.back()
+	assert(not ui.analysis_menu)
+	panel.free()
 	ui.free()
 	return true
 

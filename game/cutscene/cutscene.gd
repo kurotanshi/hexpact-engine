@@ -437,7 +437,7 @@ func sparkle(pos: Vector3) -> void:
 	sparks.gravity = Vector3(0,-3,0)
 	var mote := BoxMesh.new()
 	mote.size = Vector3(0.06,0.12,0.06)
-	mote.material = Terrain.paint(Style.c("gold")*3.0,true)
+	mote.material = Terrain.paint(Style.c("accent")*3.0,true)
 	sparks.mesh = mote
 	land.add_child(sparks)
 	sparks.position = pos+Vector3.UP*0.5
@@ -665,7 +665,7 @@ func _draw() -> void:
 		draw_emote(entry)
 	if not line.is_empty() and present(line.speaker) and not emotes.any(func(e: Dictionary) -> bool: return e.who==line.speaker):
 		var tip := top_of(line.speaker)+Vector2(0,-12-3*sin(elapsed*5))
-		draw_colored_polygon(PackedVector2Array([tip,tip+Vector2(-7,-10),tip+Vector2(7,-10)]),c("gold"))
+		draw_colored_polygon(PackedVector2Array([tip,tip+Vector2(-7,-10),tip+Vector2(7,-10)]),c("accent"))
 		draw_polyline(PackedVector2Array([tip,tip+Vector2(-7,-10),tip+Vector2(7,-10),tip]),c("ink"),1.5,true)
 	# The veil hides the field but not the words, so a line can be read over black.
 	if veil>0.0:
@@ -692,9 +692,9 @@ func draw_title() -> void:
 	var stage: Dictionary = Campaign.stages[stage_index]
 	alpha = smoothstep(0.0,0.6,age)*(1.0-smoothstep(TITLE_TIME-0.8,TITLE_TIME,age))
 	offset = Vector2(32,24)
-	rect(0,0,3,44,c("gold"))
+	rect(0,0,3,44,c("accent"))
 	txt("%02d" % (stage_index+1),16,12,80,15,"mist",false,"display")
-	txt(stage.name[lang],16,34,520,26,"gold",false,"display")
+	txt(stage.name[lang],16,34,520,26,"accent",false,"display")
 	alpha = 1.0
 	offset = Vector2.ZERO
 
@@ -717,11 +717,11 @@ func draw_box() -> void:
 	var text: String = line.text
 	if id!="narrator":
 		plate(Rect2(left-10,-24,300,44),"panel")
-		txt(speaker_name(id),left+4,-2,276,20,"gold",false,"display")
+		txt(speaker_name(id),left+4,-2,276,20,"accent",false,"display")
 	paragraph(text.substr(0,int(shown)),left,34,width-left-40,4,22,"mist" if id=="narrator" else "paper")
 	if waiting and shown>=text.length():
 		var tip := offset+Vector2(width-34,BOX-24+3*sin(elapsed*6))
-		draw_colored_polygon(PackedVector2Array([tip,tip+Vector2(-8,-9),tip+Vector2(8,-9)]),c("gold"))
+		draw_colored_polygon(PackedVector2Array([tip,tip+Vector2(-8,-9),tip+Vector2(8,-9)]),c("accent"))
 
 func draw_emote(entry: Dictionary) -> void:
 	var id: String = entry.who
@@ -766,10 +766,10 @@ func draw_emote(entry: Dictionary) -> void:
 				draw_line(a,a+Vector2(corner.x*6,0),red,2.4)
 				draw_line(a,a+Vector2(0,corner.y*6),red,2.4)
 		"spark":
-			var gold := Color(c("gold"),fade)
+			var accent := Color(c("accent"),fade)
 			for i: int in 8:
 				var dir := Vector2.from_angle(i*TAU/8)
-				draw_line(center+dir*2.5,center+dir*(9.0 if i%2==0 else 5.5),gold,2)
+				draw_line(center+dir*2.5,center+dir*(9.0 if i%2==0 else 5.5),accent,2)
 
 # Lines heard so far, newest at the bottom. The scene holds still while it is open.
 func draw_log() -> void:
@@ -779,7 +779,7 @@ func draw_log() -> void:
 	var height := size.y-150
 	offset = Vector2((size.x-width)/2,84)
 	plate(Rect2(0,0,width,height),"drawer")
-	txt(t("log"),28,26,width-56,22,"gold",false,"display")
+	txt(t("log"),28,26,width-56,22,"accent",false,"display")
 	var row := 92.0
 	var rows := maxi(1,int((height-70)/row))
 	scroll = clampi(scroll,0,maxi(0,history.size()-rows))
@@ -791,7 +791,7 @@ func draw_log() -> void:
 		var id: String = entry.speaker
 		var current := i==history.size()-1
 		if id!="narrator":
-			txt(speaker_name(id),28,y+12,width-56,17,"gold" if current else "brass",false,"display")
+			txt(speaker_name(id),28,y+12,width-56,17,"accent" if current else "brass",false,"display")
 		paragraph(entry.text,28,y+28,width-56,2,18,"mist" if id=="narrator" else "paper")
 		if i<last-1:
 			rect(28,y+row-8,width-56,1,Color(c("brass"),0.35))

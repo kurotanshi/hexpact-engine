@@ -29,7 +29,7 @@ func _ready() -> void:
 func players() -> Array:
 	var result := []
 	for side: int in 2:
-		result.append({"id":roster[side].class_id,"species":roster[side].creatures})
+		result.append({"id":roster[side].class_id})
 	return result
 
 func play_state(model: Model) -> State:
@@ -229,4 +229,4 @@ func _draw() -> void:
 			for x: int in range(hover.x-r,hover.x+r+1):
 				var p := Vector2i(x,y)
 				if state.board.contains(p) and Hex.distance(p,hover) <= r:
-					outline(p,Color.WHITE if p == hover else GOLD,2 if p == hover else 1)
+					outline(p,Color.WHITE if p == hover else Style.c("accent"),2 if p == hover else 1)

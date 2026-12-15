@@ -147,7 +147,7 @@ func build(u: Unit, id: String, tint: Color) -> void:
 	tint_base = Style.side(u.side,false)
 	base = Terrain.paint(tint_base,true)
 	loop(0.56,0.09,base)
-	halo = loop(0.74,0.045,Terrain.paint(Style.c("gold"),true))
+	halo = loop(0.74,0.045,Terrain.paint(Style.c("paper"),true))
 	halo.visible = false
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -205,9 +205,9 @@ func mark(u: Unit, bright: bool, choosing: bool, active: bool, located: bool, ho
 	filter = Style.c(Style.STATUS[u.flags&7]) if u.remaining>0 else Color.WHITE
 	base.albedo_color = tint_base*(1.35 if bright else 1.0)
 	halo.visible = active or located
-	halo.material_override.albedo_color = Style.c("paper" if located else "gold")
+	halo.material_override.albedo_color = Style.c("gold" if active and not located else "paper")
 	arrow.scale = Vector3.ONE*(1.35 if choosing else 1.0)
-	arrow.material_override.albedo_color = Style.c("gold") if choosing else Color(Style.side(u.side),1.0 if bright else 0.78)
+	arrow.material_override.albedo_color = Style.c("gold") if active and choosing else Color(Style.side(u.side),1.0 if bright else 0.78)
 	arrow.material_override.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 
 func face(facing: int, sign_x: int) -> void:
@@ -282,7 +282,7 @@ func particles() -> void:
 	sparks.gravity = Vector3(0,-3,0)
 	var mote := BoxMesh.new()
 	mote.size = Vector3(0.065,0.13,0.065)
-	mote.material = Terrain.paint(Style.c("gold")*3.0,true)
+	mote.material = Terrain.paint(Style.c("summon")*3.0,true)
 	sparks.mesh = mote
 	add_child(sparks)
 	sparks.finished.connect(sparks.queue_free)

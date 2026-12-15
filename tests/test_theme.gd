@@ -115,6 +115,12 @@ func test_missing_assets() -> bool:
 	audio.free()
 	return true
 
+class PortraitProbe extends "res://game/battle/painter.gd":
+	var texture: Texture2D
+
+	func image(tex: Texture2D, _x: float, _y: float, _d: float, _pixel: bool = false) -> void:
+		texture = tex
+
 func test_demo_skirmish() -> bool:
 	if Pack.id!="demo":
 		return true
@@ -130,10 +136,28 @@ func test_demo_skirmish() -> bool:
 			assert(master.id==["master_00","master_01"][side])
 			assert(not Pack.asset("portraits",master.id).is_empty())
 			assert(not Pack.asset("avatars",master.id).is_empty())
-			for id: String in battle.state.units[side].species:
-				assert(not Pack.asset("sprites",id+"_motion").is_empty())
-				assert(battle.names[id].name.zh!=id)
+			assert(battle.state.units[side].species==Battle.B.creatures.keys())
 	battle.begin()
-	var ready := battle.actor!=null
+	battle.select_cell(battle.actor.pos)
+	battle.action(3)
+	assert(battle.hud.summon_list.size()==24)
+	var probe := PortraitProbe.new()
+	var missing := 0
+	for id: String in battle.hud.summon_list:
+		probe.portrait(id,false,0,0,44)
+		if Pack.asset("sprites",id+"_front").is_empty():
+			missing += 1
+			assert(battle.names[id].name.zh==id)
+			var unit := battle.state.create(0,id,Vector2i.ZERO)
+			var piece := Battle.Field.Piece.new()
+			piece.build(unit,id,Battle.Style.side(0))
+			piece.face(3,1)
+			assert(probe.texture==Battle.Style.token(unit.element()))
+			assert(piece.sprite.texture==probe.texture)
+			piece.free()
+		else:
+			assert(probe.texture==Battle.Style.art(id+"_front","sprites"))
+			assert(battle.names[id].name.zh!=id)
+	probe.free()
 	battle.free()
-	return ready
+	return missing==18

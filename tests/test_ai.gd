@@ -26,6 +26,7 @@ func test_large_timing() -> bool:
 func benchmark(dim: Vector2i, budget: int) -> bool:
 	var s: State = arena(dim)
 	for side: int in 2:
+		assert(s.units[side].species.size()==24)
 		for i: int in 9:
 			s.create(side, ["earth_1", "sky_2", "earth_4"][i % 3], Vector2i(5 + side * 5, i + 1))
 	s.units[4].pos = Vector2i(7, 6)
@@ -49,6 +50,15 @@ func benchmark(dim: Vector2i, budget: int) -> bool:
 			return false
 	print("CPU ", dim, ", 20 units, mean ", total / (1000.0 * actors.size()), " ms, peak ", peak / 1000.0, " ms")
 	return peak <= budget
+
+func test_full_roster_scores() -> bool:
+	var s := arena()
+	for side: int in 2:
+		s.units[side].adjustment = 39
+		s.mp[side] = s.units[side].stat("max_mp")
+		var scores := Score.new(s,side).species_scores()
+		assert(scores.size()==24 and scores.has_all(B.creatures.keys()))
+	return true
 
 func test_summon_and_rng() -> bool:
 	var s: State = arena()

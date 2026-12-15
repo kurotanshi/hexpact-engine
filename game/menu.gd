@@ -50,7 +50,7 @@ func reset() -> void:
 			slider.value = game.prefs[key]
 			slider.add_theme_stylebox_override("slider",Style.box("recess"))
 			slider.add_theme_stylebox_override("grabber_area",Style.box("brass"))
-			slider.add_theme_stylebox_override("grabber_area_highlight",Style.box("gold"))
+			slider.add_theme_stylebox_override("grabber_area_highlight",Style.box("accent"))
 			slider.tooltip_text = t(LABELS[i])
 			slider.value_changed.connect(game.volume.bind(key))
 			add_child(slider)
@@ -106,7 +106,7 @@ func _draw() -> void:
 		for i: int in 12:
 			var dir := Vector2.from_angle(i*TAU/12)
 			draw_line(origin+dir*238,origin+dir*358,Color(c("bronze"),gain),1,true)
-			draw_circle(origin+dir*358,3,Color(c("gold"),gain))
+			draw_circle(origin+dir*358,3,Color(c("accent"),gain))
 	draw_rect(background.grow(-18),c("bronze"),false,1)
 	match game.page:
 		"title": title()
@@ -115,19 +115,19 @@ func _draw() -> void:
 		"dialogue": dialogue()
 		"log":
 			panel(202,46,876,628,"drawer")
-			txt(t("log"),40,43,796,24,"gold",true)
+			txt(t("log"),40,43,796,24,"accent",true)
 			button(t("back"),298,545,280,46,game.back,false,true,"","",Style.terms.hotkeys.back)
 		"settings": settings()
 		"save","continue": slots()
 		"pause":
 			panel(382,132,516,456,"drawer")
-			txt(t("menu"),36,62,444,26,"gold",true)
+			txt(t("menu"),36,62,444,26,"accent",true)
 			for i: int in 4:
 				var actions := [game.resume,game.slot_page.bind("save"),game.show_page.bind("settings"),game.title]
 				button(t(["resume","save","settings","home"][i]),82,108+i*72,352,52,actions[i],i==0,true,"","",Style.terms.hotkeys.back if i==0 else "")
 	if game.notice!="":
 		offset = Vector2.ZERO
-		txt(t(game.notice),400,684,480,16,"gold",true)
+		txt(t(game.notice),400,684,480,16,"accent",true)
 
 func illustration(id: String,x: float,y: float,d: float) -> void:
 	var tex := Style.art(id,"portraits")
@@ -136,7 +136,7 @@ func illustration(id: String,x: float,y: float,d: float) -> void:
 
 func title() -> void:
 	illustration(Style.hero_id(game.gender,game.job),84,31,657)
-	txt(t("title"),658,135,528,58,"gold",true,"display")
+	txt(t("title"),658,135,528,58,"accent",true,"display")
 	var other: String = Style.terms.title["en" if game.prefs.lang=="zh" else "zh"]
 	txt(other,658,197,528,23,"mist",true,"display")
 	for i: int in 4:
@@ -152,7 +152,7 @@ func new_game() -> void:
 	var row: Dictionary = classes[job]
 	illustration(Style.hero_id(game.gender,job),110,42,607)
 	panel(564,36,656,648,"drawer")
-	txt(t("new"),40,35,560,26,"gold",false,"display")
+	txt(t("new"),40,35,560,26,"accent",false,"display")
 	txt(t("name"),40,84,64,16)
 	for i: int in 2:
 		var gender: String = ["male","female"][i]
@@ -165,7 +165,7 @@ func new_game() -> void:
 	rect(351,359,1,188,c("bronze"))
 	icon("act_attack",367,360,22)
 	zone(Rect2(367,360,22,22),Callable(),t("attack")+" · "+Style.trajectory(basic,lang))
-	txt(row.weapon[lang],395,371,218,16,"gold")
+	txt(row.weapon[lang],395,371,218,16,"accent")
 	txt(Style.trajectory(basic,lang),369,396,245,15)
 	var stats: Dictionary = B.classes[job].adjustments[B.tuning.adjustment]
 	txt(Style.terms.stat_names[lang][6]+"   "+str(stats.max_mp),369,422,245,15,"move")
@@ -230,7 +230,7 @@ func radar(job: String,lang: String) -> void:
 	draw_colored_polygon(shape,Color(c("move"),0.32))
 	if not prior.is_empty():
 		prior.append(prior[0])
-		draw_polyline(prior,Color(c("gold"),0.58),1.5,true)
+		draw_polyline(prior,Color(c("accent"),0.58),1.5,true)
 	shape.append(shape[0])
 	draw_polyline(shape,c("move"),2,true)
 	for i: int in 6:
@@ -241,7 +241,7 @@ func stages() -> void:
 	var done := game.story.selected==Campaign.stages.size()
 	var defeat := game.page=="defeat"
 	panel(96,59,1088,602,"drawer")
-	txt(t("campaign")+"   /   "+game.story.progress.name,48,53,690,25,"gold",false,"display")
+	txt(t("campaign")+"   /   "+game.story.progress.name,48,53,690,25,"accent",false,"display")
 	button(t("save"),720,32,156,44,game.slot_page.bind("save"))
 	button(t("home"),886,32,156,44,game.title)
 	for i: int in Campaign.stages.size():
@@ -251,9 +251,9 @@ func stages() -> void:
 			button("%02d"%(i+1),x,y,94,42,game.select_stage.bind(i),i==game.story.selected,true,"",t("choose_stage")+" · "+Campaign.stages[i].name[lang])
 		else:
 			plate(Rect2(x,y,94,42),"recess")
-			txt("%02d"%(i+1),x,y+21,94,17,"gold" if i==game.story.selected else "muted",true,"digits")
+			txt("%02d"%(i+1),x,y+21,94,17,"accent" if i==game.story.selected else "muted",true,"digits")
 	if done:
-		txt(t("cleared"),44,300,1000,40,"gold",true,"display")
+		txt(t("cleared"),44,300,1000,40,"accent",true,"display")
 	else:
 		var stage: Dictionary = Campaign.stages[game.story.selected]
 		var player := game.story.player(stage)
@@ -262,7 +262,7 @@ func stages() -> void:
 		portrait(opponent.id,true,906,246,124)
 		zone(Rect2(60,246,124,124),Callable(),player.name[lang])
 		zone(Rect2(906,246,124,124),Callable(),opponent.name[lang])
-		txt(stage.name[lang],192,256,704,30,"gold",true,"display")
+		txt(stage.name[lang],192,256,704,30,"accent",true,"display")
 		txt(player.name[lang]+"    ×    "+opponent.name[lang],192,311,704,20,"paper",true)
 		txt(stage.victory_condition[lang],192,356,704,17,"mist",true)
 		button(t("retry" if defeat else "start"),376,489,336,60,game.dialogue.bind("pre"),true)
@@ -289,13 +289,13 @@ func dialogue() -> void:
 	elif id!="narrator":
 		illustration(game.story.art_id() if id=="hero" else id,98,24,640)
 	var stage: Dictionary = Campaign.stages[game.story.selected]
-	txt("%02d   /   "%(game.story.selected+1)+stage.name[game.prefs.lang],642,131,544,29,"gold",true,"display")
+	txt("%02d   /   "%(game.story.selected+1)+stage.name[game.prefs.lang],642,131,544,29,"accent",true,"display")
 	var bottom := position.y/scale.y
 	button(t("log"),904,370+bottom,142,44,game.show_page.bind("log"))
 	button(t("skip"),1056,370+bottom,140,44,game.advance.bind(true),false,true,"","",Style.terms.hotkeys.back)
 	panel(74,433+bottom,1132,229,"drawer")
 	plate(Rect2(32,-28,390,54),"panel")
-	txt(speaker(id),46,-1,362,21,"gold",true,"display")
+	txt(speaker(id),46,-1,362,21,"accent",true,"display")
 	paragraph(line.text,46,46,1036,4,22)
 	txt("%02d  /  %02d"%[game.index+1,game.lines.size()],50,183,200,15,"mist")
 	button(t("next")+"   ›",872,160,214,46,game.advance,true,true,"","",Style.terms.hotkeys.next)
@@ -312,21 +312,21 @@ func setting_value(index: int) -> String:
 
 func settings() -> void:
 	panel(SETTINGS_ORIGIN.x,SETTINGS_ORIGIN.y,636,640,"drawer")
-	txt(t("settings"),40,40,556,27,"gold",true,"display")
+	txt(t("settings"),40,40,556,27,"accent",true,"display")
 	for i: int in SETTING_LABELS.size():
 		var label := t(SETTING_LABELS[i])
 		var row := 88+i*SETTINGS_STEP
 		txt(label,60,row+18,238,16)
 		var key: String = SETTING_KEYS[i]
 		if key in VOLUMES:
-			txt(setting_value(i),526,row+18,62,15,"gold")
+			txt(setting_value(i),526,row+18,62,15,"accent")
 		else:
 			button(setting_value(i),314,row,260,36,game.option.bind(key),false,true,"",t("change")+" · "+label)
 	button(t("back"),175,576,286,48,game.back,true,true,"","",Style.terms.hotkeys.back)
 
 func slots() -> void:
 	panel(232,78,816,564,"drawer")
-	txt(t(game.page),40,55,736,28,"gold",true,"display")
+	txt(t(game.page),40,55,736,28,"accent",true,"display")
 	for i: int in 4:
 		var id: String = Saves.SLOTS[i]
 		var data: Dictionary = game.slots[id]

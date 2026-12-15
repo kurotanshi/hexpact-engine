@@ -38,6 +38,76 @@ func test_ranged_attack_path() -> bool:
 	field.free()
 	return true
 
+class BadgeField extends Battle.Field:
+	var flags: Array[int] = []
+	var glyphs: Array[String] = []
+
+	func banner(_tip: Vector2, _height: float, side: int) -> void:
+		flags.append(side)
+
+	func role_glyph(_center: Vector2, role: String) -> void:
+		glyphs.append(role)
+
+	func diamond(_center: Vector2, _radius: float, _color: Color) -> void:
+		pass
+
+func test_master_flags_and_timeline_frames() -> bool:
+	var s := battle()
+	var field := BadgeField.new()
+	var creature := s.create(1,"earth_1",Vector2i.ZERO)
+	for tile: float in [24.0,48.0]:
+		field.flags.clear()
+		for u: Unit in s.units:
+			field.draw_badges(u,Vector2.ZERO,Vector2.UP,tile)
+		assert(field.flags==[0,1])
+	for master: Unit in [s.units[0],s.units[1]]:
+		assert(Battle.Hud.portrait_frame_width(master)==3)
+	assert(Battle.Hud.portrait_frame_width(creature)==1)
+	field.free()
+	return true
+
+func test_healer_glyph_at_both_zoom_levels() -> bool:
+	var s := battle()
+	var field := BadgeField.new()
+	for id: String in ["earth_5","water_5","sky_5"]:
+		var healer := s.create(0,id,Vector2i(0,0))
+		for tile: float in [24.0,48.0]:
+			field.glyphs.clear()
+			field.draw_badges(healer,Vector2.ZERO,Vector2.UP,tile)
+			assert(field.glyphs==["heal"])
+	field.free()
+	return true
+
+func test_critical_hp_and_active_colors() -> bool:
+	const Style = Battle.Style
+	var field := Battle.Field.new()
+	var gold := Style.c("gold")
+	for key: String in ["accent","low","move","summon","zoc",Style.ELEMENTS[0]]:
+		assert(Style.c(key)!=gold)
+	for u: Unit in battle().units:
+		u.hp = 4
+		assert(field.danger_outline(u).a==0)
+		u.hp = 3
+		field.elapsed = 0
+		var dim := field.danger_outline(u)
+		assert(dim.a>0 and Color(dim,1)==Style.c("low"))
+		assert(field.hp_segment(u,0)==Style.side(u.side))
+		field.elapsed = PI/14
+		assert(field.danger_outline(u).a>dim.a and field.hp_segment(u,0)==Style.side(u.side))
+		field.losses[u.serial] = u.hp
+		var predicted := field.hp_segment(u,0)
+		assert(predicted!=gold and (predicted.b>predicted.r)==(u.side==0))
+		var piece := Battle.Field.Piece.new()
+		piece.build(u,"missing",Style.side(u.side))
+		piece.mark(u,false,false,false,true,true,false,false)
+		assert(piece.halo.visible and piece.halo.material_override.albedo_color!=gold)
+		piece.mark(u,false,true,true,false,false,false,false)
+		assert(piece.halo.visible and piece.halo.material_override.albedo_color==gold)
+		assert(piece.arrow.material_override.albedo_color==gold)
+		piece.free()
+	field.free()
+	return true
+
 class MoteField extends Battle.Field:
 	var motes: Array[Vector2] = []
 
@@ -845,12 +915,29 @@ func test_summon_marks() -> bool:
 	return true
 
 func test_summon_order() -> bool:
-	var hud := Battle.Hud.new()
-	var ids: Array = B.creatures.keys()
-	ids.sort_custom(hud.earlier)
-	for i: int in range(1,ids.size()):
-		assert(B.creatures[ids[i-1]].summon_mp<=B.creatures[ids[i]].summon_mp)
-	hud.free()
+	var ui := Battle.new()
+	ui.size = Vector2(1280,720)
+	ui._ready()
+	ui.begin()
+	ui.select_cell(ui.actor.pos)
+	ui.change(Battle.Phase.SUMMON)
+	var hud := ui.hud
+	assert(hud.summon_list.size()==24)
+	var wheel := InputEventMouseButton.new()
+	wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
+	wheel.pressed = true
+	wheel.position = Vector2(20,hud.size.y-539+(hud.VISIBLE_ROWS-1)*hud.ROW_HEIGHT+10)
+	hud.zone(Rect2(wheel.position,Vector2(10,10)),Callable(),"","summon")
+	for tab: int in Battle.Style.ELEMENTS.size():
+		hud.filter_list(tab)
+		var ids := hud.summon_list
+		assert(ui.scroll==0 and ids.size()==(24 if tab==0 else 6))
+		for i: int in ids.size():
+			assert(tab==0 or B.creatures[ids[i]].element==Battle.Style.ELEMENTS[tab])
+			assert(i==0 or B.creatures[ids[i-1]].summon_mp<=B.creatures[ids[i]].summon_mp)
+			hud._gui_input(wheel)
+		assert(ui.scroll==ids.size()-hud.VISIBLE_ROWS and hud.preview_id==ids.back())
+	ui.free()
 	return true
 
 func test_summon_name_and_element_labels() -> bool:

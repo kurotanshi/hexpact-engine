@@ -2,7 +2,7 @@ extends "painter.gd"
 
 const Combat = preload("res://core/combat.gd")
 const BADGES := {"strong":"▲","weak":"▼","resisted":"◇","neutral":"="}
-const TINTS := {"strong":"move","weak":"b","resisted":"gold","neutral":"mist"}
+const TINTS := {"strong":"move","weak":"b","resisted":"spread","neutral":"mist"}
 var cycle_pinned := false
 const Battle = preload("battle.gd")
 const A = preload("analysis.gd")
@@ -82,7 +82,7 @@ func meter(i: int) -> void:
 	var deficit := s.mp[i]+net<0
 	var active := game.actor!=null and game.actor.side==i
 	panel(8 if i==0 else size.x-460,8,390,54)
-	unit_icon(u,6,5,44,active)
+	unit_icon(u,6,5,44,game.actor==u)
 	var hint: String = game.tip("flow")%[u.stat("magic"),gems,flow.income,flow.upkeep,flow.living.size()]
 	if deficit:
 		var alert := game.tip("deficit")%game.unit_name(flow.living[0])
@@ -113,8 +113,8 @@ func meter(i: int) -> void:
 		var f := minf(1,(elapsed-row[2])/0.28)
 		if f<1:
 			current = lerpf(row[0],row[1],f)
-			rect(56+f*158,23,2,10,c("gold"))
-			txt("%+d"%(row[1]-row[0]),264,33-16*f,52,14,"gold")
+			rect(56+f*158,23,2,10,c("frost"))
+			txt("%+d"%(row[1]-row[0]),264,33-16*f,52,14,"frost")
 	for j: int in 3:
 		var y: int = [23,35,43][j]
 		var height := 10 if j==0 else 6
@@ -142,9 +142,9 @@ func clock_panel() -> void:
 	var p := period_index(s.clock)
 	panel(size.x/2-180,8,344,54)
 	icon("clock",12,7,22)
-	txt(time_str(s.clock),40,18,70,17,"gold",false,"digits")
+	txt(time_str(s.clock),40,18,70,17,"frost",false,"digits")
 	if s.board.day_cycle_hours!=24 and p!=4:
-		txt("×%d"%(24/s.board.day_cycle_hours),112,17,50,13,"gold")
+		txt("×%d"%(24/s.board.day_cycle_hours),112,17,50,13,"paper")
 	icon(["period_twilight","day","period_twilight","night","indoor_light"][p],15,30,17)
 	txt(w("periods",p)+" · "+w("light",s.period()),40,38,125,13)
 	var hint := "%s %+d   %s %+d"%[w("cycle",1),B.cycle[1][s.period()],w("cycle",2),B.cycle[2][s.period()]]
@@ -220,7 +220,7 @@ func minimap() -> void:
 	var clipped := Geometry2D.intersect_polygons(outline,corners)
 	for polygon: PackedVector2Array in clipped:
 		polygon.append(polygon[0])
-		draw_polyline(polygon,c("gold"),1.5,true)
+		draw_polyline(polygon,c("paper"),1.5,true)
 	txt(t("north")+" ↑",16,16,48,12,"paper")
 	zone(Rect2(map_box.position-offset,map_box.size),Callable(),t("map_help"),"map")
 	var width := (dim.x-8)/4
@@ -241,7 +241,7 @@ func column_gap() -> int:
 	return clampi(int((size.y-720)/24)*8,0,32)
 
 func view_icon(index: int,center: Vector2) -> void:
-	var color := c("gold")
+	var color := c("frost")
 	if index==0:
 		draw_arc(center,7,-PI/2,PI,24,color,2,true)
 		draw_polyline([center+Vector2(-10,3),center+Vector2(-7,-1),center+Vector2(-3,3)],color,2,true)
@@ -263,6 +263,14 @@ func view_icon(index: int,center: Vector2) -> void:
 func map_pos(p: Vector2i) -> Vector2:
 	return map_origin+Vector2(Hex.doubled(p).x*Grid.HALF,p.y*1.5)*map_scale
 
+static func portrait_frame_width(u: Unit) -> int:
+	return 3 if u.master() else 1
+
+func timeline_portrait(u: Unit, x: float, y: float) -> void:
+	unit_icon(u,x,y,30)
+	var border := Rect2(offset+Vector2(x,y),Vector2(30,30)).grow(-1)
+	draw_rect(border,faded(Style.side(u.side)),false,portrait_frame_width(u))
+
 func timeline() -> void:
 	var left := 72 if collapsed else 520
 	var width := size.x-left-8
@@ -279,7 +287,7 @@ func timeline() -> void:
 	if slide>0 and completed>=0:
 		alpha = slide
 		plate(Rect2(7,5,84,54),"button")
-		unit_icon(game.state.units[completed],33,13,30)
+		timeline_portrait(game.state.units[completed],33,13)
 		alpha = 1.0
 	var x := 7.0+86*slide
 	var clock := game.state.clock
@@ -290,7 +298,7 @@ func timeline() -> void:
 		while hour_at<=clock+wait and x+42<width:
 			rect(x+20,5,1,52,c("brass"))
 			rect(x,20,40,22,c("panel"))
-			txt(time_str(hour_at),x,31,40,12,"gold",true)
+			txt(time_str(hour_at),x,31,40,12,"frost",true)
 			zone(Rect2(x,4,40,54),Callable(),time_str(hour_at)+" · "+w("periods",period_index(hour_at))+"\n"+t("gauge"))
 			if period_index(hour_at)!=period_index(hour_at-1):
 				icon("night" if period_index(hour_at)==3 else "day",x+13,4,14)
@@ -303,14 +311,14 @@ func timeline() -> void:
 		var d := 84 if i==0 else 76
 		if hour_at<=clock+wait or x+d>width-4:
 			break
-		var active := i==0 and game.phase!=Phase.PLAY
+		var active := u==game.actor and game.phase!=Phase.PLAY
 		plate(Rect2(x,5,d,54),"button","gold" if active else "bronze")
 		rect(x+5,6,d-10,3,Style.side(u.side))
 		if u.master():
 			draw_rect(Rect2(offset+Vector2(x-1,3),Vector2(d+2,58)),Style.side(u.side),false,3)
 		if active:
 			draw_rect(Rect2(offset+Vector2(x+2,7),Vector2(d-4,50)),c("gold"),false,1)
-		unit_icon(u,x+d/2-15,10,30)
+		timeline_portrait(u,x+d/2-15,10)
 		if not u.master():
 			icon(Style.ELEMENTS[u.element()],x+d-19,25,14)
 		if u.remaining>0:
@@ -364,14 +372,20 @@ func hp_bar(x: float,y: float,width: float,u: Unit,after: int) -> void:
 			color = c("gain" if after>u.hp else "attack")
 		rect(x+i*width/10,y,width/10-1,8,color)
 
+func quick_cell() -> Vector2i:
+	var f := game.field
+	if game.phase==Phase.ACTION and game.aim!=Grid.NONE:
+		return game.aim
+	if f.located>=0:
+		return f.state.units[f.located].pos
+	if f.hover==Grid.NONE and game.actor:
+		return f.state.units[game.subject()].pos
+	return f.hover
+
 func quick(y: float) -> void:
 	var f := game.field
 	var s := f.state
-	var p := f.hover
-	if f.located>=0:
-		p = s.units[f.located].pos
-	elif p==Grid.NONE and game.actor:
-		p = s.units[game.subject()].pos
+	var p := quick_cell()
 	if not s.board.contains(p):
 		return
 	panel(size.x-264,y,256,208)
@@ -380,7 +394,7 @@ func quick(y: float) -> void:
 	var name_text := t("crystal") if s.board.crystal(p) else w("terrain",tile)
 	image(Terrain.top(tile),8,8,32)
 	image(Style.art("frame_portrait_ring"),8,8,32)
-	txt(name_text,48,16,128,14,"gold")
+	txt(name_text,48,16,128,14,"paper")
 	right_text("(%d, %d)"%[p.x,p.y],248,16,12,"mist")
 	var damage := t("damage")%[s.board.elevation(p),B.terrain[tile].damage_pct]
 	txt(damage,48,34,200,12)
@@ -399,7 +413,7 @@ func quick(y: float) -> void:
 	rect(8,48,240,1,c("bronze"))
 	if not u:
 		zone(Rect2(8,56,240,144),Callable(),game.tip("move_cost"))
-		txt(t("landing"),8,72,240,16,"gold")
+		txt(t("landing"),8,72,240,16,"move")
 		for i: int in Style.MOVES.size():
 			var cost := Movement.cost(tile,{"movement":i},true)
 			# Pair the two walking and swimming variants vertically.
@@ -462,17 +476,17 @@ func cycle_ring(center: Vector2,radius: float,d: float) -> void:
 		var pos := center+Vector2.from_angle(angle)*radius
 		icon(Style.ELEMENTS[element],pos.x-d/2,pos.y-d/2,d)
 		var end := angle+TAU/B.elements.size()-gap
-		draw_arc(offset+center,radius,angle+gap,end,16,faded(c("gold")),1.5,true)
+		draw_arc(offset+center,radius,angle+gap,end,16,faded(c("neutral")),1.5,true)
 		var normal := Vector2.from_angle(end)
 		var tip := offset+center+normal*radius
 		var base := tip-normal.orthogonal()*d*0.25
-		draw_colored_polygon([tip,base+normal*d*0.15,base-normal*d*0.15],faded(c("gold")))
+		draw_colored_polygon([tip,base+normal*d*0.15,base-normal*d*0.15],faded(c("neutral")))
 		angle += TAU/B.elements.size()
 		element = Combat.beats(element)
 
 func cycle_panel(x: float,y: float) -> void:
 	panel(x,y,190,174,"drawer")
-	txt(t("cycle_title"),8,17,174,15,"gold",true)
+	txt(t("cycle_title"),8,17,174,15,"paper",true)
 	cycle_ring(Vector2(95,79),34,26)
 	zone(Rect2(6,28,178,142),Callable(),game.tip("element"))
 	for i: int in BADGES.size():

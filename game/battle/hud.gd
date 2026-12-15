@@ -2,6 +2,9 @@ extends "hud_drawers.gd"
 
 var tray_missing := false
 
+func _init() -> void:
+	primary_style = "move"
+
 func refresh() -> void:
 	queue_redraw()
 	for child: Node in get_children():
@@ -22,6 +25,8 @@ func refresh() -> void:
 		drawer_start = elapsed
 		drawer = next
 		preview_id = ""
+		if drawer==Phase.SUMMON:
+			refresh_summon_list()
 	forecast_scroll = 0
 
 func picker(items: Array, index: int, y: float, callback: Callable, hint: String) -> void:
@@ -60,11 +65,11 @@ func setup_choices() -> void:
 
 func setup_screen() -> void:
 	panel(8,8,400,58)
-	txt(t("title"),16,29,240,27,"gold",false,"display")
+	txt(t("title"),16,29,240,27,"paper",false,"display")
 	button(t("language"),272,12,112,34,game.toggle,false,true,"",t("switch_language"),keycap("language"))
 	button(t("back"),410,12,110,34,game.menu_requested.emit,false,true,"",t("home"),keycap("back"))
 	panel(size.x-416,8,408,704,"drawer")
-	txt(t("skirmish"),20,38,360,24,"gold",false,"display")
+	txt(t("skirmish"),20,38,360,24,"paper",false,"display")
 	txt(t("battlefield"),20,88,360,16,"mist")
 	for i: int in 2:
 		var master: Dictionary = game.names[i]
@@ -73,13 +78,11 @@ func setup_screen() -> void:
 		txt("P%d    "%(i+1)+game.classes[master.class_id].name[game.lang],82,y+26,189,17,"a" if i==0 else "b")
 		zone(Rect2(20,y,54,54),Callable(),master.name[game.lang])
 		button(t("computer") if game.cpu[i] else t("human"),275,y+8,112,38,game.toggle_cpu.bind(i),game.cpu[i],true,"",t("controller"))
-		var roster: PackedStringArray = []
-		for id: String in master.creatures:
-			roster.append(game.names[id].name[game.lang])
-		paragraph("  ·  ".join(roster),20,y+114,368,4,14,"mist")
+		var count := game.state.units[i].species.size()
+		txt(t("creature")+"   ·   "+t("all")+"  (%d)"%count,20,y+139,368,16,"mist")
 	button(t("start"),20,638,368,46,game.begin,true)
 	panel(8,size.y-70,848,62)
-	txt(map_name+"   %d × %d"%[game.state.board.size.x,game.state.board.size.y],18,31,388,19,"gold")
+	txt(map_name+"   %d × %d"%[game.state.board.size.x,game.state.board.size.y],18,31,388,19,"paper")
 	txt(t("goal"),414,31,400,15,"mist")
 
 func _process(delta: float) -> void:
@@ -192,12 +195,12 @@ func board_facing(center: Vector2, safe: Rect2) -> void:
 		var box := Rect2(pos-Vector2(16,16),Vector2(32,32))
 		zone(box,game.commit_action.bind(dir),w("direction",dir),"facing",dir,Style.terms.hotkeys.direction[i])
 		var selected := field.active.facing==dir
-		plate(box,"button_primary" if selected else "button")
+		plate(box,primary_style if selected else "button")
 		var arrow := pos.normalized()
 		var side := arrow.orthogonal()*7
 		var tip := offset+pos+arrow*8
 		var base := offset+pos-arrow*5
-		draw_colored_polygon([tip,base+side,offset+pos-arrow*2,base-side],c("ink" if selected else "gold"))
+		draw_colored_polygon([tip,base+side,offset+pos-arrow*2,base-side],c("ink" if selected else "paper"))
 
 func action_buttons(board_width: int = 0) -> void:
 	var master := game.actor.master()
@@ -226,7 +229,7 @@ func action_buttons(board_width: int = 0) -> void:
 func commands(y: float) -> void:
 	panel(size.x-264,y,256,232)
 	if game.phase==Phase.PLAY:
-		paragraph(game.message,16,16,224,6,14,"gold")
+		paragraph(game.message,16,16,224,6,14,"paper")
 		return
 	var u := game.actor
 	var step := game.phase
@@ -247,7 +250,7 @@ func commands(y: float) -> void:
 		button(t("clear"),132,200,116,24,game.clear_analysis,false,true,"",t("clear_tip"),keycap("clear"))
 		return
 	if step==Phase.MOVE:
-		txt(t("destination"),8,52,240,14,"gold")
+		txt(t("destination"),8,52,240,14,"move")
 		button(t("stay"),8,72,240,24,game.key.bind(KEY_S),true,true,"act_move",t("move_tip"),keycap("stay"))
 	elif step==Phase.ACTION:
 		attack_line(game.title_for({"kind":"attack"}),u.basic())
@@ -258,7 +261,7 @@ func commands(y: float) -> void:
 		if p!=null:
 			var victim := game.draft.at(p)
 			summary += " → "+(game.unit_name(victim) if victim else str(p))
-		paragraph(summary,8,36,240,2,12,"gold")
+		paragraph(summary,8,36,240,2,12,"paper")
 		var nearest: Unit
 		for enemy: Unit in game.draft.units:
 			if enemy.alive() and enemy.side!=u.side and (not nearest or Hex.distance(enemy.pos,game.field.destination)<Hex.distance(nearest.pos,game.field.destination)):
@@ -290,7 +293,7 @@ func attack_line(title: String,e: Dictionary) -> void:
 	var reach := t("adjacent") if e.is_empty() else Style.trajectory(e,game.lang)
 	if not e.is_empty() and e.mode<=3:
 		reach = t("reach")%(1 if e.mode==0 else e.range)
-	txt(title,8,52,168,14,"gold")
+	txt(title,8,52,168,14,"paper")
 	right_text(reach,248,52,12,"mist")
 	zone(Rect2(8,40,240,24),Callable(),title+" · "+target_range(e))
 
@@ -321,7 +324,7 @@ func forecast_panel() -> void:
 	var victim: Unit = game.draft.units[result.unit]
 	var hint := game.unit_name(victim)+"\n"+" · ".join(modifiers(result,true))
 	if game.forecast.size()>1:
-		right_text("↕  %d / %d"%[forecast_scroll+1,game.forecast.size()],248,76,12,"gold")
+		right_text("↕  %d / %d"%[forecast_scroll+1,game.forecast.size()],248,76,12,"frost")
 		hint += "\n"+t("targets_scroll")
 	unit_icon(victim,8,96,32)
 	txt(game.unit_name(victim),48,100,152,12)
@@ -341,7 +344,7 @@ func forecast_panel() -> void:
 			x = 8
 			y += 32
 		rect(x,y,width,24,c("inner"))
-		txt(label,x,y+12,width,12,TINTS[result.affinity] if x==8 and y==136 and result.affinity!="neutral" else "gold",true)
+		txt(label,x,y+12,width,12,TINTS[result.affinity] if x==8 and y==136 and result.affinity!="neutral" else "paper",true)
 		x += width+8
 	zone(Rect2(8,64,240,136),Callable(),hint+"\n"+(t("forecast_help") if e.kind==0 else game.tip("target")),"forecast")
 
@@ -368,7 +371,7 @@ func capsules() -> void:
 		if key.y!=A.FOES:
 			label += " · "+game.unit_name(game.field.state.units[key.x])
 		zone(Rect2(6,4,262,24),Callable(),label+"\n"+Style.terms.tips.analyses[game.lang][key.y])
-		txt(label,31,16,236,13,["move","attack","magic","spread","gold","b","attack","magic","gold","b"][key.y])
+		txt(label,31,16,236,13,["move","attack","magic","spread","neutral","b","attack","magic","neutral","b"][key.y])
 		button(t("remove"),270,5,60,22,unpin.bind(key),false,true,"",t("remove_layer"))
 		button(t("clear"),333,5,56,22,game.clear_analysis,false,true,"",t("clear_tip"),keycap("clear"))
 		y += 36
@@ -428,7 +431,7 @@ func advisor() -> void:
 		panel(8,size.y-72,504,64)
 		image(portrait_tex,4+shake,4,56)
 		zone(Rect2(4,4,56,56),Callable(),t("advisor"))
-		txt(t("advisor"),66,14,380,13,"low" if mood=="warn" else "gold")
+		txt(t("advisor"),66,14,380,13,"low" if mood=="warn" else "frost")
 		alpha = minf(1,age/0.09)
 		paragraph(text,66,22,426,2,13,"paper")
 		alpha = 1.0
@@ -460,7 +463,7 @@ func dialog() -> void:
 		panel(size.x/2-180,size.y/2-84,360,168,"drawer")
 		var u: Unit = game.state.units[game.dismiss_id]
 		var upkeep: int = T.economy(game.state,u.side).upkeep
-		txt(t("dismiss")+"  "+game.unit_name(u)+"  "+t("level")+" %d ?"%u.level,15,31,330,17,"gold",true)
+		txt(t("dismiss")+"  "+game.unit_name(u)+"  "+t("level")+" %d ?"%u.level,15,31,330,17,"paper",true)
 		txt(t("hourly_cost")+"  %d  →  %d"%[upkeep,upkeep-u.upkeep()],16,62,328,16,"paper",true)
 		txt(t("refund"),15,89,330,13,"b",true)
 		button(t("dismiss"),18,111,167,39,game.confirm_dismiss,false,true,"","",keycap("confirm"),true)
@@ -468,12 +471,12 @@ func dialog() -> void:
 		return
 	if game.phase==Phase.END:
 		panel(size.x/2-220,size.y/2-130,440,260,"drawer")
-		txt(t("wins")%(game.state.winner+1),15,56,410,28,"gold",true,"display")
+		txt(t("wins")%(game.state.winner+1),15,56,410,28,"paper",true,"display")
 		button(t("rematch"),34,112,372,44,game.restart,true)
 		button(t("setup"),34,171,372,44,game.setup)
 	else:
 		panel(size.x/2-220,size.y/2-168,440,336,"drawer")
-		txt(t("settings"),18,32,404,20,"gold",true,"display")
+		txt(t("settings"),18,32,404,20,"paper",true,"display")
 		button(t("menu"),34,64,372,38,game.menu_requested.emit,true)
 		button(t("compact"),34,112,180,38,setting.bind(0),game.compact,true,"",t("change")+" · "+t("scale"))
 		button(t("instant"),220,112,186,38,setting.bind(1),instant,true,"",t("change")+" · "+t("instant"))

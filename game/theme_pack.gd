@@ -8,6 +8,10 @@ static var fallback: String = id if manifest.get("standalone",false) else defaul
 static var base: Dictionary = json_at(path(fallback,"theme.json"))
 static var config: Dictionary = base if id==fallback else dictionary("theme.json")
 
+static func _static_init() -> void:
+	# Older standalone packs have no separate UI accent.
+	config.colors.get_or_add("accent",config.colors.frost)
+
 static func default_theme() -> String:
 	var pack: String = ProjectSettings.get_setting("themes/base","demo")
 	return pack if FileAccess.file_exists(path(pack,"pack.json")) else "demo"
