@@ -8,6 +8,7 @@ const CREATURE := 0x4000
 var serial: int
 var side: int
 var id: String
+var master_id: String
 var pos: Vector2i
 var facing: int
 var flags: int
@@ -25,6 +26,7 @@ func clone() -> PactUnit:
 	copy.serial = serial
 	copy.side = side
 	copy.id = id
+	copy.master_id = master_id
 	copy.pos = pos
 	copy.facing = facing
 	copy.flags = flags

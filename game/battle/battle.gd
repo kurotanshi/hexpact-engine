@@ -98,7 +98,7 @@ var click_attack := false
 var depth_of_field := true
 
 func _ready() -> void:
-	for id: String in Style.Pack.manifest.get("skirmish_masters",Campaign.masters.keys()):
+	for id: String in Style.Pack.skirmish_ids:
 		masters.append(Campaign.masters[id])
 	classes = Style.Pack.records("classes")
 	names = Style.Pack.records("creatures")
@@ -194,6 +194,8 @@ func setup() -> bool:
 		players.append({"id":names[1].class_id,"species":stage.get("opponent_creatures",names[1].creatures),
 			"adjustment":int(stage.get("opponent_adjustment",B.tuning.adjustment))})
 		for side: int in 2:
+			if B.added_master(names[side].id):
+				players[side].master_id = names[side].id
 			if names[side].has("skills"):
 				players[side].skills = names[side].skills
 		reinforcements = stage.get("reinforcements",[])

@@ -12,6 +12,7 @@ static var base: Dictionary = json_at(path(fallback,"theme.json"))
 static var config: Dictionary = base if id==fallback else dictionary("theme.json")
 
 static var skirmish_adjustment: int = B.tuning.adjustment
+static var skirmish_ids: Array[String] = []
 static var balance_error: String = load_rules()
 
 static func load_rules() -> String:
@@ -19,7 +20,23 @@ static func load_rules() -> String:
 	if not value is int or B.adjustment(value)<0:
 		return path(id,"pack.json")+" skirmish_adjustment must be an integer from 0 to 39"
 	skirmish_adjustment = value
-	return B.load_balance(path(id,"balance"))
+	var error := B.load_balance(path(id,"balance"))
+	if not error.is_empty():
+		return error
+	var roster: Variant = manifest.get("skirmish_masters",B.masters.keys())
+	var playable: Array[String] = []
+	var seen := {}
+	if roster is Array:
+		for key: Variant in roster:
+			if not key is String or not B.masters.has(key) or seen.has(key):
+				return path(id,"pack.json")+" invalid or duplicate skirmish master "+str(key)
+			seen[key] = true
+			if B.masters[key].get("skirmish",true):
+				playable.append(key)
+	if playable.size()<2:
+		return path(id,"pack.json")+" needs at least two playable skirmish masters"
+	skirmish_ids = playable
+	return ""
 
 static var terms: Dictionary = dictionary("terms.json")
 

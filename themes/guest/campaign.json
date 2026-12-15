@@ -1,0 +1,9 @@
+[
+  {
+    "id":"ford",
+    "name":{"zh":"霧岸試煉","en":"Trial at the Mistbank"},
+    "opponent_id":"master_17",
+    "victory_condition":{"zh":"擊倒對方陣師","en":"Defeat the opposing strategist"},
+    "unlock_creatures":[]
+  }
+]
