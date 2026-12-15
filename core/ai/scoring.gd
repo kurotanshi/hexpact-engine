@@ -55,7 +55,7 @@ func _init(state: State, actor: int) -> void:
 		reserve = mini(master.stat("max_mp"), load_mp + highest)
 		income = master.stat("magic") * (2 + s.board.owners.values().count(u.side)) - upkeep
 	else:
-		# A third-party pool never refills, so only affordability limits spending.
+		# Third parties cast for free, so penalty() never charges them.
 		income = 1
 	for y: int in s.board.size.y:
 		for x: int in s.board.size.x:
@@ -101,6 +101,8 @@ func facing(cmd: Dictionary) -> int:
 
 # §8.2. Only affordable actions reach this function during generation.
 func penalty(cost: int, extra: int) -> int:
+	if u.side >= 2:
+		return 0
 	var left: int = s.mp[u.side] - cost
 	if left < 0:
 		return -2000000000
@@ -170,7 +172,7 @@ func area_targets() -> Dictionary:
 		if not B.spells.has(id):
 			continue
 		var effect: Dictionary = B.spells[id]
-		if effect.radius == 0 or effect.mode == 4 or effect.mp > s.mp[u.side]:
+		if effect.radius == 0 or effect.mode == 4 or s.price(u.side, effect) > s.mp[u.side]:
 			continue
 		# Targeted area spells have radius one. A center must hit
 		# an enemy and beat waiting even before possible self damage.

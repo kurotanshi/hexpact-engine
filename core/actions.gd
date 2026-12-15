@@ -137,7 +137,7 @@ static func _resolve(s: State, events: Array) -> void:
 		events.append({"type":"summon", "unit":summoned.serial, "wait":summoned.wait})
 	elif kind in ["cast", "attack"]:
 		var effect: Dictionary = B.spells[id] if kind == "cast" else u.basic()
-		s.mp[u.side] -= effect.mp
+		s.mp[u.side] -= s.price(u.side, effect)
 		gain = Spells.resolve(s, u, effect, target, events)
 	Growth.award(u, gain, events)
 	# D-2: only the actor's final tile triggers terrain effects.
@@ -186,7 +186,7 @@ static func legal_actions(s: State, actor: int, costs: Dictionary = {}, include_
 	return result
 
 static func add_targets(s: State, u: Unit, effect: Dictionary, result: Array[Dictionary], centers: Dictionary = {}) -> void:
-	if effect.mp > s.mp[u.side]:
+	if s.price(u.side, effect) > s.mp[u.side]:
 		return
 	var targets: Array = []
 	if effect.mode == 5:

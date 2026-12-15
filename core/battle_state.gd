@@ -24,8 +24,11 @@ var multiplier: Variant = B.tuning.event_multiplier # D-8
 # Parsed from board.parties. Team i plays side 2 + i and never changes after setup.
 var teams: Array[Dictionary] = []
 
-# Skirmishes use the complete roster on both sides.
+# Skirmishes use the complete roster on both sides and never include third parties.
 func setup_skirmish(map: Board, seed_value: int, first: Variant, second: Variant, index: int = B.tuning.adjustment) -> bool:
+	if not map.parties.is_empty():
+		map = map.clone()
+		map.parties = []
 	var players: Array[Dictionary] = []
 	for master: Variant in [first,second]:
 		var player := {"id":master.get("class_id") if master is Dictionary else master,"adjustment":index}
@@ -107,9 +110,9 @@ func setup(map: Board, seed_value: int, players: Array, reinforcements: Array = 
 				placed.erase(id)
 			elif not place(0, id, nearest_free(id)):
 				return reject_setup("No free tile for reinforcement %s" % id)
-	# Third parties pay nothing to either master and keep their own MP pool.
+	# Third parties pay nothing and cast for free. Their MP entry stays 0.
 	for team: Dictionary in teams:
-		mp.append(team.mp)
+		mp.append(0)
 		created.append(0)
 	for i: int in teams.size():
 		if teams[i].arrival <= clock and not arrive(i, [], true):
@@ -202,9 +205,8 @@ static func parse_teams(parties: Variant, start_time: int, size: Vector2i) -> Va
 		if not ai is String or ai not in AI_MODES:
 			return name + " ai must be one of %s" % str(AI_MODES)
 		var delay: Variant = entry.get("arrive_after", 0)
-		var pool: Variant = entry.get("mp", 0)
-		if not delay is int or delay < 0 or not pool is int or pool < 0:
-			return name + " arrive_after and mp must be non-negative integers"
+		if not delay is int or delay < 0:
+			return name + " arrive_after must be a non-negative integer"
 		if not entry.get("captures", false) is bool or not entry.get("color", "") is String:
 			return name + " captures must be a boolean and color a string"
 		var members: Variant = entry.get("units")
@@ -219,7 +221,7 @@ static func parse_teams(parties: Variant, start_time: int, size: Vector2i) -> Va
 			if not facing is int or facing < 0 or facing >= 6:
 				return name + " has an invalid facing %s" % str(member)
 		result.append({"allied":-1 if allied == null else allied, "ai":ai, "arrival":start_time + delay,
-			"mp":pool, "captures":entry.get("captures", false), "units":members})
+			"captures":entry.get("captures", false), "units":members})
 	return result
 
 # The master side a side fights for, or -1 for a team hostile to both.
@@ -234,6 +236,10 @@ func claimant(side: int) -> int:
 	if side < 2:
 		return side
 	return camp(side) if teams[side - 2].captures else NO_CLAIM
+
+# Third parties cast for free. Masters and their creatures pay from the master's MP.
+func price(side: int, effect: Dictionary) -> int:
+	return 0 if side >= 2 else effect.mp
 
 func ai_mode(side: int) -> String:
 	return "cpu" if side < 2 else teams[side - 2].ai

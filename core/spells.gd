@@ -7,7 +7,7 @@ const Combat = preload("combat.gd")
 const Growth = preload("progression.gd")
 
 static func legal(s: State, u: Unit, effect: Dictionary, target: Variant) -> bool:
-	if effect.mp > s.mp[u.side]:
+	if s.price(u.side, effect) > s.mp[u.side]:
 		return false
 	if effect.mode == 5:
 		return target == null

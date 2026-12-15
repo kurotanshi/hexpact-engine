@@ -206,6 +206,9 @@ func setup() -> bool:
 		if not state:
 			return setup_failed(term("invalid_save"))
 		if not campaign:
+			# Free battles have no third parties, even in a hand-edited save.
+			if not state.teams.is_empty():
+				return setup_failed(term("invalid_save"))
 			for side: int in 2:
 				state.units[side].species = B.creatures.keys()
 		first_summon = state.units.size()==2

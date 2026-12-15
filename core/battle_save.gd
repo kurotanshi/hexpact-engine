@@ -35,6 +35,9 @@ static func encode(s: State) -> Dictionary:
 static func between(value: Variant, low: int, high: int) -> bool:
 	return value is int and value >= low and value <= high
 
+static func matches_zero(value: Variant) -> bool:
+	return value is int and value == 0
+
 static func pair(value: Variant) -> bool:
 	return value is Array and value.size() == 2
 
@@ -183,7 +186,7 @@ static func decode(snapshot: Dictionary) -> State:
 		s.mp.append(data.mp[side])
 	for i: int in teams.size():
 		var side: int = 2 + i
-		if not between(data.mp[side],0,teams[i].mp) or not data.created[side] is int or data.created[side] != s.created[side]:
+		if not matches_zero(data.mp[side]) or not data.created[side] is int or data.created[side] != s.created[side]:
 			return null
 		s.mp.append(data.mp[side])
 	if s.winner != State.ONGOING and s.units[1-s.winner].alive():

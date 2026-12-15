@@ -118,7 +118,7 @@ func test_hold_party_never_moves() -> bool:
 	return cmd.get("dest", guard.pos) == guard.pos and cmd.kind != "move"
 
 func test_third_party_save_load_and_continue() -> bool:
-	var s := with_parties([party(0, [{"creature":"earth_1","x":1,"y":3}], {"mp":12}), party(null, [{"creature":"water_1","x":4,"y":3}])])
+	var s := with_parties([party(0, [{"creature":"earth_1","x":1,"y":3}]), party(null, [{"creature":"water_1","x":4,"y":3}])])
 	var session := Session.new(s)
 	var recorder := Replay.new(session)
 	for i: int in 3:
@@ -198,8 +198,8 @@ func test_third_party_crystals_follow_the_map() -> bool:
 	var result := A.move(wild, 2, crystal)
 	return result.ok and wild.board.owners[crystal] == -1 and result.events.any(func(e: Dictionary) -> bool: return e.type == "capture" and e.side == -1)
 
-func test_third_party_uses_its_own_mp_pool() -> bool:
-	var s := with_parties([party(0, [{"creature":"sky_1","x":1,"y":3}], {"mp":4})])
+func test_third_party_casts_for_free() -> bool:
+	var s := with_parties([party(0, [{"creature":"sky_1","x":1,"y":3}])])
 	var helper: Unit = s.units[2]
 	var foe := s.create(1, "earth_1", Vector2i(2, 3))
 	activate(s, helper)
@@ -214,7 +214,14 @@ func test_third_party_uses_its_own_mp_pool() -> bool:
 	mate.remaining = 30
 	activate(s, helper)
 	assert(A.cast(s, helper.serial, "skill_sky_1", mate.pos).ok)
-	return s.mp[2] == 0 and s.mp[0] == before and mate.remaining == 0
+	assert(s.mp[2] == 0 and s.mp[0] == before and mate.remaining == 0)
+	# A master's creature still pays from the master's MP.
+	var own := s.create(0, "sky_1", Vector2i(0, 2))
+	s.mp[0] = 3
+	mate.flags |= 1
+	mate.remaining = 30
+	activate(s, own)
+	return not A.cast(s, own.serial, "skill_sky_1", mate.pos).ok and Cpu.choose(s, own.serial).kind != "cast"
 
 func test_third_party_never_decides_the_battle() -> bool:
 	var s := with_parties([party(null, [{"creature":"earth_1","x":1,"y":3}])])
@@ -243,7 +250,6 @@ func test_invalid_third_parties_are_rejected() -> bool:
 			party(0, [{"creature":"earth_1","x":1,"y":3,"facing":6}]),
 			party(0, [{"creature":"earth_1","x":1,"y":3}], {"ai":"berserk"}),
 			party(0, [{"creature":"earth_1","x":1,"y":3}], {"arrive_after":-1}),
-			party(0, [{"creature":"earth_1","x":1,"y":3}], {"mp":"lots"}),
 			party(0, [{"creature":"earth_1","x":1,"y":3}], {"captures":1}),
 			party(0, [{"creature":"earth_1","x":0,"y":1}]),
 			party(0, [{"creature":"earth_1","x":3,"y":0}])]:
@@ -263,8 +269,11 @@ func test_battle_screen_hands_third_parties_to_the_cpu() -> bool:
 	ui._ready()
 	var s := with_parties([party(0, [{"creature":"earth_1","x":1,"y":3}]), party(null, [{"creature":"water_1","x":4,"y":3}], {"color":""})])
 	activate(s, s.units[2])
-	ui.resume_data = Snapshot.encode(s)
+	# Free battles refuse third parties, so hand the screen a prepared campaign state.
 	assert(ui.setup())
+	ui.state = s
+	ui.session = Session.new(s)
+	ui.field.load_board(s, ui.names, true)
 	ui.begin()
 	assert(ui.actor.serial == 2 and ui.phase == Battle.Phase.PLAY and ui.scheduler.active != null)
 	ui.scheduler.finish()
@@ -275,3 +284,18 @@ func test_battle_screen_hands_third_parties_to_the_cpu() -> bool:
 	assert(Style.side(2) != Style.side(0) and Style.side(2) != Style.side(1) and Style.side(-1) == Style.c("neutral"))
 	ui.free()
 	return true
+
+func test_free_battles_have_no_third_parties() -> bool:
+	var map: Board = Board.new()
+	map.read("res://tests/maps/small.json")
+	map.parties = [party(0, [{"creature":"earth_1","x":1,"y":3}])]
+	var s: State = State.new()
+	assert(s.setup_skirmish(map, 1, "class_00", "class_01"))
+	assert(s.teams.is_empty() and s.units.size() == 2 and s.mp.size() == 2 and map.parties.size() == 1)
+	const Battle = preload("../game/battle/battle.gd")
+	var ui := Battle.new()
+	ui._ready()
+	ui.resume_data = Snapshot.encode(ally_guard())
+	var refused := not ui.setup()
+	ui.free()
+	return refused
