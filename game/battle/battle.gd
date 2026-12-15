@@ -786,7 +786,7 @@ func play_dialogue(events: Array, before_strike: bool = false) -> void:
 		if lens:
 			lens.distance = distance
 		if entry.when.type in ["attack","adjacent"]:
-			dialogue_other = state.units[1-maxi(state.camp(state.at(pos).side),0)].pos
+			dialogue_other = state.units[1-state.at(pos).side].pos
 		var unit := state.at(pos)
 		field.focus_unit = unit.serial if unit else -1
 		field.stop_camera()

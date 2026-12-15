@@ -42,10 +42,10 @@ static func fill_languages(value: Variant) -> void:
 static func _static_init() -> void:
 	# Standalone packs predating these labels have no demo dictionary to inherit.
 	terms.get_or_add("player_number",{"zh":"P%d","en":"P%d"})
+	terms.get_or_add("third_party",{"zh":"第三方","en":"Third party"})
 	terms.get_or_add("tile_healing",{"zh":"+1 HP","en":"+1 HP"})
 	terms.get_or_add("balance_mismatch",{"zh":"存檔的數值版本不同","en":"Different balance version"})
 	terms.get_or_add("album",{"zh":"收藏冊","en":"Collection"})
-	terms.get_or_add("third_party",{"zh":"第三方","en":"Third party"})
 	fill_languages(terms)
 	if not balance_error.is_empty():
 		push_error(balance_error)
