@@ -3,6 +3,9 @@ extends RefCounted
 const Model = preload("res://tools/map_editor/model.gd")
 const Tool = Model.Tool
 const Board = preload("res://core/battle_map.gd")
+const State = preload("res://core/battle_state.gd")
+const Actions = preload("res://core/actions.gd")
+const Snapshot = preload("res://core/battle_save.gd")
 
 func test_demo_round_trip() -> bool:
 	var folder := "res://themes/demo/maps/"
@@ -104,6 +107,40 @@ func make_editor() -> Control:
 	editor.new_map()
 	return editor
 
+func test_skirmish_facing() -> bool:
+	var handle := FileAccess.create_temp(FileAccess.WRITE,"hex-facing","json")
+	var path := handle.get_path_absolute()
+	handle.close()
+	var editor := make_editor()
+	var m: Model = editor.model
+	m.data.starts.reverse()
+	editor.canvas.roster[0] = {"class_id":"class_04"}
+	editor.canvas.roster[1] = {"class_id":"class_24"}
+	var pos := Vector2i(10,4)
+	m.stamp(Tool.UNIT,pos,{"side":1,"creature":"water_1"})
+	# D-8: the first attacker is east of the target. Front/back/rear flank.
+	for sample: Array in [[null,3,3],[0,0,5],[5,5,4],[-1],[6],[0.5]]:
+		if sample[0] != null:
+			m.data.units[0].facing = sample[0]
+		assert(m.save(path)==OK)
+		var board := Board.new()
+		board.read(path)
+		var formal := State.new()
+		var valid := formal.setup_skirmish(board,1,"class_04","class_24")
+		var trial: State = editor.canvas.play_state(m)
+		if sample.size()==1:
+			assert(not valid and not trial)
+			assert(not Model.readable(m.data) or found(Validation.new().check(m),pos,"朝向"))
+			continue
+		assert(valid and trial and Snapshot.encode(formal)==Snapshot.encode(trial))
+		for state: State in [formal,trial]:
+			var target := state.units[2]
+			assert(target.facing==sample[1])
+			var hp := target.hp
+			assert(Actions.attack(state,0,pos).ok and hp-target.hp==sample[2])
+	editor.free()
+	return true
+
 func test_editor_canvas_and_playtest() -> bool:
 	var editor := make_editor()
 	var m: Model = editor.model
@@ -123,6 +160,9 @@ func test_editor_canvas_and_playtest() -> bool:
 	var state: Model.Board = editor.battle.state.board
 	ok = ok and state.size == m.size() and state.tile(empty) == 11
 	ok = ok and editor.battle.cpu == [false,true] and editor.battle.state.units[2].facing == 1
+	editor.battle.state.units[2].facing = 3
+	editor.battle.restart()
+	ok = ok and editor.battle.state.units[2].facing == 1 and editor.battle.state.board.tile(empty) == 11
 	var escape := InputEventKey.new()
 	escape.keycode = KEY_ESCAPE
 	escape.pressed = true

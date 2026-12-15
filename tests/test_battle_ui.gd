@@ -978,3 +978,24 @@ func test_column_labels_and_modifiers() -> bool:
 			assert(Battle.Style.font("body").get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x<=108)
 	ui.free()
 	return true
+
+func test_poison_forecast() -> bool:
+	var ui := Battle.new()
+	ui.size = Vector2(1280,720)
+	ui._ready()
+	var s := battle()
+	var u := s.create(0,"earth_1",Vector2i(2,1))
+	var enemy := s.create(1,"sky_1",Vector2i.ONE)
+	activate(s,u)
+	ui.resume_data = Battle.Snapshot.encode(s)
+	assert(ui.setup())
+	ui.begin()
+	ui.select_cell(u.pos)
+	ui.highlight_area(enemy.pos)
+	assert(ui.forecast.size()==2 and ui.forecast[1].unit==u.serial)
+	assert(ui.hud.modifiers(ui.forecast[1],false).is_empty())
+	assert(ui.field.losses[u.serial]==-B.tuning.poison_hp and not ui.field.friendly.has(u.pos))
+	ui.action(4)
+	assert(ui.field.losses[u.serial]==-B.tuning.poison_hp and ui.actor.hp==10)
+	ui.free()
+	return true

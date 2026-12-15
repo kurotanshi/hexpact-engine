@@ -1,8 +1,8 @@
 extends RefCounted
 
-# All imported numbers are integers. Keep divisions and shifts integral.
+# JSON uses floats. Preserve fractional values so validators can reject invalid indices.
 static func integers(value: Variant) -> Variant:
-	if value is float:
+	if value is float and value == int(value):
 		return int(value)
 	if value is Array or value is Dictionary:
 		for key: Variant in (range(value.size()) if value is Array else value.keys()):

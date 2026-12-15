@@ -82,16 +82,6 @@ static func readable(d: Dictionary) -> bool:
 				return false
 	return true
 
-# JSON numbers are floats. Keep fractional campaign data intact and reject
-# fractional coordinates/heights instead of silently rounding them.
-static func normalize(value: Variant) -> Variant:
-	if value is float and value == int(value):
-		return int(value)
-	if value is Dictionary or value is Array:
-		for key: Variant in (value.keys() if value is Dictionary else range(value.size())):
-			value[key] = normalize(value[key])
-	return value
-
 func open(file: String) -> Error:
 	var input := FileAccess.open(file, FileAccess.READ)
 	if not input:
@@ -99,7 +89,7 @@ func open(file: String) -> Error:
 	var json := JSON.new()
 	if json.parse(input.get_as_text()) != OK or not json.data is Dictionary:
 		return ERR_PARSE_ERROR
-	var source: Dictionary = normalize(json.data)
+	var source: Dictionary = B.integers(json.data)
 	if not readable(source):
 		return ERR_INVALID_DATA
 	reset(source, file)

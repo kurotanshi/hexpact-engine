@@ -44,7 +44,7 @@ godot --path . res://tools/map_editor/editor.tscn -- --theme=demo --map=res://th
 - Ctrl+N 新增、Ctrl+O 開啟、Ctrl+S 儲存、Ctrl+Shift+S 另存新檔。Ctrl+Z 復原，Ctrl+Shift+Z 重做。屬性輸入後按 Enter 或離開欄位套用。
 - 點「驗證」後可點選問題定位。儲存前會再驗證一次。點「試玩」直接用目前的地圖對戰 CPU，按 Esc 回到編輯器。
 
-預置單位的 `facing`（0–5）會存入 JSON，供編輯器與試玩使用。`build_maps.py` 不輸出此欄位，正式戰鬥開局時一律朝向敵方主角。編輯器直接修改 JSON，重新從 `maps/src` 產生同名地圖會覆蓋編輯結果。
+試玩與正式戰鬥都使用地圖 JSON 中預置單位的 `facing`（整數 0–5）。省略時朝向敵方主角。`build_maps.py` 不輸出此欄位。編輯器直接修改 JSON，重新從 `maps/src` 產生同名地圖會覆蓋編輯結果。
 
 ## 固定規則
 
@@ -63,7 +63,7 @@ python3 tools/roster_check.py  # 檢查戰役各關的召喚清單，可加 --th
 python3 -m unittest discover -s tests
 ```
 
-Godot 測試會將固定種子的對戰與 `tests/golden/demo.json` 逐步比對。Python 測試需要 Pillow 和 NumPy。安裝對應版本的 Godot 匯出範本後，可執行 `./tools/export_all.sh` 產生桌面版，或加上 `--theme=harbor` 選擇自己的主題。
+Godot 測試會逐步比對固定種子的兩組對戰，分別為角色起始名單（`tests/golden/demo.json`）與完整遭遇戰名單（`tests/golden/demo_skirmish.json`）。Python 測試需要 Pillow 和 NumPy。安裝對應版本的 Godot 匯出範本後，可執行 `./tools/export_all.sh` 產生桌面版，或加上 `--theme=harbor` 選擇自己的主題。
 
 ## 授權
 

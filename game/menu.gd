@@ -332,7 +332,7 @@ func slots() -> void:
 		var data: Dictionary = game.slots[id]
 		var label := t("autosave") if i==0 else t("slot")+"  %d"%i
 		if data.is_empty():
-			label += "    ·    "+t("empty")
+			label += "    ·    "+t(game.slot_status(id))
 		elif data.progress.is_empty():
 			label += "    ·    "+t("skirmish")
 		else:

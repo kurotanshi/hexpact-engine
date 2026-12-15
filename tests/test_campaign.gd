@@ -166,3 +166,84 @@ func test_stage_map_and_fallback() -> bool:
 	story.start("female","Rin","class_00")
 	var lines := story.lines(0,"defeat","en")
 	return not lines.is_empty() and not lines[0].text.contains("{hero}")
+
+func test_invalid_snapshot() -> bool:
+	var s := battle()
+	var u := s.create(0,"earth_1",Vector2i(1,1))
+	var saved := Save.encode(s)
+	for change: Dictionary in [{"terrain":[]},{"terrain":[[]]},{"terrain":[[999]]},{"heights":[[0]]},
+			{"starts":[[0,0],[0,0]]},{"starts":[[0,0],[1,-1]]},{"owners":[[3,1,2]]},
+			{"day_cycle_hours":0},{"placements":[{}]},{"lighting":false}]:
+		var bad := saved.duplicate(true)
+		bad.board.merge(change,true)
+		assert(Save.decode(bad)==null)
+	for change: Dictionary in [{"id":"missing"},{"serial":2},{"pos":[6,1]},{"pos":[5,1]},
+			{"pos":[0.5,1]},{"side":1},{"facing":6},{"flags":3},{"adjustment":40},
+			{"skills":["spell_burst","spell_burst","spell_burst","spell_burst","spell_burst","spell_burst","spell_burst"]},{"species":["sky_1","sky_1"]},
+			{"species":["missing"]},{"skills":["missing"]},{"skills":["skill_sky_2"]},{"hp":false}]:
+		var bad := saved.duplicate(true)
+		bad.units[0].merge(change,true)
+		assert(Save.decode(bad)==null)
+	for change: Dictionary in [{"units":[null,null]},{"created":[1,1]},{"mp":[0]},{"mp":[-1,0]},
+			{"rng":-1},{"clock":false},{"fixed_period":3},{"winner":1},{"multiplier":[]}]:
+		var bad := saved.duplicate(true)
+		bad.merge(change,true)
+		assert(Save.decode(bad)==null)
+	saved.units[2].erase("wait")
+	assert(Save.decode(saved)==null)
+	saved = Save.encode(s)
+	saved.units[2].level = 0
+	assert(Save.decode(saved)==null)
+	# A dead unit keeps its serial and may share its old cell with a living unit.
+	u.change_hp(-10,[])
+	s.create(1,"water_2",u.pos)
+	return snapshot(s)==snapshot(Save.decode(Save.encode(s)))
+
+func test_saved_battles() -> bool:
+	const Saves = preload("../game/saves.gd")
+	var story := Campaign.new()
+	story.start("female","Rin","class_00")
+	var data := {"progress":{},"battle":Save.encode(battle()),"cpu":[false,true],"selected":[0,1],"map_index":0}
+	var errors := {}
+	assert(Saves.unpack("slot1",Saves.pack(data),errors)==data and errors.is_empty())
+	data.progress = story.progress
+	data.stage = 0
+	assert(Saves.unpack("slot1",Saves.pack(data))==data)
+	for change: Dictionary in [{"cpu":[1,0]},{"selected":[-1,0]},{"selected":[0,1.5]},
+			{"map_index":Campaign.maps.size()},{"stage":1},{"stage":false},{"battle":[]},{"battle":{}}]:
+		var bad := data.duplicate(true)
+		bad.merge(change,true)
+		assert(Saves.unpack("slot1",Saves.pack(bad)).is_empty())
+	for change: Dictionary in [{"class_id":"missing"},{"name":false},{"gender":1},{"unlocked":["missing"]},{"cleared":-1}]:
+		var bad := data.duplicate(true)
+		bad.progress.merge(change,true)
+		assert(Saves.unpack("slot1",Saves.pack(bad)).is_empty())
+	for prefs: Dictionary in [{"lang":"missing"},{"speed":0},{"music":101},{"mute":0}]:
+		assert(Saves.unpack("settings",Saves.pack(prefs)).is_empty())
+	assert(Saves.unpack("settings",Saves.pack({"lang":"en"}))=={"lang":"en"})
+	assert(Saves.unpack("slot1",'{"version":2}',errors).is_empty() and errors.slot1=="unsupported_save")
+	assert(Saves.unpack("slot1",'{"version":false}',errors).is_empty() and errors.slot1=="invalid_save")
+	return Saves.unpack("slot1",Saves.pack(data),errors)==data and errors.is_empty()
+
+func test_corrupt_slot_keeps_progress() -> bool:
+	const Main = preload("../game/main.gd")
+	var game := Main.new()
+	game.add_child(game.menu)
+	game.story = Campaign.new()
+	game.story.start("female","Rin","class_00")
+	game.battle = Battle.new()
+	game.battle.size = Vector2(1280,720)
+	game.battle._ready()
+	var data := game.payload()
+	data.battle.board.terrain = []
+	game.slots.test_corrupt = game.Saves.unpack("test_corrupt",game.Saves.pack(data),game.slot_errors)
+	var before := game.battle.state
+	game.page = "continue"
+	game.slot("test_corrupt")
+	assert(game.page=="continue" and game.notice=="invalid_save" and game.battle.state==before and game.story.progress.name=="Rin")
+	game.page = "save"
+	game.slot("test_corrupt")
+	assert(game.overwrite=="test_corrupt")
+	game.battle.free()
+	game.free()
+	return true

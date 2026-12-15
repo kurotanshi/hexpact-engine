@@ -845,6 +845,14 @@
     "zh": "空白",
     "en": "Empty"
   },
+  "invalid_save": {
+    "zh": "存檔損壞",
+    "en": "Corrupt save"
+  },
+  "unsupported_save": {
+    "zh": "不支援此存檔版本",
+    "en": "Unsupported save version"
+  },
   "failed": {
     "zh": "儲存失敗",
     "en": "Save failed"

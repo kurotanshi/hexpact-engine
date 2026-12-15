@@ -1,5 +1,7 @@
 extends "fixture.gd"
 
+const Session = preload("../core/battle_session.gd")
+const Replay = preload("../core/battle_replay.gd")
 const CPU = preload("../core/ai/cpu.gd")
 const Score = preload("../core/ai/scoring.gd")
 
@@ -112,7 +114,7 @@ func test_crystal() -> bool:
 	return cmd.dest == p and A.apply(s, cmd).ok and s.board.owners.get(p) == 0
 
 # Always replay the first demo skirmish, regardless of the project's active theme.
-func demo_log() -> String:
+func demo_state(full: bool) -> State:
 	const Pack = preload("../game/theme_pack.gd")
 	var demo: Dictionary = Pack.json_at(Pack.path("demo","pack.json"))
 	var maps: Array = Pack.json_at(Pack.path("demo","skirmish.json"))
@@ -124,24 +126,61 @@ func demo_log() -> String:
 		var row: Dictionary = roster[id]
 		players.append({"id":row.class_id,"species":row.creatures})
 	var s := State.new()
-	if not s.setup(board,1,players):
+	if full:
+		if not s.setup_skirmish(board,1,players[0].id,players[1].id):
+			return null
+		for side: int in 2:
+			if s.units[side].species.size()!=24 or s.units[side].species!=B.creatures.keys():
+				return null
+	elif not s.setup(board,1,players) or s.units[0].species.size()!=4 or s.units[1].species.size()!=6:
+		return null
+	return s
+
+func demo_log(full: bool) -> String:
+	var s := demo_state(full)
+	if not s:
 		return ""
+	var session := Session.new(s)
+	var recorder := Replay.new(session)
+	var events: Array = []
 	var replay: PackedStringArray = []
 	for turn: int in 150:
-		var u := T.advance_to_turn(s,[])
-		var cmd := CPU.choose(s,u.serial)
-		replay.append(JSON.stringify([s.clock,s.rng,cmd]))
-		if not A.apply(s,cmd).ok:
+		var advance := session.advance()
+		if advance.actor < 0:
 			return ""
+		events.append_array(advance.events)
+		var cmd := CPU.choose(s,advance.actor)
+		replay.append(JSON.stringify([s.clock,s.rng,cmd]))
+		var result := recorder.submit(cmd)
+		if not result.ok:
+			return ""
+		events.append_array(result.events)
 		if s.winner!=State.ONGOING:
 			break
+	if s.winner==State.ONGOING:
+		printerr("Demo seed 1 exceeded turn limit, last step ", replay[-1], " state ", snapshot(s))
+		return ""
 	print("Demo self-play ", replay.size(), " turns, winner ", s.winner)
+	var file := FileAccess.create_temp(FileAccess.WRITE_READ,"hex-demo-replay","json")
+	if not file or not file.store_string(JSON.stringify(recorder.data)):
+		return ""
+	file.seek(0)
+	var played := Replay.play(JSON.parse_string(file.get_as_text()))
+	if not played.ok:
+		printerr(played)
+		return ""
+	if played.events!=events or snapshot(played.state)!=snapshot(s):
+		return ""
 	replay.append(JSON.stringify(snapshot(s)))
 	return "[\n"+",\n".join(replay)+"\n]\n"
 
 func test_self_play() -> bool:
-	var replay := demo_log()
-	return not replay.is_empty() and replay==FileAccess.get_file_as_string("res://tests/golden/demo.json") and replay==demo_log()
+	var replay := demo_log(false)
+	return not replay.is_empty() and replay==FileAccess.get_file_as_string("res://tests/golden/demo.json") and replay==demo_log(false)
+
+func test_skirmish_self_play() -> bool:
+	var replay := demo_log(true)
+	return not replay.is_empty() and replay==FileAccess.get_file_as_string("res://tests/golden/demo_skirmish.json") and replay==demo_log(true)
 
 func test_random_legal() -> bool:
 	var random: State = arena()
