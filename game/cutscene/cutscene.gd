@@ -55,9 +55,15 @@ var done := false
 var veil := 1.0
 var shaking := 0.0
 var spotlight := ""
+# Shared with the battle settings. Reduced motion holds figures, the ground and
+# the camera still; speed plays every timed step and each frame clock faster.
+var speed := 1:
+	set(value):
+		speed = clampi(value,1,4)
 # The advisor floats beside the hero.
 var advisor_sprite: Sprite3D
 var advisor_sprite_shown := false
+var companion: Dictionary
 var clips: Array[Tween] = []
 var history: Array[Dictionary] = []
 var reading := false
@@ -109,6 +115,7 @@ func _ready() -> void:
 	land = Terrain.new()
 	view.add_child(land)
 	land.build(board,Grid.cells(board))
+	land.instant = instant
 	lens.light(light)
 	resized.connect(resize_view)
 	resize_view()
@@ -194,7 +201,7 @@ func perform(beat: Dictionary) -> void:
 			sparkle(spot(beat.at))
 			await pause(0.3)
 		"shake":
-			shaking = float(beat.get("time",0.4))
+			shaking = 0.0 if instant else float(beat.get("time",0.4))
 			await pause(shaking)
 		"wait":
 			await pause(float(beat.time))
@@ -209,7 +216,7 @@ func perform(beat: Dictionary) -> void:
 
 # Every timed step goes through here so the log can hold the scene still.
 func clip() -> Tween:
-	var tween := create_tween()
+	var tween := create_tween().set_speed_scale(speed)
 	clips.append(tween)
 	tween.finished.connect(func() -> void: clips.erase(tween))
 	return tween
@@ -241,7 +248,7 @@ func camera(beat: Dictionary) -> void:
 		goal = spot(to)
 		distance = clampf(close*float(beat.get("zoom",1.0)),10.0,lens.fitted*1.25)
 	var time := float(beat.get("time",1.0))
-	if time<=0.0:
+	if instant or time<=0.0:
 		frame(1.0,goal,distance,goal,distance)
 		return
 	var tween := clip().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
@@ -270,23 +277,33 @@ func spawn(id: String, at: Vector2i) -> Dictionary:
 		art = record.get("art_id",id)
 	var piece := Piece.new()
 	piece.bare = true
+	piece.calm = instant
 	land.add_child(piece)
 	piece.build(u,art,Style.side(0))
-	# Keep the figure and its shadow. Rings, tiles and arrows belong to the battle.
+	# Keep the figure, its shadows and its water ring. Rings, tiles and arrows belong to the battle.
 	for child: Node in piece.get_children():
-		if child is MeshInstance3D and child!=piece.shadow:
+		if child is MeshInstance3D and child!=piece.shadow and child!=piece.ripple:
 			child.visible = false
 	piece.position = Grid.center(board,at)
 	var actor := {"id":id,"piece":piece,"cell":at,"facing":4,"t":1.0}
 	actors[id] = actor
 	piece.face(4,lens.sign_x)
+	ground(piece,at)
 	return actor
+
+# The same grounding as the battle: water, grass and the cast shadow.
+func ground(piece: Piece, cell: Vector2i) -> void:
+	piece.settle(board.tile(cell))
+	if piece.grounded:
+		var shade := Piece.shading(lens,light.period()==2)
+		piece.lit(shade.direction,shade.length,shade.strength,shade.soften)
 
 func make_advisor_sprite() -> void:
 	advisor_sprite = Sprite3D.new()
 	advisor_sprite.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
-	advisor_sprite.pixel_size = Piece.theme_pixel_size()
-	advisor_sprite.scale.y = Piece.UPRIGHT
+	companion = Style.Pack.companion()
+	advisor_sprite.pixel_size = companion.pixel_size
+	advisor_sprite.scale.y = Piece.upright()
 	advisor_sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	advisor_sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 	advisor_sprite.shaded = false
@@ -307,7 +324,10 @@ func float_advisor_sprite(delta: float) -> void:
 		return
 	var piece: Piece = hero.piece
 	var side := lens.global_basis.x
-	var goal := piece.position-side*advisor_sprite.pixel_size*23.0+lens.global_basis.z*0.4+Vector3.UP*(piece.idle_height*piece.sprite.pixel_size*Piece.UPRIGHT*0.8+0.09*sin(elapsed*2.6))
+	# Without an offset the companion keeps its original place, which scales with its pixel size.
+	var place: Vector2 = companion.get("offset",Vector2(advisor_sprite.pixel_size*23.0,piece.idle_height*piece.sprite.pixel_size*Piece.upright()*0.8))
+	var bob := 0.0 if instant else 0.09*sin(elapsed*2.6)
+	var goal := piece.position-side*place.x+lens.global_basis.z*0.4+Vector3.UP*(place.y+bob)
 	advisor_sprite.position = advisor_sprite.position.lerp(goal,1.0-exp(-delta*7.0)) if advisor_sprite_shown else goal
 	advisor_sprite.modulate.a = piece.filter.a
 	advisor_sprite_shown = true
@@ -366,7 +386,8 @@ func hop(t: float, actor: Dictionary, a: Vector2i, b: Vector2i) -> void:
 	actor.facing = Hex.direction(a,b)
 	piece.face(actor.facing,lens.sign_x)
 	piece.position = Grid.center(board,a).lerp(Grid.center(board,b),t)
-	piece.stride = t
+	piece.settle(board.tile(a if t<0.5 else b))
+	piece.stride_to(t)
 
 func act(beat: Dictionary) -> void:
 	var id := str(beat.who)
@@ -449,6 +470,7 @@ func tide(level: int) -> void:
 	for actor: Dictionary in actors.values():
 		var piece: Piece = actor.piece
 		piece.position = Grid.center(board,actor.cell)
+		ground(piece,actor.cell)
 
 func wither(p: Vector2i) -> void:
 	if not land.gems.has(p):
@@ -581,18 +603,21 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	elapsed += delta
+	# The battle's frame clock: still with reduced motion, faster with speed.
+	var playback := delta*speed
+	var clock := 0.0 if instant else playback
 	for actor: Dictionary in actors.values():
 		var piece: Piece = actor.piece
-		piece.animate(delta,actor.t)
+		piece.animate(clock,actor.t)
 	for piece: Piece in ghosts:
-		piece.animate(delta,1.0)
+		piece.animate(clock,1.0)
 	float_advisor_sprite(delta)
 	sort_pieces()
 	if reading:
 		queue_redraw()
 		return
 	for i: int in range(emotes.size()-1,-1,-1):
-		emotes[i].age += delta
+		emotes[i].age += playback
 		if emotes[i].age>EMOTE_TIME:
 			emotes.remove_at(i)
 	if not line.is_empty():
@@ -604,7 +629,7 @@ func _process(delta: float) -> void:
 			if waiting and (auto or quick) and settled>=(0.35 if quick else 1.2+length*0.035):
 				advanced.emit()
 	if shaking>0.0:
-		shaking = maxf(0.0,shaking-delta)
+		shaking = maxf(0.0,shaking-playback)
 		var amount := minf(1.0,shaking*4.0)
 		lens.h_offset = randf_range(-0.12,0.12)*amount
 		lens.v_offset = randf_range(-0.08,0.08)*amount
@@ -614,10 +639,13 @@ func _process(delta: float) -> void:
 	var focus_at := lens.target
 	if spotlight=="advisor" and advisor_sprite.visible:
 		focus_at = advisor_sprite.position
-	elif actors.has(spotlight):
+	var height := 0.0
+	if spotlight!="advisor" and actors.has(spotlight):
 		var piece: Piece = actors[spotlight].piece
 		focus_at = piece.position
-	lens.focus(focus_at,2 if depth else 0)
+		if piece.grounded:
+			height = piece.focus_height()
+	lens.focus(focus_at,2 if depth else 0,height)
 	queue_redraw()
 
 func sort_pieces() -> void:
@@ -638,7 +666,7 @@ func head(piece: Piece) -> Vector2:
 
 func top_of(id: String) -> Vector2:
 	if id=="advisor":
-		return lens.screen(advisor_sprite.global_position+Vector3.UP*advisor_sprite.texture.get_height()*0.5*advisor_sprite.pixel_size*Piece.UPRIGHT)
+		return lens.screen(advisor_sprite.global_position+Vector3.UP*advisor_sprite.texture.get_height()*0.5*advisor_sprite.pixel_size*Piece.upright())
 	return head(actors[id].piece)
 
 func _draw() -> void:
@@ -648,7 +676,7 @@ func _draw() -> void:
 	for entry: Dictionary in emotes:
 		draw_emote(entry)
 	if not line.is_empty() and present(line.speaker) and not emotes.any(func(e: Dictionary) -> bool: return e.who==line.speaker):
-		var tip := top_of(line.speaker)+Vector2(0,-12-3*sin(elapsed*5))
+		var tip := top_of(line.speaker)+Vector2(0,-12-(0.0 if instant else 3*sin(elapsed*5)))
 		draw_colored_polygon(PackedVector2Array([tip,tip+Vector2(-7,-10),tip+Vector2(7,-10)]),c("accent"))
 		draw_polyline(PackedVector2Array([tip,tip+Vector2(-7,-10),tip+Vector2(7,-10),tip]),c("ink"),1.5,true)
 	# The veil hides the field but not the words, so a line can be read over black.

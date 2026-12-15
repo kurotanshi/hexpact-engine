@@ -58,7 +58,7 @@ func test_demo_campaign() -> bool:
 	assert(Pack.select("demo",[])=="demo")
 	if "--theme=demo" in OS.get_cmdline_user_args():
 		assert(Pack.id=="demo")
-	var prefix := "" if Pack.id==Pack.default_id else Pack.id+"-"
+	var prefix := Saves.save_prefix(Pack.manifest,Pack.id,Pack.id==Pack.default_id)
 	assert(Saves.slot_path("auto")=="user://"+prefix+"auto.json")
 	if Pack.id!="demo":
 		return true
@@ -263,3 +263,16 @@ func test_legacy_short_spells() -> bool:
 	Pack.apply_text(rows,[{"id":"spell_rise","description":{"en":"Override"}}])
 	assert(rows.spell_rise.description.en=="Override" and rows.spell_rise.description.zh=="一")
 	return rows.spell_bind.description.en==original
+
+# The same pack saves under the same names in development and once exported,
+# where it becomes the base pack. Older names are left alone.
+func test_save_namespace() -> bool:
+	const Saves = preload("../game/saves.gd")
+	var named := {"id":"harbor","save_namespace":"harbor"}
+	assert(Saves.save_prefix(named,"harbor",false)=="harbor-")
+	assert(Saves.save_prefix(named,"harbor",true)=="harbor-")
+	assert(Saves.save_prefix({"id":"harbor"},"harbor",true)=="")
+	assert(Saves.save_prefix({"id":"harbor"},"harbor",false)=="harbor-")
+	for bad: Variant in ["","Harbor","-x","a/b","x".repeat(33),3]:
+		assert(Saves.save_prefix({"save_namespace":bad},"harbor",true)=="")
+	return Saves.save_prefix({"save_namespace":"h_2"},"x",true)=="h_2-"

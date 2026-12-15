@@ -1,0 +1,215 @@
+extends "fixture.gd"
+
+const Battle = preload("../game/battle/battle.gd")
+const Field = Battle.Field
+const Style = Battle.Style
+const Pack = Style.Pack
+const Grid = Battle.Grid
+const Terrain = preload("../game/battle/terrain.gd")
+const Scenery = preload("../game/battle/scenery.gd")
+const Snapshot = preload("../core/battle_save.gd")
+const PICTURE := "art/terrain/grass_top.png"
+const OTHER := "art/terrain/sand_top.png"
+
+# Two sets built from demo pictures, plus one picture that is missing.
+static func sets() -> Dictionary:
+	return Pack.read_scenery({"default":"field","sets":{
+		"harbor":{"name":{"zh":"港口","en":"Harbor"},"bank":OTHER,
+			"terrain":{"terrain_plain":{"tops":[PICTURE,"art/terrain/missing_top.png",OTHER]},
+				"terrain_grass":{"tops":["art/terrain/missing_top.png"]}},
+			"vista":{"image":PICTURE,"parallax":0.3},"stars":80,
+			"lights":[{"at":[0.5,0.5],"color":"ffd27a","size":0.02}],
+			"night_light":[40,"8899ff",0.6,"556677","101020"],
+			"props":[{"image":PICTURE,"terrain":["terrain_plain"],"density":1.0},
+				{"image":OTHER,"terrain":["terrain_plain"],"density":0.5,"lit":true}]},
+		"field":{"stars":10}}})
+
+func test_demo_has_no_scenery() -> bool:
+	assert(Field.SETS.sets.is_empty() and Field.SETS.default.is_empty())
+	assert(Style.ornaments.is_empty() and not Pack.decor_available())
+	var land := Terrain.new()
+	var board: Board = battle().board
+	land.build(board,Grid.cells(board))
+	# Without a set every batch keeps its terrain index as the key.
+	for key: int in land.batches:
+		assert(key<Terrain.KEY_STEP)
+	land.free()
+	return true
+
+func test_reading_sets_and_order() -> bool:
+	var looks := sets()
+	var harbor: Dictionary = looks.sets.harbor
+	var plain: int = B.tiles["terrain_plain"]
+	assert(looks.default=="field" and looks.sets.size()==2)
+	# The missing picture drops out on its own; grass falls back to the theme art.
+	assert(harbor.tops[plain].size()==2 and not harbor.tops.has(B.tiles["terrain_grass"]))
+	assert(harbor.vista.image.ends_with(PICTURE) and is_equal_approx(harbor.vista.parallax,0.3))
+	assert(harbor.lights.size()==1 and harbor.stars==80 and harbor.night_light.size()==5)
+	assert(harbor.props.size()==2 and harbor.props[1].lit and harbor.name.en=="Harbor")
+	assert(Pack.choose_scenery(looks,["harbor","field"])=="harbor")
+	assert(Pack.choose_scenery(looks,[null,"unknown","field"])=="field")
+	assert(Pack.choose_scenery(looks,["","unknown"])=="field")
+	assert(Pack.choose_scenery(Pack.read_scenery(null),["harbor"]).is_empty())
+	for broken: Variant in [[],{"sets":[]},{"sets":{"a":{}},"default":"b"}]:
+		assert(not Pack.read_scenery(broken).sets.has("b"))
+	assert(Pack.read_scenery({"sets":{"a":{"stars":5000,"vista":{"image":PICTURE,"distance":1}}}}).sets.a.stars==0)
+	return true
+
+func test_variants_stay_with_their_cells() -> bool:
+	var board: Board = battle().board
+	var harbor: Dictionary = sets().sets.harbor
+	var picks := {}
+	for p: Vector2i in Grid.cells(board):
+		var v := Terrain.variant(p,3)
+		assert(v>=0 and v<3 and v==Terrain.variant(p,3))
+		picks[v] = true
+	assert(picks.size()>1 and Terrain.variant(Vector2i(4,2),1)==0)
+	var first := Terrain.new()
+	first.build(board,Grid.cells(board),harbor)
+	var second := Terrain.new()
+	second.build(board,Grid.cells(board),harbor)
+	assert(first.groups==second.groups)
+	var plain: int = B.tiles["terrain_plain"]
+	var banks := 0
+	for key: int in first.groups:
+		assert(Terrain.key_variant(key)<maxi(1,first.variant_count(Terrain.key_tile(key))))
+		if Terrain.key_bank(key):
+			banks += 1
+			for p: Vector2i in first.groups[key]:
+				assert(Terrain.bank_cell(board,p))
+	assert(banks>0)
+	# Grass lists only a missing picture, so it keeps the theme's own top.
+	var grass: int = B.tiles["terrain_grass"]
+	assert((first.surface(grass) as StandardMaterial3D).albedo_texture==Terrain.top(grass))
+	assert((first.surface(plain,1) as StandardMaterial3D).albedo_texture.resource_path.ends_with(OTHER))
+	first.free()
+	second.free()
+	return true
+
+func test_decor_levels_reduce_props() -> bool:
+	var board: Board = battle().board
+	var scene := Scenery.new()
+	scene.build(board,Grid.cells(board),sets().sets.harbor)
+	var counts: Array[int] = []
+	var batches: Array[int] = []
+	for level: int in [2,1,0]:
+		scene.decor = level
+		counts.append(scene.prop_count())
+		batches.append(scene.batch_count())
+	assert(counts[0]>counts[1] and counts[1]>counts[2] and counts[2]==0)
+	assert(batches[0]>=batches[1] and batches[1]>=batches[2] and batches[2]==1)
+	# Reduced keeps every lit prop.
+	var lamps: Dictionary = scene.kinds[1]
+	scene.decor = 1
+	assert(lamps.batch.multimesh.visible_instance_count==lamps.batch.multimesh.instance_count)
+	var same := Scenery.placements(board,Grid.cells(board),sets().sets.harbor.props[1],7)
+	assert(same==Scenery.placements(board,Grid.cells(board),sets().sets.harbor.props[1],7))
+	scene.free()
+	return true
+
+func test_props_fade_but_never_pick() -> bool:
+	var tree := Engine.get_main_loop() as SceneTree
+	var board: Board = battle().board
+	var scene := Scenery.new()
+	tree.root.add_child(scene)
+	scene.build(board,Grid.cells(board),sets().sets.harbor)
+	var lens := Camera3D.new()
+	tree.root.add_child(lens)
+	lens.position = Vector3(3,12,20)
+	var kind: Dictionary = scene.kinds[0]
+	var spot: Vector3 = kind.points[0]
+	var hit: Array = scene.project(lens,1,spot,kind.size)
+	var figures: Array[Rect2] = [hit[0]]
+	var behind: Array[float] = [hit[1]+5.0]
+	var before: Array[float] = [hit[1]-5.0]
+	scene.occlude(lens,1,figures,behind)
+	assert(scene.faded_count()>0)
+	scene.occlude(lens,1,figures,before)
+	assert(scene.faded_count()==0)
+	# Picking reads only tiles and figures, so a prop's cell is still picked.
+	var cell: Vector2i = Vector2i(0,0)
+	var top := Grid.center(board,cell)
+	assert(Grid.pick(board,Grid.cells(board),top+Vector3(0,10,0),Vector3.DOWN)==cell)
+	lens.free()
+	scene.free()
+	return true
+
+func test_skirmish_choice_and_saves() -> bool:
+	var saved: Dictionary = Field.SETS
+	Field.SETS = sets()
+	var tree := Engine.get_main_loop() as SceneTree
+	var ui := Battle.new()
+	ui.size = Vector2(1280,720)
+	tree.root.add_child(ui)
+	ui.field.instant = true
+	ui.choose_map(0)
+	var follows: String = ui.state.board.scenery
+	ui.choose_scenery(1)
+	var picked: String = ui.state.board.scenery
+	var batches := ui.field.backdrop.batch_count()
+	ui.field.decor = 0
+	var off := ui.field.backdrop.batch_count()
+	ui.field.state.fixed_period = 2
+	ui.field.refresh()
+	var night: Color = ui.field.lens.sun.light_color
+	var data := Snapshot.encode(ui.state)
+	var back := Snapshot.decode(data)
+	var old := data.duplicate(true)
+	old.board.erase("scenery")
+	var wrong := data.duplicate(true)
+	wrong.board.scenery = 3
+	ui.free()
+	Field.SETS = saved
+	assert(follows=="field" and picked=="harbor")
+	assert(batches>off and night.is_equal_approx(Color("8899ff")))
+	assert(back.board.scenery=="harbor" and Snapshot.decode(old).board.scenery.is_empty())
+	assert(Snapshot.valid_board(old.board) and not Snapshot.valid_board(wrong.board))
+	return true
+
+func test_ornaments() -> bool:
+	var look := Style.read_ornaments({"corners":{"top_left":{"image":"icon_day","scale":2},"bottom_right":"icon_night",
+		"middle":"icon_day","top_right":{"image":"icon_day","scale":9}},
+		"inset":{"image":"frame_panel","distance":6},"texture":"icon_clock","divider":"icon_pin"})
+	assert(look.corners.keys().size()==2 and look.corners.has("top_left") and look.corners.has("bottom_right"))
+	assert(look.inset.box.texture_margin_left==Style.margins.frame_panel.left and look.has("texture") and look.has("divider"))
+	assert(Style.read_ornaments({"inset":{"image":"icon_day"}}).is_empty())
+	var saved: Dictionary = Style.ornaments
+	Style.ornaments = look
+	var ok := true
+	for panel: Rect2 in [Rect2(8,8,400,58),Rect2(872,8,408,704),Rect2(8,650,848,62),Rect2(1568,8,344,54)]:
+		for kind: String in Style.KINDS:
+			var band := Style.trim_margins(kind)
+			var inner := panel.grow_individual(-band.x,-band.y,-band.z,-band.w)
+			for spot: Rect2 in Style.corner_rects(panel,kind).values():
+				ok = ok and panel.encloses(spot) and (not inner.has_area() or not spot.intersects(inner))
+	Style.ornaments = saved
+	return ok
+
+func test_vista_in_view_after_rotation() -> bool:
+	var tree := Engine.get_main_loop() as SceneTree
+	var viewport := SubViewport.new()
+	viewport.size = Vector2i(1280,720)
+	tree.root.add_child(viewport)
+	var lens := Field.Lens.new()
+	viewport.add_child(lens)
+	lens.configure()
+	var scene := Scenery.new()
+	viewport.add_child(scene)
+	var board := battle().board
+	scene.build(board,Grid.cells(board),sets().sets.harbor)
+	var original := lens.PITCH
+	var ok := true
+	for pitch: float in [35.0,41.0]:
+		lens.PITCH = pitch
+		for sign_x: int in [1,-1]:
+			lens.sign_x = sign_x
+			lens.fit(board.size,Vector2(viewport.size))
+			scene.place(lens,sign_x)
+			var center := lens.unproject_position(scene.vista.global_position)
+			ok = ok and Rect2(Vector2.ZERO,viewport.size).has_point(center)
+			var corner := scene.vista.to_global(scene.vista.mesh.get_aabb().end)
+			var edge := lens.unproject_position(corner)
+			ok = ok and absf(edge.y)<0.01 and edge.x>=viewport.size.x-0.01
+	lens.PITCH = original
+	viewport.free()
+	return ok

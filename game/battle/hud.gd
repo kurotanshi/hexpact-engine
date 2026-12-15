@@ -62,6 +62,15 @@ func setup_choices() -> void:
 		players.append(m.name[game.lang])
 	for i: int in 2:
 		picker(players,game.selected[i],246+207*i,game.choose_master.bind(i),t("select_master"))
+	if not Battle.Field.SETS.sets.is_empty():
+		picker(scenery_names(),game.scenery_choice,584,game.choose_scenery,t("select_scenery"))
+
+func scenery_names() -> Array:
+	var names: Array = [t("scenery_from_map")]
+	for id: String in Battle.Field.SETS.sets:
+		var label: Dictionary = Battle.Field.SETS.sets[id].get("name",{})
+		names.append(label.get(game.lang,label.get("en",id)))
+	return names
 
 func setup_screen() -> void:
 	panel(8,8,400,58)
@@ -80,6 +89,8 @@ func setup_screen() -> void:
 		button(t("computer") if game.cpu[i] else t("human"),275,y+8,112,38,game.toggle_cpu.bind(i),game.cpu[i],true,"",t("controller"))
 		var count := game.state.units[i].species.size()
 		txt(t("creature")+"   ·   "+t("all")+"  (%d)"%count,20,y+139,368,16,"mist")
+	if not Battle.Field.SETS.sets.is_empty():
+		txt(t("scenery"),20,564,360,16,"mist")
 	button(t("start"),20,638,368,46,game.begin,true)
 	panel(8,size.y-70,848,62)
 	txt(map_name+"   %d × %d"%[game.state.board.size.x,game.state.board.size.y],18,31,388,19,"paper")
@@ -486,6 +497,7 @@ func setting(which: int) -> void:
 			game.field.instant = instant
 		2: game.click_attack = not game.click_attack
 		3: game.depth_of_field = not game.depth_of_field
+		4: game.field.decor = (game.field.decor+2)%3
 	game.display_changed.emit()
 	game.layout()
 
@@ -517,7 +529,12 @@ func dialog() -> void:
 		button(t("instant"),220,112,186,38,setting.bind(1),instant,true,"",t("change")+" · "+t("instant"))
 		button(t("click_attack"),34,158,180,38,setting.bind(2),game.click_attack,true,"",t("change")+" · "+t("click_attack"))
 		button(t("depth"),220,158,186,38,setting.bind(3),game.depth_of_field,true,"",t("change")+" · "+t("depth"))
-		button(t("back"),34,214,372,38,game.back,false,true,"","",keycap("back"))
+		var back_y := 214
+		if Style.Pack.decor_available():
+			var level: String = Style.terms.decor_levels[game.lang][game.field.decor]
+			button(t("decor")+"  ·  "+level,34,204,372,38,setting.bind(4),false,true,"",t("change")+" · "+t("decor"))
+			back_y = 254
+		button(t("back"),34,back_y,372,38,game.back,false,true,"","",keycap("back"))
 
 func _ready() -> void:
 	mouse_exited.connect(leave)
@@ -595,5 +612,5 @@ func move_map(point: Vector2) -> void:
 	var row := clampi(roundi(world.y/1.5),0,game.state.board.size.y-1)
 	var col := clampi(roundi((world.x/Grid.HALF-(row&1))/2),0,game.state.board.size.x-1)
 	game.field.lens.jump(world)
-	game.field.lens.target.y = game.state.board.elevation(Vector2i(col,row))*Grid.STEP
+	game.field.lens.target.y = Grid.center(game.state.board,Vector2i(col,row)).y
 	game.field.lens.update_pose()

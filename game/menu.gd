@@ -10,7 +10,11 @@ const SETTINGS_ORIGIN := Vector2(322,36)
 const SETTINGS_STEP := 40
 const SETTING_LABELS := ["locale","scale","cpu_speed","fullscreen","instant","click_attack","depth","mute","master_volume","music","sound","ui_volume"]
 const SETTING_KEYS := ["lang","compact","speed","fullscreen","instant","click_attack","depth","mute","master_volume","music","effects","ui_volume"]
+# The scene detail row appears only for themes with optional scene effects.
+const DECOR_ROW := 7
+const DECOR_STEP := 37
 var jobs := selectable_jobs(Style.Pack.dictionary("protagonist.json"))
+var columns_setting := configured_columns(Style.Pack.dictionary("protagonist.json"))
 var items: Array[Dictionary] = []
 var album_index := 0
 var ending_index := 0
@@ -52,8 +56,8 @@ func reset() -> void:
 		for i: int in VOLUMES.size():
 			var key: String = VOLUMES[i]
 			var slider := HSlider.new()
-			var row := 8+i
-			slider.position = SETTINGS_ORIGIN+Vector2(314,88+row*SETTINGS_STEP+2)
+			var row := setting_keys().find(key)
+			slider.position = SETTINGS_ORIGIN+Vector2(314,88+row*settings_step()+2)
 			slider.size = Vector2(207,32)
 			slider.value = game.prefs[key]
 			slider.add_theme_stylebox_override("slider",Style.box("recess"))
@@ -169,7 +173,7 @@ func new_game() -> void:
 	job_grid()
 	var basic: Dictionary = B.basics[B.classes[job].type_code]
 	radar(job,lang)
-	rect(351,359,1,188,c("bronze"))
+	divider(351,359,188,true)
 	icon("act_attack",367,360,22)
 	zone(Rect2(367,360,22,22),Callable(),t("attack")+" · "+Style.trajectory(basic,lang))
 	txt(row.weapon[lang],395,371,218,16,"accent")
@@ -198,19 +202,33 @@ static func selectable_jobs(config: Dictionary) -> Array:
 func default_job() -> String:
 	return "class_04" if "class_04" in jobs else jobs[0]
 
+# protagonist.json "columns" (1–4) sets the class grid; otherwise up to six rows.
+static func configured_columns(config: Dictionary) -> int:
+	var value: Variant = config.get("columns")
+	if value==null:
+		return 0
+	if (value is int or value is float) and value==roundf(value) and value>=1 and value<=4:
+		return int(value)
+	push_warning("protagonist.json columns must be a whole number from 1 to 4")
+	return 0
+
 func job_columns() -> int:
+	if columns_setting>0:
+		return columns_setting
 	return mini(3,ceili(jobs.size()/6.0))
 
 func job_grid() -> void:
 	var columns := job_columns()
 	var step := 585.0/columns
-	var page := jobs.find(game.job)/18
-	if jobs.size()>18:
-		button("‹",449,12,48,38,select_job.bind(jobs[maxi(0,page*18-18)]),false,page>0)
-		txt("%d / %d"%[page+1,ceili(jobs.size()/18.0)],499,31,66,16,"accent",true)
-		button("›",567,12,48,38,select_job.bind(jobs[mini(jobs.size()-1,page*18+18)]),false,(page+1)*18<jobs.size())
-	for i: int in mini(18,jobs.size()-18*page):
-		var id: String = jobs[18*page+i]
+	# Six rows a page, as many columns as the theme or the class count asks for.
+	var per_page := columns*6
+	var page := jobs.find(game.job)/per_page
+	if jobs.size()>per_page:
+		button("‹",449,12,48,38,select_job.bind(jobs[maxi(0,page*per_page-per_page)]),false,page>0)
+		txt("%d / %d"%[page+1,ceili(jobs.size()/float(per_page))],499,31,66,16,"accent",true)
+		button("›",567,12,48,38,select_job.bind(jobs[mini(jobs.size()-1,page*per_page+per_page)]),false,(page+1)*per_page<jobs.size())
+	for i: int in mini(per_page,jobs.size()-per_page*page):
+		var id: String = jobs[per_page*page+i]
 		var label: String = classes[id].name[game.prefs.lang]
 		button(label,38+i%columns*step,119+i/columns*38,step-6,34,select_job.bind(id),id==game.job,true,"",t("choose_class")+" · "+label)
 
@@ -391,10 +409,26 @@ func dialogue() -> void:
 	txt("%02d  /  %02d"%[game.index+1,game.lines.size()],50,183,200,15,"mist")
 	button(t("next")+"   ›",872,160,214,46,game.advance,true,true,"","",Style.terms.hotkeys.next)
 
+func setting_keys() -> Array:
+	var keys: Array = SETTING_KEYS.duplicate()
+	if Style.Pack.decor_available():
+		keys.insert(DECOR_ROW,"decor")
+	return keys
+
+func setting_labels() -> Array:
+	var labels: Array = SETTING_LABELS.duplicate()
+	if Style.Pack.decor_available():
+		labels.insert(DECOR_ROW,"decor")
+	return labels
+
+func settings_step() -> int:
+	return DECOR_STEP if Style.Pack.decor_available() else SETTINGS_STEP
+
 func setting_value(index: int) -> String:
-	var key: String = SETTING_KEYS[index]
+	var key: String = setting_keys()[index]
 	var p := game.prefs
 	match key:
+		"decor": return Style.terms.decor_levels[p.lang][clampi(p.decor,0,2)]
 		"lang": return t("language")
 		"compact": return t("compact" if p.compact else "standard")
 		"speed": return "%d ×"%p.speed
@@ -404,11 +438,13 @@ func setting_value(index: int) -> String:
 func settings() -> void:
 	panel(SETTINGS_ORIGIN.x,SETTINGS_ORIGIN.y,636,640,"drawer")
 	txt(t("settings"),40,40,556,27,"accent",true,"display")
-	for i: int in SETTING_LABELS.size():
-		var label := t(SETTING_LABELS[i])
-		var row := 88+i*SETTINGS_STEP
+	var labels := setting_labels()
+	var keys := setting_keys()
+	for i: int in labels.size():
+		var label := t(labels[i])
+		var row := 88+i*settings_step()
 		txt(label,60,row+18,238,16)
-		var key: String = SETTING_KEYS[i]
+		var key: String = keys[i]
 		if key in VOLUMES:
 			txt(setting_value(i),526,row+18,62,15,"accent")
 		else:

@@ -17,7 +17,7 @@ godot --path . -- --theme=extended
 
 `game/theme_pack.gd` 在初始化前依序採用命令列 `-- --theme=<id>`、專案設定 `themes/active` 和預設包。主題 ID 用英數字、底線或連字號。找不到資料夾或 manifest 的 ID 不符時，遊戲會警告並退回預設包。工具遇到未知 ID 會停止。執行中不切換主題。
 
-`pack.json` 的 `id` 須與資料夾同名。`provides` 列出相對路徑供作者盤點，載入器按檔案是否存在解析。`skirmish_masters` 依序列出遭遇戰角色 ID，前兩位為預選角色，省略時列出全部。每個主題使用獨立的進度檔，預設包保留既有檔名。操作偏好共用。
+`pack.json` 的 `id` 須與資料夾同名。`provides` 列出相對路徑供作者盤點，載入器按檔案是否存在解析。`skirmish_masters` 依序列出遭遇戰角色 ID，前兩位為預選角色，省略時列出全部。每個主題使用獨立的進度檔，預設包保留既有檔名。操作偏好共用。建議發佈的主題在 `pack.json` 設定 `"save_namespace": "harbor"`（1 到 32 個小寫英數字、底線或連字號）。設定後存檔固定叫 `harbor-auto.json`、`harbor-slot1.json` 等，開發時和打包成獨立遊戲後都相同，也不會覆蓋遊戲改用引擎之前的同名舊檔。沒有設定時，主題作為預設包（例如打包後）使用不加前綴的檔名，作為其他包時加上 `<id>-`。引擎不讀取也不轉換其他檔名的舊存檔，新增 `save_namespace` 後原本的存檔不會出現在讀檔清單，檔案本身保留不動。
 
 `"standalone": true` 會關閉跨包查找。這種包須提供完整的介面設定、文字、戰役、遭遇戰及地圖。其他包可局部覆寫預設包。
 
@@ -128,6 +128,102 @@ demo 的 `theme.json` 使用 `"piece_outline": "ink"`，平時以 `colors.ink` �
 godot --path OLD --script "$PWD/tools/capture_lighting.gd" -- "$PWD/baseline.png"
 godot --script res://tools/capture_lighting.gd -- "$PWD/baseline.png" "$PWD/comparison.png"
 ```
+
+### 鏡頭角度與落地感
+
+`camera.pitch` 設定戰場鏡頭的俯角，可填 20 到 70 度，省略時是 41 度。角色直立補正、點選和遮擋判斷都跟著這個角度計算。
+
+`grounding` 讓角色貼合地面，省略整個區塊時效果與舊版相同。四個欄位各自控制一種效果，填 0 或省略就關閉：
+
+| 欄位 | 範圍 | 效果 |
+| --- | --- | --- |
+| `shadow_strength` | 0 到 1 | 依太陽方向投出的影子濃度 |
+| `shadow_length` | 0 到 4 | 影子長度，以角色身高為 1 |
+| `hop_height` | 0 到 1 | 移動每一步的跳躍高度（格） |
+| `breath_amplitude` | 0 到 0.2 | 待機時呼吸的伸縮幅度 |
+
+```json
+{
+  "camera": {"pitch": 35},
+  "grounding": {"shadow_strength": 0.5, "shadow_length": 1.6, "hop_height": 0.12, "breath_amplitude": 0.015}
+}
+```
+
+有 `grounding` 時，白天太陽會隨遊戲時間移動，早上影子朝西、傍晚朝東，正午最短。夜晚、室內與固定時段的關卡照舊。浮空角色的影子較淡、較遠也較模糊。站在水面、淺水、中水或深水格時角色下沉一點，水面以下不畫，並在腳邊顯示漣漪，一般和透視（被遮擋時）兩種畫法都會切齊水面。轉身時角色會先收窄再翻面。過場角色也套用同樣的影子、跳步和漣漪。
+
+可選素材放在 `terrain` 目錄：`ground_tuft.png` 是站在草地或濕地時腳邊的草叢，`ground_dust.png` 是落腳時揚起的塵土。沒有這兩張圖時就不顯示。
+
+主題有 `grounding` 或 `scenery` 時，設定頁會多一列「場景裝飾」（完整、減量、關閉）。減量時草叢較少、漣漪和塵土較淡，關閉時不顯示漣漪和草叢，改回腳下圓形陰影。開啟「減少動態效果」或角色陣亡時，呼吸、跳步、轉身動畫與塵土都會停止，漣漪靜止不動。
+
+### 戰場場景組
+
+`scenery` 可以定義多組戰場場景，省略時畫面與舊版相同。戰場依序採用關卡（`campaign.json` 的 `scenery`）、自由對戰時玩家選的場景組、地圖（地圖 JSON 的 `scenery`）、`default`。名稱不存在時跳到下一層，全部沒有時維持現有畫面。主題有場景組時，自由對戰的設定畫面會多一個場景選單，預設為「依地圖」。存檔會記下這場戰鬥用的場景組。
+
+```json
+"scenery": {
+  "default": "harbor",
+  "sets": {
+    "harbor": {
+      "name": {"zh": "港口", "en": "Harbor"},
+      "side": "art/scenery/harbor/side.png",
+      "bank": "art/scenery/harbor/bank.png",
+      "terrain": {"terrain_plain": {"tops": ["art/scenery/harbor/plain_a.png", "art/scenery/harbor/plain_b.png"], "side": "art/scenery/harbor/plain_side.png"}},
+      "vista": {"image": "art/scenery/harbor/far.png", "reverse": "art/scenery/harbor/far_back.png", "parallax": 0.15, "distance": 70, "height": 24, "lift": 0},
+      "lights": [{"at": [0.42, 0.61], "color": "ffd27a", "size": 0.02}],
+      "stars": 120,
+      "night_light": [44, "89aaff", 0.74, "6478ae", "10182e"],
+      "props": [{"image": "art/scenery/harbor/lamp.png", "terrain": ["terrain_plain"], "density": 0.2, "height": 1.2, "lit": true, "glow": "ffd27a"}]
+    }
+  }
+}
+```
+
+| 欄位 | 說明 |
+| --- | --- |
+| `terrain.<地形ID>.tops` | 頂面變化圖，最多 16 張。每格依座標固定選一張，同一張地圖每次載入都一樣，不使用戰鬥亂數。缺檔的圖會略過，全部缺檔時用主題原本的地形圖。 |
+| `side`、`terrain.<地形ID>.side`、`bank` | 側面材質。有地形專用的側面時優先使用，鄰接水格的陸地側面用 `bank`。沒有時用原本的 `cliff`。 |
+| `vista` | 遠景預設對齊畫面上緣，寬度不足時水平重複，圖片與窗光同步平移。`parallax`（0 到 1）是鏡頭平移時遠景跟著移動的比例，`distance`（20 到 200）、`height`（2 到 100）、`lift`（-20 到 20）分別指定從鏡頭焦點往後的距離、圖高和相對上緣的偏移。正值上移，負值下移。旋轉 180° 時改用 `reverse`，沒有就把同一張圖錯開半張寬。 |
+| `lights` | 遠景上的窗光或站燈。`at` 是遠景圖上的位置（0 到 1），`size` 是光暈半徑（0.001 到 0.2，以圖高為 1），最多 32 盞。夜晚全亮，清晨與黃昏半亮，時段改變時逐漸亮起或熄滅。 |
+| `stars` | 夜空星點數量（0 到 400），畫在遠景透明的天空部分。沒有 `vista` 時也能只顯示星空。 |
+| `night_light` | 這組場景的夜間主光，排列方式與 `lights` 的一列相同。 |
+| `props` | 直立小物，每種一張圖、一個批次。`terrain` 列出可以放置的地形，`density`（0 到 1）是每格出現的機率，`height`（0.1 到 4）是高度，`lit` 的道具在夜間依 `glow` 發光。最多 16 種。 |
+
+道具的數量跟著「場景裝飾」：完整全部顯示，減量保留所有發光道具與一半其他道具，關閉時不顯示。每種道具只用一個批次，所以設定降低時實例數變少，繪製呼叫數不會增加。道具不影響點選，擋住目前操作或選取的角色時會變淡。過場目前不顯示場景組。
+
+### 介面框飾
+
+`ornaments` 讓面板和抽屜加上框飾，省略時維持原本的細線與角點。圖片名稱和 `frame_*` 一樣是 UI 目錄裡的檔名，不含副檔名。
+
+```json
+"ornaments": {
+  "corners": {"top_left": {"image": "corner_tl", "scale": 0.5}, "top_right": "corner_tr", "bottom_left": "corner_bl", "bottom_right": "corner_br"},
+  "inset": {"image": "ornament_inset", "distance": 6},
+  "texture": "panel_weave",
+  "divider": "ornament_divider"
+}
+```
+
+- `corners`：四角各自一張圖，`scale` 是 0.1 到 4。角飾會縮到面板外框的邊距內，最多佔面板短邊的三分之一，不會進入文字區。
+- `inset`：內框九宮格圖，畫在面板內縮 `distance`（0 到 64）像素的位置，中央透明。邊距寫在 `nine_slice.json`，鍵就是圖片名稱。
+- `texture`：可平鋪的底紋，只鋪在外框邊距和分隔線後方，文字區維持平色。
+- `divider`：面板內的分隔線圖，高度超過 8 像素時會縮到 8 像素。直的分隔線使用同一張圖轉 90°。
+
+框飾在面板之後、文字和按鈕之前繪製，不會蓋住文字，也不改變點選範圍。
+
+### 嚮導、特殊格與介面版面
+
+以下欄位都可省略，省略時畫面與舊版相同。
+
+- 過場中浮在主角身旁的嚮導可以在 `theme.json` 的 `companion` 設定自己的 `pixel_size`，以及 `offset: [左移, 上移]`（世界單位，從主角腳下算起，範圍 -4 到 4）。沒有 `pixel_size` 時沿用 `piece_pixel_size`，沒有 `offset` 時位置跟著嚮導的像素尺寸縮放。例如角色改用 0.022 時，可填 `"companion": {"pixel_size": 0.044}` 讓嚮導維持原本大小。
+- `tile_styles` 以地形 ID 為鍵，替特定地形設定 `surface`（表面高度偏移，-0.2 到 0.2）和 `material`（主題內的 `.tres`、`.res`、`.material` 或 `.gdshader` 檔）。繪製、單位站立的位置和點選都使用同一個偏移。晶石格的材質必須是著色器，引擎會照常傳入 `base_color`、`side_color`、`tip_color`、`capture` 和 `owned` 表示佔領方。
+
+```json
+"tile_styles": {"terrain_crystal1": {"surface": 0.04, "material": "art/terrain/crystal_gem.tres"}}
+```
+
+- `protagonist.json` 的 `columns`（1 到 4）指定職業選擇格的欄數，每頁六列。省略時依職業數量自動決定。
+- 法術在 `spells.json` 可另外提供 `summary` 作為簡短說明，顯示在法術清單裡。完整的 `description` 仍用在滑鼠提示和詳細資訊。沒有 `summary` 時兩處都用 `description`。
+- 教學和提示文字請描述元件本身，例如「橘色的維持費條」，不要寫它在畫面的哪個位置。主題調整版面後，寫死的位置會變成錯的說明。
 
 ## 介面語言
 

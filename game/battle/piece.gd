@@ -9,10 +9,24 @@ const Style = preload("skin.gd")
 const Visibility = preload("visibility.gd")
 # World units per sprite texel, shared by rendering, picking and visibility.
 const PIXEL := 0.044
-const UPRIGHT := 1.0 / cos(deg_to_rad(Lens.PITCH))
 const IMPACT := 0.32
 const HEAL_START := 0.15
 enum Motion { IDLE = 0, MOVE = 8, ATTACK = 16, CAST = 28, HIT = 36, FALL = 40 }
+# Optional grounding from the theme. Empty keeps the v0.1.0 picture.
+static var grounding: Dictionary = Style.Pack.grounding()
+# A turn narrows the figure, swaps the view at the narrowest point and widens again.
+const TURN_SWAP := 0.06
+const TURN_END := 0.12
+const TURN_NARROW := 0.06
+const BREATH_PERIOD := 2.6
+# Standing height above the tile, and how far a wading figure sits in the water.
+const STAND := 0.05
+const WADE := 0.2
+const WATER := [6,7,8,9]
+const GRASS := [2,3]
+# Feet decorations: 0 off, 1 reduced, 2 full. Off keeps the cast and contact shadows.
+enum Decor { OFF = 0, REDUCED = 1, FULL = 2 }
+const TUFT_SPOTS := [Vector2(-0.3,0.22),Vector2(0.34,0.16),Vector2(0.05,0.36)]
 
 # Both views share a foot anchor. Cache tight regions and alpha masks once
 # per sheet so repeated summons can share the same texture and hit data.
@@ -113,6 +127,35 @@ var fallen: bool
 var summoned: bool
 # Cutscenes show the figure without the battle's facing arrow.
 var bare: bool
+# The theme's grounding block as this figure was built with it.
+var ground: Dictionary = {}
+var grounded: bool
+# Reduce motion: no breathing, hops, turn squash, dust or moving ripples.
+var calm: bool
+var decor: int = Decor.FULL
+var wading: bool
+var grassy: bool
+# The view on screen. A turn swaps it to pending_facing halfway through.
+var shown_facing := -1
+var shown_sign := 0
+var pending_facing := -1
+var turn_clock := -1.0
+var last_stride := 1.0
+# The cast shadow lays the current frame on the ground along the light.
+var caster: Sprite3D
+var caster_material := ShaderMaterial.new()
+var cast_direction := Vector3.ZERO
+# Shadow length per unit of height, opacity, and blur radius in texels.
+var cast_length := 0.0
+var cast_strength := 0.0
+var cast_soften := 0.0
+var ripple: MeshInstance3D
+var tufts: Array[Sprite3D] = []
+
+# A Y-axis billboard stays upright, so the tilted camera foreshortens it by
+# cos(pitch). Stretch it back so pixel art keeps its drawn proportions.
+static func upright() -> float:
+	return 1.0/cos(deg_to_rad(Lens.PITCH))
 
 static func theme_pixel_size() -> float:
 	return Style.Pack.read_pixel_size(Style.config.get("piece_pixel_size",PIXEL),PIXEL,"theme.json")
@@ -182,9 +225,7 @@ func build(u: Unit, id: String, tint: Color) -> void:
 	sprite.material_override = body
 	sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	sprite.pixel_size = theme_pixel_size()
-	# A Y-axis billboard stays upright, so the tilted camera foreshortens it by
-	# cos(pitch). Stretch it back so pixel art keeps its drawn proportions.
-	sprite.scale.y = UPRIGHT
+	sprite.scale.y = upright()
 	sprite.centered = false
 	var atlas := Style.art(id+"_motion","sprites")
 	if atlas and atlas.get_size()==Vector2(MotionSheet.SIZE):
@@ -242,6 +283,197 @@ func build(u: Unit, id: String, tint: Color) -> void:
 		trim.position.y = -0.008 if i==0 else 0.008
 	elapsed = u.serial*1.7
 	halo_time = elapsed
+	ground = grounding.duplicate()
+	grounded = not ground.is_empty()
+	if grounded:
+		build_grounding()
+
+func build_grounding() -> void:
+	caster = Sprite3D.new()
+	caster.centered = false
+	caster.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	caster_material.shader = preload("cast.gdshader")
+	caster_material.render_priority = -1
+	caster_material.set_shader_parameter("framed",sheet!=null)
+	caster.material_override = caster_material
+	caster.visible = false
+	add_child(caster)
+	var plane := PlaneMesh.new()
+	plane.size = Vector2.ONE*1.5*footprint
+	var water := ShaderMaterial.new()
+	water.shader = preload("ripple.gdshader")
+	water.set_shader_parameter("color",Style.c("crest"))
+	ripple = Terrain.instance(self,plane,water)
+	ripple.position.y = 0.02
+	ripple.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ripple.visible = false
+	var art := Style.art("ground_tuft","terrain")
+	if not art:
+		return
+	for spot: Vector2 in TUFT_SPOTS:
+		var tuft := Sprite3D.new()
+		tuft.texture = art
+		tuft.centered = false
+		tuft.offset = Vector2(-art.get_width()*0.5,-1)
+		tuft.pixel_size = sprite.pixel_size
+		tuft.scale.y = upright()
+		tuft.shaded = true
+		tuft.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+		tuft.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		tuft.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		tuft.visible = false
+		add_child(tuft)
+		tufts.append(tuft)
+
+const LONGEST_CAST := 3.0
+
+# Shadow settings for the current light. The theme's strength is linear; the
+# Compatibility renderer blends in sRGB, so convert it to darken the same.
+static func shading(lens: Lens, night: bool) -> Dictionary:
+	var elevation := maxf(lens.sun_elevation(),12.0)
+	var noon_energy: float = Lens.LIGHTS[1][2]
+	var strength: float = grounding.get("shadow_strength",0.0)
+	strength *= clampf(lens.sun.light_energy/noon_energy,0.3,1.0)
+	if RenderingServer.get_current_rendering_method()=="gl_compatibility":
+		strength = 1.0-pow(1.0-strength,1.0/2.2)
+	var length: float = grounding.get("shadow_length",0.0)
+	length = minf(LONGEST_CAST,length/tan(deg_to_rad(elevation)))
+	var soften := 0.5+2.0*(1.0-sin(deg_to_rad(elevation)))+(1.5 if night else 0.0)
+	return {"direction":lens.light_direction(),"length":length,"strength":strength,"soften":soften}
+
+func tuft_count() -> int:
+	return [0,1,TUFT_SPOTS.size()][clampi(decor,Decor.OFF,Decor.FULL)]
+
+# The field reports the tile under the figure and the current preferences.
+func settle(tile: int) -> void:
+	if not grounded:
+		return
+	wading = movement!="fly" and tile in WATER
+	grassy = tile in GRASS
+	var water_ring := wading and decor>Decor.OFF
+	shadow.visible = not water_ring
+	ripple.visible = water_ring
+	var ring_material: ShaderMaterial = ripple.material_override
+	ring_material.set_shader_parameter("opacity",ripple_opacity())
+	ring_material.set_shader_parameter("speed",0.0 if calm else 1.0)
+	var side := -1.0 if shown_sign<0 else 1.0
+	for i: int in tufts.size():
+		var tuft := tufts[i]
+		var spot: Vector2 = TUFT_SPOTS[i]
+		tuft.visible = grassy and not wading and i<tuft_count()
+		tuft.position = Vector3(spot.x,0,spot.y)*footprint*side
+		tuft.rotation.y = PI if side<0 else 0.0
+
+func ripple_opacity() -> float:
+	return 0.55*(0.5 if decor==Decor.REDUCED else 1.0)
+
+func water_level() -> float:
+	if not wading:
+		return -INF
+	return global_position.y if is_inside_tree() else position.y
+
+# Light from the field: direction of travel, length per unit of height,
+# opacity and blur. Zero strength hides the shadow.
+func lit(direction: Vector3, length: float, strength: float, soften: float) -> void:
+	cast_direction = Vector3(direction.x,0,direction.z).normalized()
+	cast_length = length
+	cast_strength = strength
+	cast_soften = soften
+	update_caster()
+
+func update_caster() -> void:
+	if not caster:
+		return
+	var strength := cast_strength*sprite.modulate.a
+	caster.visible = strength>0.001 and cast_length>0.0 and cast_direction!=Vector3.ZERO and sprite.texture!=null
+	if not caster.visible:
+		return
+	caster.texture = sprite.texture
+	caster.region_enabled = sprite.region_enabled
+	caster.region_rect = sprite.region_rect
+	caster.offset = sprite.offset
+	caster.flip_h = sprite.flip_h
+	caster.pixel_size = sprite.pixel_size
+	# Texel x stays across the figure, texel y runs along the light.
+	var across := sprite.transform.basis.x
+	across.y = 0.0
+	var along := cast_direction*cast_length*sprite.scale.y
+	# Hops and flight lift the figure, so its shadow lands farther away.
+	var lift := maxf(0.0,sprite.position.y-STAND+(WADE if wading else 0.0))
+	var foot := Vector3(sprite.position.x,0.04,sprite.position.z)+cast_direction*cast_length*lift
+	caster.transform = Transform3D(Basis(across,along,Vector3.UP),foot)
+	var soften := cast_soften+(1.5 if movement=="fly" else 0.0)
+	caster_material.set_shader_parameter("pose",sprite.texture)
+	caster_material.set_shader_parameter("pixel_size",sprite.pixel_size)
+	caster_material.set_shader_parameter("mirrored",sprite.flip_h)
+	caster_material.set_shader_parameter("frame_bounds",body.get_shader_parameter("frame_bounds"))
+	caster_material.set_shader_parameter("joints",body.get_shader_parameter("joints"))
+	caster_material.set_shader_parameter("strength",strength)
+	caster_material.set_shader_parameter("soften",soften)
+
+func stepping() -> bool:
+	return stride>0 and stride<1
+
+func idle() -> bool:
+	return not fallen and status==0 and not struck and not casting and not summoned and recoil==Vector3.ZERO and not stepping()
+
+# Idle figures breathe. Death, a status that stops time and reduced motion hold still.
+func breath() -> float:
+	var amplitude: float = ground.get("breath_amplitude",0.0)
+	if amplitude<=0.0 or calm or not idle():
+		return 1.0
+	return 1.0+amplitude*sin(elapsed*TAU/BREATH_PERIOD)
+
+func hop() -> float:
+	var height: float = ground.get("hop_height",0.0)
+	if height<=0.0 or calm or movement=="fly" or wading or not stepping():
+		return 0.0
+	return height*sin(PI*stride)
+
+func ground_offset() -> float:
+	return hop()-(WADE if wading else 0.0)
+
+func turn_width() -> float:
+	if turn_clock<0.0:
+		return 1.0
+	return clampf(absf(turn_clock-TURN_SWAP)/TURN_SWAP,TURN_NARROW,1.0)
+
+# Keep the figure sharp from its feet to the top of its head, hops and flight included.
+func focus_height() -> float:
+	return maxf(0.0,sprite.position.y)+world_height()
+
+func puff() -> void:
+	var art := Style.art("ground_dust","terrain")
+	if not art:
+		return
+	var dust := CPUParticles3D.new()
+	dust.one_shot = true
+	dust.amount = 5
+	dust.lifetime = 0.45
+	dust.explosiveness = 1.0
+	dust.direction = Vector3.UP
+	dust.spread = 75
+	dust.initial_velocity_min = 0.3
+	dust.initial_velocity_max = 0.7
+	dust.gravity = Vector3(0,-0.6,0)
+	var quad := QuadMesh.new()
+	quad.size = Vector2(art.get_size())*sprite.pixel_size
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = art
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	mat.vertex_color_use_as_albedo = true
+	quad.material = mat
+	dust.mesh = quad
+	var fade := Gradient.new()
+	fade.set_color(0,Color(1,1,1,0.7*(0.5 if decor==Decor.REDUCED else 1.0)))
+	fade.set_color(1,Color(1,1,1,0))
+	dust.color_ramp = fade
+	dust.position = Vector3(sprite.position.x,0.06,sprite.position.z)
+	add_child(dust)
+	dust.finished.connect(dust.queue_free)
+	dust.emitting = true
 
 func highlight_mesh() -> MeshInstance3D:
 	var st := SurfaceTool.new()
@@ -310,6 +542,29 @@ func use_sheet(next: MotionSheet) -> void:
 		material.set_shader_parameter("pose",next.texture)
 
 func face(facing: int, sign_x: int) -> void:
+	var dir := direction(facing)
+	arrow.rotation.y = atan2(dir.x,dir.z)
+	# Grounded figures turn over TURN_END seconds instead of flipping at once.
+	# A camera rotation or reduced motion still swaps the view immediately.
+	if grounded and not calm and shown_facing>=0 and sign_x==shown_sign:
+		if pose(facing,sign_x)!=pose(shown_facing,sign_x):
+			if turn_clock<0.0:
+				turn_clock = 0.0
+			elif turn_clock>=TURN_SWAP:
+				turn_clock = TURN_END-turn_clock
+			pending_facing = facing
+			return
+		# Turning back before the swap widens again from the same width.
+		if pending_facing>=0 and turn_clock>=0.0 and turn_clock<TURN_SWAP:
+			turn_clock = TURN_END-turn_clock
+	else:
+		turn_clock = -1.0
+	pending_facing = -1
+	apply_face(facing,sign_x)
+
+func apply_face(facing: int, sign_x: int) -> void:
+	shown_facing = facing
+	shown_sign = sign_x
 	var view := pose(facing,sign_x)
 	pose_index = view.x
 	sprite.rotation.y = PI if sign_x < 0 else 0.0
@@ -329,8 +584,6 @@ func face(facing: int, sign_x: int) -> void:
 		xray.set_shader_parameter("pose",sprite.texture)
 		sprite.offset.x = -sprite.texture.get_width()*0.5
 		mask = masks[view.x]
-	var dir := direction(facing)
-	arrow.rotation.y = atan2(dir.x,dir.z)
 
 func show_frame(local_frame: int) -> void:
 	frame_index = pose_index*MotionSheet.PER_VIEW+local_frame
@@ -368,12 +621,23 @@ func project(lens: Lens, rect: Rect2) -> Rect2:
 	var depth := -world.z*lens.sign_x
 	if depth <= 0:
 		return Rect2()
-	var scale_px := Vector2(1,sprite.scale.y)*sprite.pixel_size
+	var scale_px := Vector2(sprite.scale.x,sprite.scale.y)*sprite.pixel_size
 	var origin := Vector2(world.x*lens.sign_x,-world.y)+rect.position*scale_px
 	return Rect2(origin/depth,rect.size*scale_px/depth)
 
 func bounds(lens: Lens) -> Rect2:
 	return project(lens,pixel_rect())
+
+# Texel under a world point on the figure's plane, undoing hops, breathing and turns.
+func texel_at(point: Vector3, sign_x: int) -> Vector2:
+	var local := (point-sprite.global_position)/sprite.pixel_size
+	return Vector2(local.x*sign_x/sprite.scale.x,-local.y/sprite.scale.y)-pixel_rect().position
+
+# Painted and above any water the figure stands in.
+func covers(point: Vector3, sign_x: int) -> bool:
+	if point.y<water_level():
+		return false
+	return Visibility.hit(mask,texel_at(point,sign_x),sprite.flip_h)
 
 func particles() -> void:
 	var sparks := CPUParticles3D.new()
@@ -395,13 +659,27 @@ func particles() -> void:
 	sparks.emitting = true
 
 func step(t: float) -> void:
-	stride = t
+	stride_to(t)
 	animate(0,1)
+
+# Kick up dust as each step leaves the ground.
+func stride_to(t: float) -> void:
+	if grounded and t<last_stride and decor>Decor.OFF and not calm and not wading and movement!="fly":
+		puff()
+	last_stride = t
+	stride = t
 
 func animate(delta: float, t: float) -> void:
 	halo_time += delta
 	if not status:
 		elapsed += delta
+	if turn_clock>=0.0:
+		turn_clock = TURN_END if calm else turn_clock+delta
+		if pending_facing>=0 and turn_clock>=TURN_SWAP:
+			apply_face(pending_facing,shown_sign)
+			pending_facing = -1
+		if turn_clock>=TURN_END:
+			turn_clock = -1.0
 	if sheet:
 		animate_sheet(t)
 	else:
@@ -413,7 +691,7 @@ func animate(delta: float, t: float) -> void:
 		flash += Vector3(gain.r,gain.g,gain.b)*pulse
 		sprite.modulate *= Color.WHITE.lerp(Color(Style.c("gain")*1.6,1.0),pulse*0.45)
 	shadow.position = Vector3(sprite.position.x,0.043,sprite.position.z)
-	var radius := 1.0-0.65*maxf(0.0,sprite.position.y-0.05)
+	var radius := 1.0-0.65*maxf(0.0,sprite.position.y-STAND)
 	shadow.scale = Vector3(radius,1,radius)
 	xray.set_shader_parameter("opacity",sprite.modulate.a)
 	body.set_shader_parameter("flash",flash)
@@ -422,6 +700,12 @@ func animate(delta: float, t: float) -> void:
 		var mat: StandardMaterial3D = tile.material_override
 		mat.albedo_color = Color(mat.albedo_color,0.8+0.19*sin(halo_time*TAU/1.8))
 	arrow.visible = not fallen and not bare
+	sprite.scale.x = turn_width()
+	if grounded:
+		var line := water_level()
+		for material: ShaderMaterial in [body,xray]:
+			material.set_shader_parameter("water_line",line if is_finite(line) else -1.0e6)
+		update_caster()
 
 func motion_frame(t: float) -> int:
 	if fallen and t>=IMPACT:
@@ -450,7 +734,8 @@ func animate_sheet(t: float) -> void:
 	var lift := 0.24 if movement=="fly" else 0.0
 	if summoned:
 		lift -= 1.6*pow(maxf(0,1-t*1.5),2)
-	sprite.position = Vector3.UP*(0.05+lift)
+	sprite.position = Vector3.UP*(STAND+lift+ground_offset())
+	sprite.scale.y = upright()*breath()
 	# Separate coplanar sprites by a fraction of a pixel so the acting
 	# unit's hands remain visible against a target on the same row.
 	if recoil!=Vector3.ZERO or casting:
@@ -460,7 +745,7 @@ func animate_sheet(t: float) -> void:
 func animate_pose(t: float) -> void:
 	var breath := sin(elapsed*3.0)
 	var height := 1.0
-	var lift := 0.05
+	var lift := STAND
 	var joints := Vector4.ZERO
 	var glow := 0.0
 	var fall := smoothstep(IMPACT,1.0,t) if fallen else 0.0
@@ -512,8 +797,8 @@ func animate_pose(t: float) -> void:
 		height -= 0.15*hit
 		sprite.position.x += hit*0.15*sin(60*t)
 		glow += 0.42*hit
-	sprite.position.y += lift
-	sprite.scale.y = UPRIGHT*height*(1.0-0.64*fall)
+	sprite.position.y += lift+ground_offset()
+	sprite.scale.y = upright()*height*(1.0-0.64*fall)*breath()
 	sprite.rotation.z = fall*(-0.94 if sprite.flip_h else 0.94)
 	sprite.modulate = filter*Color(1+glow,1+glow,1+glow,1-fall)
 	body.set_shader_parameter("joints",joints)

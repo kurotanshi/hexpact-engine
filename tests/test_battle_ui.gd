@@ -700,7 +700,7 @@ func test_camera_top_buffer() -> bool:
 		lens.fit(Vector2i(32,32),view)
 		lens.pan(Vector2(0,-5000))
 		var foot := Vector3(lens.extent.x/2,0,0 if direction==1 else lens.extent.z)
-		var head := foot+Vector3.UP*44*Piece.PIXEL*Piece.UPRIGHT
+		var head := foot+Vector3.UP*44*Piece.PIXEL*Piece.upright()
 		var local := lens.transform.inverse()*head
 		var clip := projection*Vector4(local.x,local.y,local.z,1)
 		var screen_y := (1.0-clip.y/clip.w)*view.y*0.5

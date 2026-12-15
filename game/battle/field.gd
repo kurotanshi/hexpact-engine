@@ -9,6 +9,9 @@ const Lens = preload("lens.gd")
 const Visibility = preload("visibility.gd")
 const Piece = preload("piece.gd")
 const Style = preload("skin.gd")
+const Scenery = preload("scenery.gd")
+# The theme's scenery sets. A board names its set in board.scenery.
+static var SETS: Dictionary = Style.Pack.scenery()
 static var INK := Style.c("ink")
 static var GOLD := Style.c("gold")
 signal inspected(p: Vector2i)
@@ -31,6 +34,14 @@ var instant: bool:
 		instant = value
 		if land:
 			land.instant = value
+		settle_pieces()
+# Scene detail from the settings: 0 off, 1 reduced, 2 full.
+var decor := 2:
+	set(value):
+		decor = clampi(value,0,2)
+		if backdrop:
+			backdrop.decor = decor
+		settle_pieces()
 var locked: bool:
 	set(value):
 		locked = value
@@ -71,14 +82,20 @@ var last_limit: float
 var last_ground := Grid.NONE
 var last_camera: Transform3D
 var land: Terrain
+var backdrop: Scenery
 var pieces: Dictionary[int,Piece]
 var marks: ImmediateMesh
 var pulses: Array[Vector2i]
 var dirty: bool
 var drawing_marks: bool
 var focus_unit: int = -1
+# Playback speed of CPU turns. Figures' frame clocks run this much faster too.
+var rate := 1.0
 # 0 off, 1 background only, 2 full depth of field.
-var depth_mode := 1
+var depth_mode := 1:
+	set(value):
+		depth_mode = value
+		update_focus()
 
 func _ready() -> void:
 	clip_contents = true
@@ -139,16 +156,30 @@ func load_board(s: State, names: Dictionary, showcase: bool) -> void:
 		return
 	if land:
 		land.free()
+	if backdrop:
+		backdrop.free()
 	pieces.clear()
 	selected = -1
 	located = -1
+	var look: Dictionary = SETS.sets.get(s.board.scenery,{})
 	land = Terrain.new()
 	land.instant = instant
 	view.add_child(land)
-	land.build(s.board,tiles)
+	land.build(s.board,tiles,look)
+	backdrop = Scenery.new()
+	backdrop.decor = decor
+	view.add_child(backdrop)
+	backdrop.build(s.board,tiles,look)
+	lens.night_light = look.get("night_light",[])
+	backdrop.night = night_target()
 	lens.sign_x = 1
 	fit()
 	refresh()
+	backdrop.place(lens,lens.sign_x)
+
+# Night lights in the vista: full at night, partly lit at dawn and dusk.
+func night_target() -> float:
+	return [0.45,0.0,1.0][clampi(state.period(),0,2)] if state else 0.0
 
 func resize_view() -> void:
 	if not view or not state or size.x <= 0 or size.y <= 0:
@@ -187,6 +218,39 @@ func center_camera(pos: Vector3) -> void:
 	lens.following = pos
 	lens.target = pos
 	lens.update_pose()
+	update_focus()
+
+# Called from _process and whenever the board or camera changes, so a
+# capture tool that never runs _process still gets a focused picture.
+func update_focus() -> void:
+	if not lens or not lens.is_inside_tree() or not state:
+		return
+	var focus_at := lens.target
+	var height := 0.0
+	if pieces.has(focus_unit):
+		var piece := pieces[focus_unit]
+		focus_at = piece.position
+		# Themes without grounding keep the original focus band.
+		if piece.grounded:
+			height = piece.focus_height()
+	lens.focus(focus_at,depth_mode,height)
+
+func settle_pieces() -> void:
+	if not state:
+		return
+	for id: int in pieces:
+		var piece := pieces[id]
+		piece.calm = instant
+		piece.decor = decor
+		piece.settle(state.board.tile(state.units[id].pos))
+
+# Shadow length, opacity and blur follow the sun, the moon or the fixed indoor light.
+func shade_pieces() -> void:
+	if Piece.grounding.is_empty():
+		return
+	var shade := Piece.shading(lens,state.period()==2)
+	for piece: Piece in pieces.values():
+		piece.lit(shade.direction,shade.length,shade.strength,shade.soften)
 
 func rotate_board() -> void:
 	lens.sign_x *= -1
@@ -223,8 +287,11 @@ func refresh() -> void:
 		var obj: Piece = pieces[u.serial]
 		obj.position = Grid.center(state.board,u.pos)
 		obj.face(u.facing,lens.sign_x)
+	settle_pieces()
+	shade_pieces()
 	refresh_marks()
 	sort_pieces()
+	update_focus()
 	queue_redraw()
 
 func sort_pieces() -> void:
@@ -250,6 +317,13 @@ func update_occlusion() -> void:
 		masks[id] = obj.cover_mask()
 		flips[id] = obj.sprite.flip_h
 	var faded := Visibility.occluders(order,bounds,focused,masks,flips)
+	var figures: Array[Rect2] = []
+	var depths: Array[float] = []
+	for id: int in focused:
+		figures.append(bounds[id])
+		depths.append(-(pieces[id].sprite.global_position-lens.global_position).z*lens.sign_x)
+	if backdrop:
+		backdrop.occlude(lens,lens.sign_x,figures,depths)
 	for id: int in order:
 		pieces[id].faded = faded.has(id)
 
@@ -269,9 +343,7 @@ func pick(mouse: Vector2) -> Vector2i:
 			continue
 		var anchor := obj.sprite.global_position
 		var distance := (anchor.z-eye.z)/ray.z
-		var local := (eye+ray*distance-anchor)/obj.sprite.pixel_size
-		var pixel := Vector2(local.x*lens.sign_x,-local.y/obj.sprite.scale.y)-obj.pixel_rect().position
-		if distance>0 and Visibility.hit(obj.mask,pixel,obj.sprite.flip_h):
+		if distance>0 and obj.covers(eye+ray*distance,lens.sign_x):
 			limit = distance
 			hit = state.units[id].pos
 			break
@@ -298,7 +370,7 @@ func _process(delta: float) -> void:
 		marker_age += delta
 		queue_redraw()
 	for piece: Piece in pieces.values():
-		piece.animate(0 if instant else delta,progress)
+		piece.animate(0 if instant else delta*rate,progress)
 		if piece.halo.visible:
 			piece.halo.scale.x = 1+0.045*sin(elapsed*TAU/1.8)
 			piece.halo.scale.z = piece.halo.scale.x
@@ -318,10 +390,13 @@ func _process(delta: float) -> void:
 			queue_redraw()
 	if last_camera != lens.transform:
 		last_camera = lens.transform
+		backdrop.place(lens,lens.sign_x)
 		queue_redraw()
+	# Lights come on gradually as the clock turns to night.
+	var night := night_target()
+	backdrop.night = night if instant else move_toward(backdrop.night,night,delta*0.5)
 	update_occlusion()
-	var focus_at := pieces[focus_unit].position if pieces.has(focus_unit) else lens.target
-	lens.focus(focus_at,depth_mode)
+	update_focus()
 	if dirty:
 		draw_marks()
 		dirty = false
@@ -428,6 +503,7 @@ func hop(t: float, id: int, a: Vector2i, b: Vector2i) -> void:
 	var piece: Piece = pieces[id]
 	piece.face(Hex.direction(a,b),lens.sign_x)
 	piece.position = Grid.center(state.board,a).lerp(Grid.center(state.board,b),t)
+	piece.settle(state.board.tile(a if t<0.5 else b))
 	piece.step(t)
 	sort_pieces()
 	queue_redraw()

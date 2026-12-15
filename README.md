@@ -109,6 +109,8 @@ python3 tools/roster_check.py  # 檢查戰役各關的召喚清單，可加 --th
 python3 -m unittest discover -s tests
 ```
 
+引擎測試一律使用 demo 主題，不受 `project.godot` 的 `themes/active` 影響。自己的主題測試可放在 `tests/` 下的子資料夾，例如 `tests/harbor/test_*.gd`，執行器會為每個子資料夾另開一個程序，並使用資料夾內 `tests.json` 的 `{"theme": "harbor"}`（沒有這個檔案時使用 `themes/active`）。單獨執行某個資料夾可加上 `-- --theme=harbor --dir=res://tests/harbor`。Python 測試同樣固定使用 demo，工具可用 `--theme=<id>` 或環境變數 `HEXPACT_THEME` 指定主題。
+
 Godot 測試會逐步比對固定種子的兩組對戰，分別為角色起始名單（`tests/golden/demo.json`）與完整遭遇戰名單（`tests/golden/demo_skirmish.json`）。Python 測試需要 Pillow 和 NumPy。安裝對應版本的 Godot 匯出範本後，可執行 `./tools/export_all.sh` 產生桌面版，或加上 `--theme=harbor` 選擇自己的主題。
 
 ## 授權

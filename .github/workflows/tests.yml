@@ -32,3 +32,12 @@ jobs:
         run: |
           godot --headless --import
           godot --headless --script res://tests/run_tests.gd
+      - name: Test engine with another active theme
+        run: |
+          # A project that makes its own theme the default must still pass the engine tests.
+          cp -R tests/extended themes/extended
+          sed -i 's/^active=.*/active="extended"/' project.godot
+          grep -qx 'active="extended"' project.godot
+          python -m unittest discover -s tests
+          godot --headless --import
+          godot --headless --script res://tests/run_tests.gd

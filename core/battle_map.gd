@@ -5,6 +5,8 @@ const CRYSTALS := [12,13,14,15]
 const B = preload("balance.gd")
 
 var lighting: String = "outdoor"
+# Name of the theme's scenery set for this battle. Display only.
+var scenery: String = ""
 var start_time: int = B.tuning.start_clock
 var day_cycle_hours: int = 24
 var size: Vector2i
@@ -25,6 +27,7 @@ func read(path: String) -> void:
 	remaining = 0
 	placements = data.get("units", [])
 	lighting = data.get("lighting", "outdoor")
+	scenery = data.scenery if data.get("scenery") is String else ""
 	day_cycle_hours = data.get("day_cycle_hours", 24)
 	start_time = B.tuning.start_clock
 	if data.has("start_time"):
@@ -52,6 +55,7 @@ func clone() -> PactMap:
 	var copy: PactMap = get_script().new()
 	# Immutable map layers are shared between simulations.
 	copy.lighting = lighting
+	copy.scenery = scenery
 	copy.start_time = start_time
 	copy.day_cycle_hours = day_cycle_hours
 	copy.size = size
@@ -63,6 +67,26 @@ func clone() -> PactMap:
 	copy.offset = offset
 	copy.remaining = remaining
 	return copy
+
+# A placement may carry an "id" so dialogue and cameras can name that unit.
+# Placements become units right after the two masters, in order.
+func placed_serial(id: Variant) -> int:
+	for i: int in placements.size():
+		var entry: Variant = placements[i]
+		if entry is Dictionary and entry.has("id") and entry.id==id:
+			return 2+i
+	return -1
+
+func placed_ids() -> Array:
+	var ids := []
+	for entry: Variant in placements:
+		if entry is Dictionary and entry.get("id") is String:
+			ids.append(entry.id)
+	return ids
+
+# Names a placement may not take, because speakers and masters already use them.
+static func valid_placed_id(id: Variant, taken: Dictionary) -> bool:
+	return id is String and not id.strip_edges().is_empty() and not taken.has(id) and id not in ["hero","advisor","narrator"] and not B.masters.has(id)
 
 func contains(p: Vector2i) -> bool:
 	return Rect2i(Vector2i.ZERO, size).has_point(p)

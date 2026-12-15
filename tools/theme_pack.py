@@ -1,6 +1,7 @@
 """Offline counterpart to game/theme_pack.gd for asset tools and exports."""
 import argparse
 import json
+import os
 import re
 import shutil
 from pathlib import Path
@@ -11,6 +12,9 @@ BASE = re.search(r'^base="([\w-]+)"', PROJECT, re.M)
 DEFAULT = ROOT / "themes" / (BASE[1] if BASE else "demo")
 if not (DEFAULT / "pack.json").is_file():
     DEFAULT = ROOT / "themes/demo"
+# Overrides themes/active when no --theme is given. The engine's own Python
+# tests set it to demo so a project's active theme cannot change their results.
+THEME_ENV = "HEXPACT_THEME"
 
 
 def read(path):
@@ -29,7 +33,8 @@ def overlay(base, changes):
 def selected(args=None):
     parser = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
     setting = re.search(r'^active="([^"]+)"', PROJECT, re.M)
-    parser.add_argument("--theme", default=setting[1] if setting else DEFAULT.name)
+    active = os.environ.get(THEME_ENV) or (setting[1] if setting else DEFAULT.name)
+    parser.add_argument("--theme", default=active)
     options, rest = parser.parse_known_args(args)
     name = options.theme
     pack = DEFAULT.parent / name
@@ -61,6 +66,184 @@ def check_pixel_size(path, data, key):
             raise ValueError(f"{path}: {key} must be a positive finite number")
 
 
+GROUNDING_LIMITS = {"shadow_strength": 1.0, "shadow_length": 4.0, "hop_height": 1.0, "breath_amplitude": 0.2}
+
+
+def finite(value, low, high):
+    return type(value) in (int, float) and low <= value <= high
+
+
+def check_camera_and_grounding(path, data):
+    camera = data.get("camera", {})
+    if not isinstance(camera, dict):
+        raise ValueError(f"{path}: camera must be an object")
+    if "pitch" in camera and not finite(camera["pitch"], 20, 70):
+        raise ValueError(f"{path}: camera.pitch must be a number from 20 to 70")
+    grounding = data.get("grounding")
+    if grounding is None:
+        return
+    if not isinstance(grounding, dict):
+        raise ValueError(f"{path}: grounding must be an object")
+    for key, value in grounding.items():
+        if key not in GROUNDING_LIMITS:
+            raise ValueError(f"{path}: unknown grounding.{key}")
+        if not finite(value, 0, GROUNDING_LIMITS[key]):
+            raise ValueError(f"{path}: grounding.{key} must be a number from 0 to {GROUNDING_LIMITS[key]:g}")
+
+
+MATERIAL_TYPES = (".tres", ".res", ".material", ".gdshader")
+
+
+def check_presentation(path, data):
+    """Companion sprite, per-terrain styles and other optional looks."""
+    companion = data.get("companion", {})
+    if not isinstance(companion, dict):
+        raise ValueError(f"{path}: companion must be an object")
+    if "pixel_size" in companion:
+        check_pixel_size(path, companion, "pixel_size")
+    offset = companion.get("offset")
+    if offset is not None and (not isinstance(offset, list) or len(offset) != 2
+                               or not all(finite(v, -4, 4) for v in offset)):
+        raise ValueError(f"{path}: companion.offset must be [left, up] from -4 to 4")
+    styles = data.get("tile_styles", {})
+    if not isinstance(styles, dict):
+        raise ValueError(f"{path}: tile_styles must be an object")
+    terrain = {row["id"] for row in read(ROOT / "data/balance/terrain.json")}
+    for key, style in styles.items():
+        if key not in terrain or not isinstance(style, dict):
+            raise ValueError(f"{path}: tile_styles.{key} must be a terrain ID with an object")
+        if "surface" in style and not finite(style["surface"], -0.2, 0.2):
+            raise ValueError(f"{path}: tile_styles.{key}.surface must be from -0.2 to 0.2")
+        material = style.get("material")
+        if material is not None and (not isinstance(material, str) or not material.endswith(MATERIAL_TYPES)):
+            raise ValueError(f"{path}: tile_styles.{key}.material must be a material or shader file")
+
+
+PICTURE_TYPES = (".png", ".svg", ".webp", ".jpg", ".jpeg")
+VISTA_LIMITS = {"parallax": (0, 1), "distance": (20, 200), "height": (2, 100), "lift": (-20, 20)}
+PROP_LIMITS = {"density": (0, 1), "height": (0.1, 4)}
+CORNERS = ("top_left", "top_right", "bottom_left", "bottom_right")
+COLOR = re.compile(r"#?([0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})")
+
+
+def picture(path, where, value):
+    if not isinstance(value, str) or not value.lower().endswith(PICTURE_TYPES):
+        raise ValueError(f"{path}: {where} must be a picture file in the pack")
+
+
+def colour(value):
+    return isinstance(value, str) and COLOR.fullmatch(value) is not None
+
+
+def check_light_row(path, where, row):
+    if (not isinstance(row, list) or len(row) != 5 or not finite(row[0], 0, 90) or not finite(row[2], 0, 8)
+            or not all(colour(row[i]) for i in (1, 3, 4))):
+        raise ValueError(f"{path}: {where} must be [angle, colour, energy, ambient, background]")
+
+
+def check_scenery_set(path, where, entry, terrain):
+    if not isinstance(entry, dict):
+        raise ValueError(f"{path}: {where} must be an object")
+    for key in ("side", "bank"):
+        if key in entry:
+            picture(path, f"{where}.{key}", entry[key])
+    looks = entry.get("terrain", {})
+    if not isinstance(looks, dict):
+        raise ValueError(f"{path}: {where}.terrain must be an object")
+    for key, look in looks.items():
+        if key not in terrain or not isinstance(look, dict):
+            raise ValueError(f"{path}: {where}.terrain.{key} must be a terrain ID with an object")
+        tops = look.get("tops", [])
+        if not isinstance(tops, list) or len(tops) > 16:
+            raise ValueError(f"{path}: {where}.terrain.{key}.tops must list up to 16 pictures")
+        for top in tops:
+            picture(path, f"{where}.terrain.{key}.tops", top)
+        if "side" in look:
+            picture(path, f"{where}.terrain.{key}.side", look["side"])
+    vista = entry.get("vista")
+    if vista is not None:
+        if not isinstance(vista, dict):
+            raise ValueError(f"{path}: {where}.vista must be an object")
+        picture(path, f"{where}.vista.image", vista.get("image"))
+        if "reverse" in vista:
+            picture(path, f"{where}.vista.reverse", vista["reverse"])
+        for key, (low, high) in VISTA_LIMITS.items():
+            if key in vista and not finite(vista[key], low, high):
+                raise ValueError(f"{path}: {where}.vista.{key} must be from {low} to {high}")
+    lights = entry.get("lights", [])
+    if not isinstance(lights, list) or len(lights) > 32:
+        raise ValueError(f"{path}: {where}.lights must list up to 32 lights")
+    for light in lights:
+        at = light.get("at") if isinstance(light, dict) else None
+        if (not isinstance(at, list) or len(at) != 2 or not all(finite(v, 0, 1) for v in at)
+                or not colour(light.get("color")) or not finite(light.get("size", 0.01), 0.001, 0.2)):
+            raise ValueError(f"{path}: {where}.lights entries need at [0-1, 0-1], a colour and a size from 0.001 to 0.2")
+    stars = entry.get("stars", 0)
+    if type(stars) is not int or not 0 <= stars <= 400:
+        raise ValueError(f"{path}: {where}.stars must be a whole number from 0 to 400")
+    if "night_light" in entry:
+        check_light_row(path, f"{where}.night_light", entry["night_light"])
+    props = entry.get("props", [])
+    if not isinstance(props, list) or len(props) > 16:
+        raise ValueError(f"{path}: {where}.props must list up to 16 kinds")
+    for prop in props:
+        if not isinstance(prop, dict):
+            raise ValueError(f"{path}: {where}.props entries must be objects")
+        picture(path, f"{where}.props.image", prop.get("image"))
+        kinds = prop.get("terrain")
+        if not isinstance(kinds, list) or not kinds or any(k not in terrain for k in kinds):
+            raise ValueError(f"{path}: {where}.props.terrain must list terrain IDs")
+        for key, (low, high) in PROP_LIMITS.items():
+            if key in prop and not finite(prop[key], low, high):
+                raise ValueError(f"{path}: {where}.props.{key} must be from {low} to {high}")
+        if "lit" in prop and not isinstance(prop["lit"], bool):
+            raise ValueError(f"{path}: {where}.props.lit must be true or false")
+        if "glow" in prop and not colour(prop["glow"]):
+            raise ValueError(f"{path}: {where}.props.glow must be a colour")
+
+
+def check_scenery(path, data):
+    scenery = data.get("scenery")
+    if scenery is None:
+        return
+    if not isinstance(scenery, dict) or not isinstance(scenery.get("sets"), dict):
+        raise ValueError(f"{path}: scenery must be an object with sets")
+    terrain = {row["id"] for row in read(ROOT / "data/balance/terrain.json")}
+    for name, entry in scenery["sets"].items():
+        if not name:
+            raise ValueError(f"{path}: scenery set names must not be empty")
+        check_scenery_set(path, f"scenery.sets.{name}", entry, terrain)
+    default = scenery.get("default", "")
+    if not isinstance(default, str) or (default and default not in scenery["sets"]):
+        raise ValueError(f"{path}: scenery.default must name one of the sets")
+
+
+def check_ornaments(path, data):
+    ornaments = data.get("ornaments")
+    if ornaments is None:
+        return
+    if not isinstance(ornaments, dict):
+        raise ValueError(f"{path}: ornaments must be an object")
+    corners = ornaments.get("corners", {})
+    if not isinstance(corners, dict):
+        raise ValueError(f"{path}: ornaments.corners must be an object")
+    for key, entry in corners.items():
+        if isinstance(entry, str):
+            entry = {"image": entry}
+        if (key not in CORNERS or not isinstance(entry, dict) or not isinstance(entry.get("image"), str)
+                or not finite(entry.get("scale", 1), 0.1, 4)):
+            raise ValueError(f"{path}: ornaments.corners.{key} needs a UI picture name and a scale from 0.1 to 4")
+    inset = ornaments.get("inset")
+    if isinstance(inset, str):
+        inset = {"image": inset}
+    if inset is not None and (not isinstance(inset, dict) or not isinstance(inset.get("image"), str)
+                              or not finite(inset.get("distance", 4), 0, 64)):
+        raise ValueError(f"{path}: ornaments.inset needs a UI picture name and a distance from 0 to 64")
+    for key in ("texture", "divider"):
+        if key in ornaments and not isinstance(ornaments[key], str):
+            raise ValueError(f"{path}: ornaments.{key} must name a UI picture")
+
+
 def content(pack, file):
     """Merge dictionaries by key. Lists such as campaigns are replaced."""
     path = resolve(pack, file)
@@ -72,6 +255,10 @@ def content(pack, file):
         check_pixel_size(path, value, "piece_pixel_size")
         if value.get("piece_outline", "side") not in ("ink", "side"):
             raise ValueError(f"{path}: piece_outline must be 'ink' or 'side'")
+        check_camera_and_grounding(path, value)
+        check_presentation(path, value)
+        check_scenery(path, value)
+        check_ornaments(path, value)
     return value
 
 
@@ -192,7 +379,20 @@ def audio_dir(pack):
     return pack / root
 
 
+SAVE_NAMESPACE = re.compile(r"[a-z0-9][a-z0-9_-]{0,31}")
+
+
+def check_manifest(pack):
+    path = pack / "pack.json"
+    manifest = read(path) if path.is_file() else {}
+    name = manifest.get("save_namespace")
+    if name is not None and (not isinstance(name, str) or not SAVE_NAMESPACE.fullmatch(name)):
+        raise ValueError(f"{pack / 'pack.json'}: save_namespace must be 1 to 32 lower-case letters, digits, _ or -")
+    return manifest
+
+
 def stage_export(pack, target):
+    check_manifest(pack)
     # Import only the engine, the selected pack and its fallback resources.
     for directory in ("core", "game", "data"):
         shutil.copytree(ROOT / directory, target / directory,

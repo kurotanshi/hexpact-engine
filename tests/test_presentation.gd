@@ -1,0 +1,137 @@
+extends "fixture.gd"
+
+const Triggers = preload("../game/battle/dialogue_triggers.gd")
+const Grid = preload("../game/battle/grid.gd")
+const Terrain = preload("../game/battle/terrain.gd")
+const Style = preload("../game/battle/skin.gd")
+const Menu = preload("../game/menu.gd")
+const Cutscene = preload("../game/cutscene/cutscene.gd")
+const Snapshot = preload("../core/battle_save.gd")
+const NAMES := {0:{"id":"master_00"},1:{"id":"master_01"}}
+
+func placed_state(placements: Array) -> State:
+	var map := Board.new()
+	map.read("res://tests/maps/small.json")
+	map.placements = placements
+	var s := State.new()
+	s.setup(map,1,[{"id":"class_00"},{"id":"class_01"}])
+	return s
+
+const PLACED := [{"side":1,"creature":"earth_1","x":0,"y":3,"id":"gatekeeper"},
+	{"side":0,"creature":"earth_1","x":1,"y":3,"id":"scout"},
+	{"side":1,"creature":"earth_1","x":2,"y":3}]
+
+func test_placed_unit_ids() -> bool:
+	var s := placed_state(PLACED.duplicate(true))
+	assert(s.setup_error.is_empty() and s.units.size()>=5)
+	assert(s.board.placed_ids()==["gatekeeper","scout"])
+	assert(s.board.placed_serial("gatekeeper")==2 and s.units[2].pos==Vector2i(0,3))
+	assert(s.board.placed_serial("scout")==3 and s.board.placed_serial("nobody")==-1)
+	assert(Snapshot.valid_board(Snapshot.encode(s).board))
+	for bad: Variant in ["hero","", 5, "master_01", "scout"]:
+		var rows := PLACED.duplicate(true)
+		rows[0].id = bad
+		var broken := placed_state(rows)
+		assert(not broken.setup_error.is_empty())
+		var saved: Dictionary = Snapshot.encode(s).board
+		saved.placements = rows
+		assert(not Snapshot.valid_board(saved))
+	return true
+
+func test_dialogue_names_placed_units() -> bool:
+	var s := placed_state(PLACED.duplicate(true))
+	var triggers := Triggers.new(NAMES)
+	assert(triggers.valid_condition({"type":"death","target":"gatekeeper"},s.board))
+	assert(triggers.valid_condition({"type":"attack","by":"scout","target":"gatekeeper"},s.board))
+	assert(triggers.valid_condition({"type":"adjacent","a":"hero","b":"scout"},s.board))
+	assert(not triggers.valid_condition({"type":"death","target":"ghost"},s.board))
+	var keeper: Unit = s.units[2]
+	keeper.hp = 0
+	keeper.flags |= Unit.DEAD
+	assert(triggers.subject(s,null,{"type":"death","target":"gatekeeper"},[{"type":"death","unit":2}])==keeper.pos)
+	assert(triggers.master_for(s,"gatekeeper")==null and triggers.master_for(s,"gatekeeper",true)==keeper)
+	assert(triggers.camera_target(s,{"camera":"scout"})==s.units[3].pos)
+	assert(triggers.camera_target(s,{"camera":"master_01"})==s.units[1].pos)
+	assert(triggers.camera_target(s,{})==Grid.NONE)
+	var ok: bool = triggers.partner(s,{"type":"attack","by":"scout","target":"master_01"})==s.units[3].pos
+	return ok and triggers.partner(s,{"type":"death","target":"scout"})==Grid.NONE
+
+func test_tile_surface_offset() -> bool:
+	var saved := Grid.STYLES
+	var board := battle().board
+	var gem := Vector2i(0,1)
+	var tile := board.tile(gem)
+	var before := Grid.center(board,gem)
+	Grid.STYLES = {tile:{"surface":0.06,"material":""}}
+	var lifted := Grid.center(board,gem)
+	assert(is_equal_approx(lifted.y-before.y,0.06))
+	# Picking hits the raised top, just above the old one.
+	var eye := lifted+Vector3(0,5,0)
+	assert(Grid.pick(board,Grid.cells(board),eye+Vector3(0,0,0.03),Vector3.DOWN)==gem)
+	assert(Grid.center(board,Vector2i(0,0)).y==0.0)
+	Grid.STYLES = saved
+	return Terrain.crystal_material(tile).shader==preload("../game/battle/crystal.gdshader")
+
+func test_tile_styles_from_theme() -> bool:
+	var had: bool = Style.config.has("tile_styles")
+	Style.config.tile_styles = {"terrain_crystal1":{"surface":0.05},"terrain_plain":{"surface":1,"material":"missing.tres"},"terrain_lava":{}}
+	var styles := Style.Pack.tile_styles()
+	var ok: bool = styles.size()==2 and is_equal_approx(styles[12].surface,0.05)
+	ok = ok and styles[0].surface==0.0 and styles[0].material==""
+	if not had:
+		Style.config.erase("tile_styles")
+	return ok and Style.Pack.tile_material("")==null
+
+func test_companion_settings() -> bool:
+	var config := Style.config
+	assert(is_equal_approx(Style.Pack.companion().pixel_size,0.044) and not Style.Pack.companion().has("offset"))
+	config.piece_pixel_size = 0.022
+	assert(is_equal_approx(Style.Pack.companion().pixel_size,0.022))
+	config.companion = {"pixel_size":0.044,"offset":[0.6,1.1]}
+	var chosen := Style.Pack.companion()
+	assert(is_equal_approx(chosen.pixel_size,0.044) and chosen.offset.is_equal_approx(Vector2(0.6,1.1)))
+	config.companion = {"offset":[9,0]}
+	var ok: bool = not Style.Pack.companion().has("offset")
+	config.erase("companion")
+	config.erase("piece_pixel_size")
+	return ok
+
+func test_class_columns_and_summaries() -> bool:
+	assert(Menu.configured_columns({})==0)
+	assert(Menu.configured_columns({"columns":3})==3 and Menu.configured_columns({"columns":2.0})==2)
+	for bad: Variant in [0,5,1.5,"3",true]:
+		assert(Menu.configured_columns({"columns":bad})==0)
+	var spells := Style.Pack.records("spells")
+	for id: String in spells:
+		assert(spells[id].summary.zh==spells[id].description.zh and spells[id].summary.has("en"))
+	# Tutorial tips describe what to look at, not where it sits on screen.
+	for key: String in ["first"]:
+		assert(not Style.terms.tips[key].zh.contains("右欄"))
+	return true
+
+func test_cutscene_settings() -> bool:
+	var scene := Cutscene.new()
+	scene.speed = 9
+	var fastest := scene.speed
+	scene.speed = 0
+	var ok: bool = fastest==4 and scene.speed==1 and not scene.instant
+	scene.free()
+	return ok
+
+func test_cutscene_camera_and_effect_clocks() -> bool:
+	var scene := Cutscene.new()
+	scene.board = battle().board
+	scene.size = Vector2(1280,720)
+	(Engine.get_main_loop() as SceneTree).root.add_child(scene)
+	scene.instant = true
+	scene.lens.distance = 10.0
+	scene.camera({"to":"overview","time":1.0})
+	var cut := scene.clips.is_empty() and is_equal_approx(scene.lens.distance,scene.lens.fitted)
+	scene.instant = false
+	scene.speed = 4
+	scene.shaking = 0.4
+	scene.emotes.append({"age":0.0})
+	scene._process(0.1)
+	var synced := scene.shaking==0.0 and is_equal_approx(scene.emotes[0].age,0.4)
+	scene.free()
+	return cut and synced

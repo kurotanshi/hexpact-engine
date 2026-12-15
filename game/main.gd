@@ -164,6 +164,8 @@ func perform() -> bool:
 	if not player.prepare(story,story.selected,phase,prefs.lang,bool(prefs.get("depth",true))):
 		player.free()
 		return false
+	player.instant = prefs.instant
+	player.speed = prefs.speed
 	scene = player
 	player.finished.connect(end_scene)
 	player.advanced.connect(audio.play.bind("dialogue_advance"))
@@ -266,6 +268,7 @@ func apply_options() -> void:
 	battle.hud.instant = prefs.instant
 	battle.click_attack = prefs.click_attack
 	battle.depth_of_field = prefs.depth
+	battle.field.decor = prefs.decor
 	battle.sync_depth()
 
 func display_changed() -> void:
@@ -273,6 +276,7 @@ func display_changed() -> void:
 	prefs.instant = battle.hud.instant
 	prefs.click_attack = battle.click_attack
 	prefs.depth = battle.depth_of_field
+	prefs.decor = battle.field.decor
 	store_options()
 
 func language(value: String) -> void:
@@ -286,6 +290,7 @@ func option(key: String) -> void:
 	match key:
 		"lang": prefs.lang = Style.Pack.next_language(prefs.lang)
 		"speed": prefs.speed = 1 if prefs.speed==4 else prefs.speed*2
+		"decor": prefs.decor = (prefs.decor+2)%3
 		_: prefs[key] = not prefs[key]
 	if key=="fullscreen":
 		fullscreen()

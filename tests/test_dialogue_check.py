@@ -7,6 +7,7 @@ from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
+from tests import engine_theme  # noqa: F401  (before any tool reads the theme)
 from tools import scenes
 
 
@@ -28,6 +29,21 @@ class DialogueCheckTest(unittest.TestCase):
             with self.subTest(changes=changes):
                 invalid = dict(entry, when=dict(entry["when"], **changes))
                 self.assertTrue(scenes.check_battle([invalid], self.board))
+
+    def test_placed_units_and_camera(self):
+        self.board.placed = ["gatekeeper", "scout"]
+        line = [{"speaker": "hero", "text": {"zh": "看。", "en": "Look."}}]
+        for when, camera in (({"type": "death", "target": "gatekeeper"}, "scout"),
+                             ({"type": "master_hp", "target": "scout", "at_most": 2}, "hero"),
+                             ({"type": "adjacent", "a": "hero", "b": "gatekeeper"}, "master_01"),
+                             ({"type": "attack", "by": "scout", "target": "gatekeeper"}, "gatekeeper")):
+            entry = {"id": "x", "when": when, "camera": camera, "lines": line}
+            self.assertEqual(scenes.check_battle([entry], self.board), [], when)
+        for camera in ("nobody", 3, ""):
+            entry = {"id": "x", "when": {"type": "death", "target": "scout"}, "camera": camera, "lines": line}
+            self.assertTrue(scenes.check_battle([entry], self.board), camera)
+        entry = {"id": "x", "when": {"type": "death", "target": "ghost"}, "lines": line}
+        self.assertTrue(scenes.check_battle([entry], self.board))
 
     def test_hp_and_death_targets(self):
         hp = {"type": "master_hp", "target": "master_01", "at_most": 3}

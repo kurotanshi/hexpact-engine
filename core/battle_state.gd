@@ -74,9 +74,14 @@ func setup(map: Board, seed_value: int, players: Array, reinforcements: Array = 
 		if board.crystal(u.pos):
 			board.owners[u.pos] = side
 	var placed: Array[String] = []
+	var named := {}
 	for entry: Variant in board.placements:
 		if not entry is Dictionary or not entry.get("x") is int or not entry.get("y") is int or not entry.get("side") is int or not entry.get("creature") is String:
 			return reject_setup("Invalid placement %s" % str(entry))
+		if entry.has("id"):
+			if not Board.valid_placed_id(entry.id,named):
+				return reject_setup("Invalid or duplicate placement id %s" % str(entry.id))
+			named[entry.id] = true
 		var pos := Vector2i(entry.x, entry.y)
 		var facing: Variant = entry.get("facing", 0)
 		if not facing is int or facing < 0 or facing >= 6:

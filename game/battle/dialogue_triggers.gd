@@ -29,16 +29,25 @@ func load_entries(stage: String, source: Variant, board: Board, campaign: Campai
 		if not entry.get("when") is Dictionary or not valid_condition(entry.when,board):
 			push_warning(path+" invalid condition "+str(entry.get("when")))
 			continue
+		if entry.has("camera") and entry.camera not in present(board):
+			push_warning(path+" camera must name a master, hero or placed unit")
+			continue
 		if not entry.get("lines") is Array or entry.lines.is_empty() or campaign.localized(entry.lines,lang).size()!=entry.lines.size():
 			push_warning(path+" invalid dialogue lines")
 			continue
 		seen[entry.id] = true
 		entries.append(entry)
 
-func valid_condition(condition: Dictionary, board: Board) -> bool:
+# Masters on stage, hero for master_00, then the IDs of placed units.
+func present(board: Board) -> Array:
 	var ids := [names[0].id,names[1].id]
 	if "master_00" in ids:
 		ids.append("hero")
+	ids.append_array(board.placed_ids())
+	return ids
+
+func valid_condition(condition: Dictionary, board: Board) -> bool:
+	var ids := present(board)
 	match condition.get("type"):
 		"attack","adjacent":
 			var attack: bool = condition.type=="attack"
@@ -46,7 +55,10 @@ func valid_condition(condition: Dictionary, board: Board) -> bool:
 			var second: Variant = condition.get("target" if attack else "b")
 			if first not in ids or second not in ids or not condition.get("melee",false) is bool:
 				return false
-			return ids[0]!=ids[1] and ("master_00" if first=="hero" else first)!=("master_00" if second=="hero" else second)
+			# Twin masters cannot be told apart, but placed units always can.
+			var placed := board.placed_ids()
+			var distinct: bool = ids[0]!=ids[1] or (first in placed and second in placed)
+			return distinct and ("master_00" if first=="hero" else first)!=("master_00" if second=="hero" else second)
 		"master_hp":
 			return condition.get("at_most") in range(1,B.tuning.start_hp) and condition.has("side")!=condition.has("target") and (condition.get("side") in [0,1] or condition.get("target") in ids)
 		"death":
@@ -56,8 +68,15 @@ func valid_condition(condition: Dictionary, board: Board) -> bool:
 			return condition.get("by") in [0,1] and Snapshot.point(pos,board.size) and board.crystal(Vector2i(pos[0],pos[1]))
 	return false
 
+# A master by ID, hero for master_00, or a placed unit by its map ID.
 func master_for(state: PactBattle, id: Variant, include_dead: bool = false) -> Unit:
-	if not id is String or names[0].id==names[1].id:
+	if not id is String:
+		return null
+	var serial := state.board.placed_serial(id)
+	if serial>=2 and serial<state.units.size():
+		var placed: Unit = state.units[serial]
+		return placed if include_dead or placed.alive() else null
+	if names[0].id==names[1].id:
 		return null
 	if id=="hero":
 		id = "master_00"
@@ -105,3 +124,16 @@ func subject(state: PactBattle, actor: Unit, condition: Dictionary, events: Arra
 				if event.type=="capture" and condition.by==event.side and condition.pos==[event.pos.x,event.pos.y]:
 					return event.pos
 	return Grid.NONE
+
+# The other unit in a two-party condition, for the second camera point.
+func partner(state: PactBattle, condition: Dictionary) -> Vector2i:
+	var other: Unit = null
+	match condition.get("type"):
+		"attack": other = master_for(state,condition.get("by"))
+		"adjacent": other = master_for(state,condition.get("b"))
+	return other.pos if other else Grid.NONE
+
+# Where the camera looks first: the entry's camera unit when it names one.
+func camera_target(state: PactBattle, entry: Dictionary) -> Vector2i:
+	var unit := master_for(state,entry.get("camera"),true)
+	return unit.pos if unit else Grid.NONE
