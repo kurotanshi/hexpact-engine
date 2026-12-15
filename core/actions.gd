@@ -68,6 +68,12 @@ static func valid(s: State, u: Unit, kind: String, id: String, target: Variant, 
 	return false
 
 static func apply(s: State, cmd: Dictionary) -> Dictionary:
+	var result := commit(s, cmd)
+	if result.ok:
+		resolve(s, result.events)
+	return result
+
+static func commit(s: State, cmd: Dictionary) -> Dictionary:
 	var fail: Dictionary = {"ok":false, "events":[]}
 	var u: Unit = Timeline.ready(s)
 	if u == null or not cmd.get("actor") is int or cmd.actor != u.serial:
@@ -113,8 +119,17 @@ static func apply(s: State, cmd: Dictionary) -> Dictionary:
 		u.facing = Hex.direction(u.pos, target)
 	if facing != -1:
 		u.facing = facing
-	var gain: int = 0
 	events.append({"type":"action", "kind":kind, "unit":u.serial, "id":id, "target":target})
+	return {"ok":true, "events":events}
+
+static func resolve(s: State, events: Array) -> void:
+	var action: Dictionary = events.back()
+	var u: Unit = s.units[action.unit]
+	var kind: String = action.kind
+	var id: String = action.id
+	var target: Variant = action.target
+	var moved: bool = events[0].type == "move"
+	var gain: int = 0
 	if kind == "summon":
 		s.mp[u.side] -= B.creatures[id].summon_mp
 		var summoned: Unit = s.create(u.side, id, target)
@@ -139,7 +154,6 @@ static func apply(s: State, cmd: Dictionary) -> Dictionary:
 	u.wait = Timeline.delay(kind, moved, u.stat("speed"))
 	events.append({"type":"finish", "unit":u.serial, "facing":u.facing, "wait":u.wait, "mp":s.mp[u.side]})
 	s.check_end(u.side, events)
-	return {"ok":true, "events":events}
 
 # D-11: enumerate each command once with automatic facing. A caller may
 # override facing before applying the command to its own clone.

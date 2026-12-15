@@ -672,12 +672,22 @@ func commit_action(facing: int) -> void:
 func execute(cmd: Dictionary) -> void:
 	tutorial = ""
 	var old := state.clone()
-	var result := session.submit(cmd)
+	var result := session.commit(cmd)
 	if not result.ok:
 		sound.emit("ui_error")
 		change(Phase.MOVE)
 		return
 	var spell_area: Array[Vector2i] = field.area.duplicate()
+	# Until the move finishes, the field must not build newly summoned pieces.
+	field.state = old
+	field.active = null
+	field.destination = Grid.NONE
+	change(Phase.PLAY)
+	if result.events[0].type=="move" and field.land:
+		await animate_move(result.events[0])
+	if actor.master() and cmd.kind in ["attack","cast"]:
+		await play_dialogue(result.events,true)
+	session.resolve()
 	if cpu[actor.side] and cmd.kind=="cast":
 		for event: Dictionary in result.events:
 			if event.type in ["hp","status"]:
@@ -686,11 +696,6 @@ func execute(cmd: Dictionary) -> void:
 				for p: Vector2i in field.tiles:
 					if state.board.tile(p)!=old.board.tile(p):
 						spell_area.append(p)
-	# Until the move finishes, the field must not build newly summoned pieces.
-	field.state = old
-	field.active = null
-	field.destination = Grid.NONE
-	change(Phase.PLAY)
 	await animate(old,result.events,spell_area)
 	await play_dialogue(result.events)
 	if state.winner != State.ONGOING:
@@ -703,8 +708,32 @@ func execute(cmd: Dictionary) -> void:
 	else:
 		next_turn()
 
+func dialogue_master(id: Variant) -> Unit:
+	if id=="hero":
+		id = "master_00"
+	for side: int in 2:
+		if names[side].id==id and state.units[side].alive():
+			return state.units[side]
+	return null
+
 func dialogue_subject(condition: Dictionary, events: Array) -> Vector2i:
 	match condition.get("type"):
+		"attack":
+			var victim := dialogue_master(condition.get("target"))
+			if not victim or victim==actor or actor!=dialogue_master(condition.get("by")):
+				return Grid.NONE
+			var melee: Variant = condition.get("melee",false)
+			if not melee is bool or (melee and Hex.distance(actor.pos,victim.pos)!=1):
+				return Grid.NONE
+			var action: Dictionary = events.back()
+			var strike: Dictionary = actor.basic() if action.kind=="attack" else B.spells[action.id]
+			if strike.kind==0 and Actions.Spells.includes(state,strike,action.target,victim.pos):
+				return victim.pos
+		"adjacent":
+			var a := dialogue_master(condition.get("a"))
+			var b := dialogue_master(condition.get("b"))
+			if a and b and Hex.distance(a.pos,b.pos)==1:
+				return a.pos
 		"master_hp":
 			if condition.get("side") in [0,1] and condition.get("at_most") in range(1,B.tuning.start_hp):
 				var master := state.units[int(condition.side)]
@@ -719,7 +748,7 @@ func dialogue_subject(condition: Dictionary, events: Array) -> Vector2i:
 	return Grid.NONE
 
 # Remain in PLAY until every matching exchange has finished, including on CPU turns.
-func play_dialogue(events: Array) -> void:
+func play_dialogue(events: Array, before_strike: bool = false) -> void:
 	if triggers.is_empty():
 		return
 	var lens := field.lens
@@ -731,12 +760,17 @@ func play_dialogue(events: Array) -> void:
 			continue
 		if not entry.get("when") is Dictionary or not entry.get("lines") is Array:
 			continue
+		if (entry.when.get("type")=="attack")!=before_strike:
+			continue
 		var pos := dialogue_subject(entry.when,events)
 		if pos==Grid.NONE:
 			continue
 		var lines := campaign.localized(entry.lines,lang)
 		if lines.is_empty():
 			continue
+		if before_strike:
+			field.state = state
+			field.refresh()
 		fired.append(entry.id)
 		exchange = lines
 		line_index = 0
@@ -771,21 +805,20 @@ func advance_dialogue(skip: bool = false) -> void:
 		line_index += 1
 		hud.queue_redraw()
 
+func animate_move(e: Dictionary) -> void:
+	var rate := speed if cpu[actor.side] else 1
+	field.refresh()
+	var motion: Tween = create_tween().set_speed_scale(rate)
+	var previous: Vector2i = e.from
+	var movement: int = B.creatures.get(actor.id,{}).get("movement",B.tuning.master_movement)
+	for p: Vector2i in e.path:
+		motion.tween_callback(sound.emit.bind(Cues.step(movement)))
+		motion.tween_method(field.hop.bind(e.unit,previous,p),0.0,1.0,0.16)
+		previous = p
+	await motion.finished
+
 func animate(old: State, events: Array, spell_area: Array[Vector2i] = []) -> void:
 	var rate := speed if actor and cpu[actor.side] else 1
-	for e: Dictionary in events:
-		if e.type != "move":
-			continue
-		field.state = old
-		field.refresh()
-		var motion: Tween = create_tween().set_speed_scale(rate)
-		var previous: Vector2i = e.from
-		var movement: int = B.creatures.get(actor.id,{}).get("movement",B.tuning.master_movement)
-		for p: Vector2i in e.path:
-			motion.tween_callback(sound.emit.bind(Cues.step(movement)))
-			motion.tween_method(field.hop.bind(e.unit,previous,p),0.0,1.0,0.16)
-			previous = p
-		await motion.finished
 	var messages := play_events(old,events,spell_area)
 	layout()
 	message = "   ·   ".join(messages)

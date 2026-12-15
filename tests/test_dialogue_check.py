@@ -3,7 +3,7 @@ import json
 import sys
 import tempfile
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
@@ -13,11 +13,12 @@ from tools import scenes
 class DialogueCheckTest(unittest.TestCase):
     def setUp(self):
         self.board = scenes.Board("ford")
-        self.hp, self.pylon = scenes.theme_pack.read(scenes.ROOT / "tests/extended/dialogue/ford.json")["battle"]
+        self.entries = scenes.theme_pack.read(scenes.ROOT / "tests/extended/dialogue/ford.json")["battle"]
+        self.hp, self.pylon = self.entries[:2]
         self.line = self.hp["lines"][0]
 
     def test_conditions(self):
-        self.assertEqual(scenes.check_battle([self.hp, self.pylon], self.board), [])
+        self.assertEqual(scenes.check_battle(self.entries, self.board), [])
         for entry, changes in (
             (self.hp, {"type": "unknown"}), (self.hp, {"side": 2}),
             (self.hp, {"at_most": 0}), (self.hp, {"at_most": 10}), (self.hp, {"at_most": 1.5}),
@@ -27,6 +28,28 @@ class DialogueCheckTest(unittest.TestCase):
             with self.subTest(changes=changes):
                 invalid = dict(entry, when=dict(entry["when"], **changes))
                 self.assertTrue(scenes.check_battle([invalid], self.board))
+
+    def test_interactions(self):
+        attack = {"type": "attack", "by": "hero", "target": "master_01"}
+        adjacent = {"type": "adjacent", "a": "master_01", "b": "hero"}
+        for condition in (attack, dict(attack, by="master_01", target="hero", melee=True),
+                          adjacent, dict(adjacent, a="master_00", b="master_01")):
+            self.assertEqual(scenes.check_battle([dict(self.hp, when=condition)], self.board), [])
+        for condition in (dict(attack, melee=1), dict(attack, target="master_00"),
+                          dict(attack, by="master_02"), dict(attack, target="unknown"),
+                          dict(adjacent, a="hero"), dict(adjacent, b=None), dict(adjacent, b=[])):
+            with self.subTest(condition=condition):
+                self.assertTrue(scenes.check_battle([dict(self.hp, when=condition)], self.board))
+
+    def test_guest_leader_on_fallback_map(self):
+        stage = {"id": "extra", "player_master": "master_02", "opponent_id": "master_03"}
+        board = scenes.Board("ford", stage)
+        when = {"type": "attack", "by": "master_02", "target": "master_03"}
+        self.assertEqual(scenes.check_battle([dict(self.hp, when=when)], board), [])
+        self.assertTrue(scenes.check_battle([dict(self.hp, when=dict(when, by="master_01"))], board))
+        with redirect_stderr(io.StringIO()) as warnings:
+            self.assertEqual(scenes.check_battle([dict(self.hp, when=dict(when, by="hero"))], board), [])
+        self.assertIn("player_master is master_02", warnings.getvalue())
 
     def test_ids_and_lines(self):
         for entries in (None, [None], [self.hp, self.hp], [dict(self.hp, id=" ")],

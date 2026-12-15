@@ -37,6 +37,9 @@ static func status(s: State, u: Unit, victim: Unit, effect: Dictionary, events: 
 	events.append({"type":"status", "unit":victim.serial, "mask":victim.flags & 7, "remaining":time})
 	return gain
 
+static func includes(s: State, effect: Dictionary, target: Vector2i, pos: Vector2i) -> bool:
+	return target == pos if effect.radius == 0 else Combat.reaches(s, target, pos, effect, true)
+
 # Called for both spells and basic attacks after validation.
 static func resolve(s: State, u: Unit, effect: Dictionary, target: Variant, events: Array) -> int:
 	match effect.kind:
@@ -54,14 +57,8 @@ static func resolve(s: State, u: Unit, effect: Dictionary, target: Variant, even
 	# D-9: snapshot hits, including allies, before any HP changes.
 	var hits: Dictionary = {}
 	for victim: Unit in s.units:
-		if not victim.alive():
-			continue
-		if effect.radius == 0:
-			if victim.pos != target:
-				continue
-		elif not Combat.reaches(s, target, victim.pos, effect, true):
-			continue
-		hits[victim] = Combat.damage(s, u, victim, effect)
+		if victim.alive() and includes(s, effect, target, victim.pos):
+			hits[victim] = Combat.damage(s, u, victim, effect)
 	var total: int = 0
 	for victim: Unit in hits:
 		var change: int = victim.change_hp(-hits[victim], events)

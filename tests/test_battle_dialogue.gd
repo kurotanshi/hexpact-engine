@@ -12,15 +12,21 @@ class Story extends Main.Campaign:
 
 # Complete just the animation synchronously, keeping execute's turn boundary.
 class TestBattle extends Battle:
+	var played: Array = []
+
+	func animate_move(_event: Dictionary) -> void:
+		assert(exchange.is_empty())
+
 	func animate(_old: State, _events: Array, _area: Array[Vector2i] = []) -> void:
 		assert(exchange.is_empty())
+		played.append_array(_events)
 		field.state = state
 
-func stage(data: Dictionary = {}) -> Battle:
+func stage(data: Dictionary = {}, job: String = "class_04") -> TestBattle:
 	var ui := TestBattle.new()
 	ui.size = Vector2(1280,720)
 	ui.campaign = Story.new()
-	ui.campaign.start("female","Iris","class_04")
+	ui.campaign.start("female","Iris",job)
 	ui.lang = "en"
 	ui.resume_data = data
 	var tree: SceneTree = Engine.get_main_loop()
@@ -143,3 +149,93 @@ func test_invalid_exchange_and_dismissal() -> bool:
 	assert(ui.actor.serial==0 and ui.state.clock==before and ui.phase==Battle.Phase.MOVE)
 	ui.free()
 	return true
+
+func test_move_then_strike() -> bool:
+	var ui := stage()
+	ui.actor.pos = Vector2i(7,2)
+	var enemy := ui.state.units[1]
+	enemy.pos = Vector2i(9,2)
+	ui.execute({"actor":0,"kind":"attack","target":enemy.pos})
+	assert(ui.fired.is_empty() and ui.played.is_empty())
+	var cmd := {"actor":0,"kind":"attack","dest":Vector2i(8,2),"target":enemy.pos,"facing":2}
+	var session := Battle.Session.new(ui.state.clone())
+	var recording := Replay.new(session)
+	session.advance()
+	var expected := recording.submit(cmd)
+	assert(expected.ok and Replay.play(recording.data).ok)
+	ui.execute(cmd)
+	assert(ui.fired==["duel"] and ui.field.locked and ui.played.is_empty())
+	assert(ui.actor.pos==cmd.dest and ui.actor.facing==2 and enemy.hp==10)
+	assert(ui.session.advance().actor==-1 and not ui.session.submit(cmd).ok)
+	ui.key(KEY_ESCAPE)
+	assert(ui.played==expected.events and enemy.hp<10 and ui.fired==["duel","meet"])
+	ui.session.resolve()
+	assert(Replay.state_hash(ui.session)==recording.data.steps[0].hash)
+	ui.key(KEY_ENTER)
+	assert(ui.actor.serial==1)
+	ui.free()
+	return true
+
+func test_ranged_and_spell_targets() -> bool:
+	for kind: String in ["attack","ranged","spell_burst","spell_bind","area","miss"]:
+		var ui := stage({},"class_05")
+		ui.actor.pos = Vector2i(7,2)
+		var enemy := ui.state.units[1]
+		enemy.pos = Vector2i(10,2)
+		ui.state.mp[0] = 99
+		var duel: Dictionary = ui.triggers[2]
+		ui.triggers = [duel]
+		var cmd := {"actor":0,"kind":"attack","target":enemy.pos}
+		if kind!="attack":
+			duel.when.erase("melee")
+		if kind not in ["attack","ranged"]:
+			cmd.kind = "cast"
+			cmd.id = kind
+		# The current master roster has only single-target damage spells.
+		var original: Dictionary = B.spells.spell_burst
+		if kind in ["area","miss"]:
+			B.spells.spell_burst = original.duplicate()
+			B.spells.spell_burst.radius = 1
+			cmd.id = "spell_burst"
+			cmd.target = Vector2i(9 if kind=="area" else 8,2)
+		ui.execute(cmd)
+		var fired := not ui.exchange.is_empty()
+		if fired:
+			assert(enemy.hp==10 and ui.state.mp[0]==99)
+			ui.key(KEY_ESCAPE)
+		B.spells.spell_burst = original
+		assert(fired==(kind in ["ranged","spell_burst","area"]))
+		assert(ui.played[0].type=="action" and ui.played[0].kind==cmd.kind)
+		var hit := ui.played.any(func(e: Dictionary) -> bool: return e.type=="hp" and e.unit==1)
+		assert(hit==(kind not in ["spell_bind","miss"]))
+		ui.free()
+	return true
+
+func test_cpu_replay_with_and_without_dialogue() -> bool:
+	var hashes: Array[String] = []
+	for enabled: bool in [false,true]:
+		var ui := stage()
+		if not enabled:
+			ui.triggers = []
+		ui.state.rng = 123
+		ui.actor.pos = Vector2i(8,2)
+		ui.actor.hp = 1
+		ui.state.units[1].pos = Vector2i(9,2)
+		ui.state.mp[1] = 0
+		ui.execute({"actor":0,"kind":"wait"})
+		if enabled:
+			ui.key(KEY_ESCAPE)
+		assert(ui.actor.serial==1)
+		ui.cpu[1] = true
+		var cmd := Battle.CPU.choose(ui.state,1)
+		var rng := ui.state.rng
+		assert(cmd.kind=="attack" and cmd.target==ui.state.units[0].pos)
+		ui.execute(cmd)
+		if enabled:
+			assert(ui.fired==["meet","counter"] and ui.state.units[0].hp==1)
+			assert(ui.state.winner==State.ONGOING and ui.state.rng==rng)
+			ui.key(KEY_ESCAPE)
+		assert(ui.state.winner==1 and ui.state.rng==rng)
+		hashes.append(var_to_str([cmd,ui.played,snapshot(ui.state)]).sha256_text())
+		ui.free()
+	return hashes[0]==hashes[1]

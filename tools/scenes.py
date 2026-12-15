@@ -60,8 +60,10 @@ def cost(tile, profile, landing):
 
 
 class Board:
-    def __init__(self, stage_id):
+    def __init__(self, stage_id, stage=None):
         data = theme_pack.read(theme_pack.resolve(PACK, f"maps/{stage_id}.json"))
+        # A fallback map does not determine which masters lead the stage.
+        self.stage = stage if stage is not None else next((s for s in STAGES if s["id"] == stage_id), {})
         self.width, self.height = data["width"], data["height"]
         self.terrain = [[TILE_INDEX[t] for t in row] for row in data["terrain"]]
         self.starts = [tuple(p) for p in data["starts"]]
@@ -119,6 +121,28 @@ def cell(value):
     return None
 
 
+def check_interaction(when: dict, stage: dict, tag: str) -> list[str]:
+    errors = []
+    player = stage.get("player_master", "hero")
+    present = ("master_00" if player == "hero" else player, stage.get("opponent_id"))
+    fields = ("by", "target") if when["type"] == "attack" else ("a", "b")
+    pair = [when.get(field) for field in fields]
+    for field, actor in zip(fields, pair):
+        if actor == "hero":
+            if player != "hero":
+                print(f"{stage['id']} {tag}: warning: {field} uses hero but player_master is {player}",
+                      file=sys.stderr)
+        elif not isinstance(actor, str) or actor not in MASTERS:
+            errors.append(f"{tag}: unknown master {field}={actor!r}")
+        elif actor not in present:
+            errors.append(f"{tag}: {field}={actor} is not on stage")
+    if pair[0] == pair[1] or ("hero" in pair and "master_00" in pair):
+        errors.append(f"{tag}: {fields[0]} and {fields[1]} must be different masters")
+    if when["type"] == "attack" and not isinstance(when.get("melee", False), bool):
+        errors.append(f"{tag}: melee must be a boolean")
+    return errors
+
+
 def check_battle(entries, board):
     if not isinstance(entries, list):
         return ["battle must be an array"]
@@ -148,6 +172,8 @@ def check_battle(entries, board):
                 p = cell(when.get("pos"))
                 if p is None or not board.contains(p) or board.tile(p) not in (12, 13, 14, 15):
                     errors.append(f"{tag}: pos {when.get('pos')} is not a pylon")
+        elif kind in ("attack", "adjacent"):
+            errors.extend(check_interaction(when, board.stage, tag))
         else:
             errors.append(f"{tag}: unknown when.type {kind!r}")
         lines = entry.get("lines")
@@ -435,7 +461,7 @@ def main():
             if not map_id or not theme_pack.resolve(PACK, f"maps/{map_id}.json").is_file():
                 problems.append(f"{stage_id}: missing map and skirmish fallback")
                 continue
-        board = Board(map_id)
+        board = Board(map_id, stage)
         for error in check_battle(dialogue.get("battle", []), board):
             problems.append(f"{file} {error}")
         if not path.is_file():
