@@ -2,6 +2,10 @@
 
 Hexpact Engine 是用 Godot 4.8 製作的六角格即時制戰略遊戲引擎。戰鬥時間軸、電腦對手、3D 棋盤、像素角色、戰役、對話和存檔都能直接使用。內附的獨立主題《渡口試陣》有一關戰役和兩張遭遇戰地圖。預設遭遇戰雙方都能召喚 24 種陣獸，其中 6 種有專屬圖像，其餘以元素棋子顯示。
 
+![青蘆渡戰場，左側藍方陣師的移動範圍與右側敵方的紅色威脅範圍](docs/screenshots/ford.png)
+
+在青蘆渡選擇落腳點時，把游標移到敵方單位上並按住 Alt，即可查看紅色威脅範圍。
+
 ## 試玩
 
 安裝 Godot 4.8，在專案根目錄執行以下指令。第一次開啟和新增素材後都要先匯入。
@@ -32,6 +36,10 @@ godot --path .
 
 想同時試用數值擴充、選職與戰鬥對話，可將 [tests/extended](tests/extended) 複製到 `themes/extended`，執行 `godot --path . -- --theme=extended`。範例提供第 7 種地系陣獸、12 種可選職業，以及六段戰鬥對話，涵蓋攻擊、相鄰、低血量、佔領水晶和陣亡五種條件。
 
+![extended 主題的創角畫面，右側列出兩欄共 12 種職業，下方顯示能力雷達圖與職業說明](docs/screenshots/jobs.png)
+
+修改複製後的 `themes/extended/protagonist.json`，調整 `selectable` 清單後重新啟動遊戲，就能看到新的職業選項與排列順序。可參考[原始範例](tests/extended/protagonist.json)。
+
 要完全獨立發行，可從 demo 複製整包，保留 `"standalone": true`，更新 ID 和名稱。複製時略過 `*.import`，讓 Godot 為新資源建立獨立識別碼。詳細格式與缺檔處理見[主題包文件](docs/THEME_PACK.md)。
 
 ## 開發工具：地圖編輯器
@@ -42,9 +50,13 @@ godot --path .
 godot --path . res://tools/map_editor/editor.tscn -- --theme=demo --map=res://themes/demo/maps/gorge.json
 ```
 
-- 左鍵點選或拖曳繪製，右鍵取樣。中鍵拖曳或方向鍵平移，滾輪縮放，R 旋轉，T 切換俯視，F 顯示全圖。
+![長風峽地圖編輯器，左側是地形筆刷，中央是六角格地圖，右側是地圖屬性](docs/screenshots/editor.png)
+
+按 F 查看長風峽全圖，確認雙方起點後，點右上角的「試玩」即可測試目前配置。
+
+- 左鍵點選或拖曳繪製，右鍵取樣。中鍵拖曳或方向鍵平移，滾輪縮放，R 旋轉，T 切換俯視。
 - Ctrl+N 新增、Ctrl+O 開啟、Ctrl+S 儲存、Ctrl+Shift+S 另存新檔。Ctrl+Z 復原，Ctrl+Shift+Z 重做。屬性輸入後按 Enter 或離開欄位套用。
-- 點「驗證」後可點選問題定位。儲存前會再驗證一次。點「試玩」直接用目前的地圖對戰 CPU，按 Esc 回到編輯器。
+- 點「驗證」後可點選問題定位。儲存前會再驗證一次。試玩時由 CPU 擔任對手，按 Esc 回到編輯器。
 
 試玩與正式戰鬥都使用地圖 JSON 中預置單位的 `facing`（整數 0–5）。省略時朝向敵方主角。`build_maps.py` 不輸出此欄位。編輯器直接修改 JSON，重新從 `maps/src` 產生同名地圖會覆蓋編輯結果。
 

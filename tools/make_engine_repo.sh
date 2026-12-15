@@ -19,7 +19,7 @@ from tools import theme_pack
 
 target = Path(sys.argv[1]).resolve()
 root = theme_pack.ROOT
-for directory in ("core", "data", "game", "tools", "tests", "themes"):
+for directory in ("core", "data", "game", "tools", "tests", "themes", "docs"):
     if root / directory in target.parents:
         sys.exit("Destination would be copied recursively.")
 if target.exists() and (not target.is_dir() or any(target.iterdir())):
@@ -36,6 +36,7 @@ for name in (".gitignore", "LICENSE"):
     shutil.copyfile(root / name, target / name)
 docs = target / "docs"
 docs.mkdir()
+shutil.copytree(root / "docs/screenshots", docs / "screenshots", ignore=shutil.ignore_patterns(".DS_Store", "*.import"))
 for name in ("RULES.md", "THEME_PACK.md", "CAMPAIGN.md", "BATTLE_API.md", "REPLAY.md"):
     shutil.copyfile(root / "docs" / name, docs / name)
 guide = (root / "docs/ENGINE.md").read_text(encoding="utf-8")
