@@ -46,6 +46,12 @@ static func _static_init() -> void:
 static func valid_content_id(id: Variant) -> bool:
 	return id is String and id.is_valid_identifier() and not classes.has(id)
 
+static func added_master(id: Variant) -> bool:
+	return id is String and RegEx.create_from_string(r"^master_(?:1[7-9]|[2-9][0-9]|[1-9][0-9]{2,})\z").search(id)!=null
+
+static func valid_master_class(id: Variant, job: String) -> bool:
+	return id is String and masters.has(id) and masters[id].class_id==job
+
 # Validate the complete candidate before publishing any of its tables.
 static func load_balance(directory: String) -> String:
 	var tables := {}
@@ -69,10 +75,15 @@ static func load_balance(directory: String) -> String:
 				if not id is int or id<1:
 					return path+" invalid basic id"
 			elif name=="masters":
-				if not id is String or not rows.has(id):
-					return "%s unknown master %s" % [path,id]
+				if not rows.has(id):
+					if not added_master(id) or tables.creatures.has(id) or tables.spells.has(id):
+						return "%s invalid or conflicting master %s" % [path,id]
+					if not change.has_all(["class_id","creatures","skills"]):
+						return "%s %s requires class_id, creatures and skills" % [path,id]
+				if not change.get("skirmish",true) is bool:
+					return "%s %s.skirmish must be boolean" % [path,id]
 				for field: String in change:
-					if field not in ["id","class_id","creatures","skills"]:
+					if field not in ["id","class_id","creatures","skills","skirmish"]:
 						return "%s %s: unsupported field %s" % [path,id,field]
 			elif not valid_content_id(id):
 				return "%s invalid id %s" % [path,id]

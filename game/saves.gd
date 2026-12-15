@@ -134,9 +134,9 @@ static func valid_payload(payload: Dictionary, slot: String = "") -> bool:
 		return not progress.is_empty()
 	if not Snapshot.pair(payload.get("cpu")) or not Snapshot.pair(payload.get("selected")):
 		return false
-	var roster: Array = Pack.manifest.get("skirmish_masters",Campaign.masters.keys())
+	var roster: Array = Pack.skirmish_ids
 	for side: int in 2:
-		if not payload.cpu[side] is bool or not Snapshot.between(payload.selected[side],0,roster.size()-1):
+		if not payload.cpu[side] is bool or not payload.selected[side] is int:
 			return false
 	if not Snapshot.between(payload.get("map_index"),0,Campaign.maps.size()-1) or not payload.battle is Dictionary:
 		return false
@@ -149,7 +149,20 @@ static func valid_payload(payload: Dictionary, slot: String = "") -> bool:
 			return false
 		seen[id] = true
 	var state := Snapshot.decode(payload.battle)
-	return state != null and state.winner == Snapshot.State.ONGOING
+	if not state or state.winner != Snapshot.State.ONGOING:
+		return false
+	for side: int in 2:
+		var id := state.units[side].master_id
+		if not id.is_empty():
+			if progress.is_empty():
+				payload.selected[side] = roster.find(id)
+			else:
+				var stage: Dictionary = Campaign.stages[payload.stage]
+				if id != (stage.opponent_id if side==1 else stage.get("player_master","hero")):
+					return false
+		if not Snapshot.between(payload.selected[side],0,roster.size()-1):
+			return false
+	return true
 
 static func pack(payload: Dictionary) -> String:
 	var record := {"version":1,"payload":payload}

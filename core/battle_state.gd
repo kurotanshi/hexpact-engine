@@ -30,8 +30,11 @@ func setup_skirmish(map: Board, seed_value: int, first: Variant, second: Variant
 		map = map.clone()
 		map.parties = []
 	var players: Array[Dictionary] = []
+	var keep_ids := (first is Dictionary and B.added_master(first.get("id"))) or (second is Dictionary and B.added_master(second.get("id")))
 	for master: Variant in [first,second]:
 		var player := {"id":master.get("class_id") if master is Dictionary else master,"adjustment":index}
+		if keep_ids and master is Dictionary and master.has("id"):
+			player.master_id = master.id
 		if master is Dictionary and master.has("skills"):
 			player.skills = master.skills
 		players.append(player)
@@ -61,6 +64,8 @@ func setup(map: Board, seed_value: int, players: Array, reinforcements: Array = 
 			return reject_setup("Player %d invalid class or adjustment %s" % [indices.size(),str(player)])
 		if not B.roster_error(player.get("species",[])).is_empty() or not B.valid_master_skills(player.get("skills",[])):
 			return reject_setup("Player %d invalid species or skills" % indices.size())
+		if player.has("master_id") and not B.valid_master_class(player.master_id,player.id):
+			return reject_setup("Player %d invalid master_id" % indices.size())
 		indices.append(idx)
 	var parsed: Variant = parse_teams(map.parties, map.start_time, map.size)
 	if parsed is String:
@@ -77,6 +82,7 @@ func setup(map: Board, seed_value: int, players: Array, reinforcements: Array = 
 	for side: int in 2:
 		var player: Dictionary = players[side]
 		var u: Unit = create(side, player.id, board.starts[side])
+		u.master_id = player.get("master_id","")
 		u.adjustment = indices[side]
 		u.wait = B.tuning.master_wait
 		u.skills = player.get("skills", B.default_master_skills()).duplicate()

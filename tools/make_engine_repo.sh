@@ -30,6 +30,7 @@ if theme_pack.fallback(pack) != pack:
 
 target.mkdir(parents=True, exist_ok=True)
 theme_pack.stage_export(pack, target)
+shutil.copytree(root / "themes/guest", target / "themes/guest", ignore=shutil.ignore_patterns("*.import", ".DS_Store"))
 for name in ("tools", "tests"):
     shutil.copytree(root / name, target / name, ignore=shutil.ignore_patterns("__pycache__", "*.pyc", ".DS_Store"))
 for name in (".gitignore", "LICENSE"):
