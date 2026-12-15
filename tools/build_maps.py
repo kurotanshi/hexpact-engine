@@ -215,6 +215,7 @@ def skirmish_list(valid):
 if __name__ == "__main__":
     self_check()
     pack, _ = theme_pack.selected()
+    CREATURES = theme_pack.balance(pack, "creatures.json")
     maps = pack / "maps"
     failed = False
     valid = set()

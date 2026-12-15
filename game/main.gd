@@ -19,7 +19,7 @@ var story: Campaign
 var prefs: Dictionary = Saves.OPTIONS.duplicate()
 var page := "title"
 var gender := "male"
-var job := "class_04"
+var job := menu.default_job()
 var lines: Array[Dictionary]
 var phase: String
 var index: int
@@ -30,6 +30,10 @@ var overwrite := ""
 var notice := ""
 
 func _ready() -> void:
+	if not Style.Pack.balance_error.is_empty():
+		menu.free()
+		get_tree().quit(1)
+		return
 	theme = Theme.new()
 	theme.default_font = Style.fallback_font()
 	configure_window()
@@ -110,7 +114,7 @@ func title() -> void:
 
 func new_game() -> void:
 	gender = "male"
-	job = "class_04"
+	job = menu.default_job()
 	show_page("new")
 
 func choose_gender(value: String) -> void:
@@ -278,6 +282,8 @@ func payload() -> Dictionary:
 		data.stage = story.selected
 	if battle:
 		data.battle = Battle.Snapshot.encode(battle.state)
+		if not battle.fired.is_empty():
+			data.battle.dialogue_fired = battle.fired.duplicate()
 		data.cpu = battle.cpu
 		data.selected = battle.selected
 		data.map_index = battle.map_index
@@ -343,5 +349,10 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			advance(true)
 		else:
 			back()
+	elif page=="new" and not menu.edit.has_focus():
+		if event.keycode in [KEY_ENTER,KEY_KP_ENTER]:
+			start()
+		else:
+			menu.navigate_jobs(event.keycode)
 	elif page=="dialogue" and event.keycode in [KEY_SPACE,KEY_ENTER]:
 		advance()

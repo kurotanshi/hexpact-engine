@@ -6,11 +6,11 @@ const B = preload("../core/balance.gd")
 const Saves = preload("saves.gd")
 const VOLUMES := ["master_volume","music","effects","ui_volume"]
 const LABELS := ["master_volume","music","sound","ui_volume"]
-const BASIC_COUNT := 18
 const SETTINGS_ORIGIN := Vector2(322,36)
 const SETTINGS_STEP := 40
 const SETTING_LABELS := ["locale","scale","cpu_speed","fullscreen","instant","click_attack","depth","mute","master_volume","music","sound","ui_volume"]
 const SETTING_KEYS := ["lang","compact","speed","fullscreen","instant","click_attack","depth","mute","master_volume","music","effects","ui_volume"]
+var jobs := selectable_jobs(Style.Pack.dictionary("protagonist.json"))
 var previous_job := ""
 var changed_at := 0.0
 var previews: Dictionary = {}
@@ -157,9 +157,7 @@ func new_game() -> void:
 	for i: int in 2:
 		var gender: String = ["male","female"][i]
 		button(t(gender),411+i*102,63,96,44,game.choose_gender.bind(gender),game.gender==gender,true,"",t("select_gender")+" · "+t(gender))
-	for i: int in BASIC_COUNT:
-		var id := "class_%02d"%i
-		button(classes[id].name[lang],38+i%3*195,119+i/3*38,189,34,select_job.bind(id),id==job,true,"",t("choose_class")+" · "+classes[id].name[lang])
+	job_grid()
 	var basic: Dictionary = B.basics[B.classes[job].type_code]
 	radar(job,lang)
 	rect(351,359,1,188,c("bronze"))
@@ -173,13 +171,54 @@ func new_game() -> void:
 	button(t("back"),38,565,202,50,game.title,false,true,"",t("home"),Style.terms.hotkeys.back)
 	button(t("start_story"),252,565,362,50,game.start,true)
 
+static func selectable_jobs(config: Dictionary) -> Array:
+	# Older packs only list available art in variants.
+	var legacy := B.classes.keys().slice(0,18)
+	var ids: Variant = config.get("selectable",legacy)
+	if not ids is Array or ids.is_empty():
+		push_warning("protagonist.json selectable must be a nonempty array")
+		return legacy
+	var result: Array[String] = []
+	for id: Variant in ids:
+		if not id is String or not B.classes.has(id) or id in result:
+			push_warning("protagonist.json selectable contains an unknown or duplicate class: %s" % [id])
+			return legacy
+		result.append(id)
+	return result
+
+func default_job() -> String:
+	return "class_04" if "class_04" in jobs else jobs[0]
+
+func job_columns() -> int:
+	return ceili(jobs.size()/6.0)
+
+func job_grid() -> void:
+	var columns := job_columns()
+	var step := 585.0/columns
+	for i: int in jobs.size():
+		var id: String = jobs[i]
+		var label: String = classes[id].name[game.prefs.lang]
+		button(label,38+i%columns*step,119+i/columns*38,step-6,34,select_job.bind(id),id==game.job,true,"",t("choose_class")+" · "+label)
+
+func navigate_jobs(key: Key) -> void:
+	var columns := job_columns()
+	var i := jobs.find(game.job)
+	match key:
+		KEY_LEFT when i%columns>0: i -= 1
+		KEY_RIGHT when i%columns<columns-1: i += 1
+		KEY_UP: i -= columns
+		KEY_DOWN: i += columns
+		_: return
+	if i>=0 and i<jobs.size():
+		select_job(jobs[i])
+
 func select_job(id: String) -> void:
-	if game.job!=id:
+	if game.job!=id and id in jobs:
 		previous_job = game.job
 		game.job = id
 		changed_at = elapsed
 
-static func stat_preview(job: String) -> PackedFloat32Array:
+static func stat_preview(job: String, choices: Array) -> PackedFloat32Array:
 	var adjustment: int = B.tuning.adjustment
 	var stats: Dictionary = B.classes[job].adjustments[adjustment]
 	var result := PackedFloat32Array()
@@ -187,8 +226,8 @@ static func stat_preview(job: String) -> PackedFloat32Array:
 		var value: int = stats[key]
 		var low := value
 		var high := value
-		for i: int in BASIC_COUNT:
-			var other: int = B.classes["class_%02d"%i].adjustments[adjustment][key]
+		for id: String in choices:
+			var other: int = B.classes[id].adjustments[adjustment][key]
 			low = mini(low,other)
 			high = maxi(high,other)
 		result.append(inverse_lerp(low,high,value) if high>low else 0.5)
@@ -199,7 +238,7 @@ func radar(job: String,lang: String) -> void:
 	const RADIUS := 74.0
 	for id: String in [job,previous_job]:
 		if id!="" and not previews.has(id):
-			previews[id] = stat_preview(id)
+			previews[id] = stat_preview(id,jobs)
 	var stats: Dictionary = B.classes[job].adjustments[B.tuning.adjustment]
 	var progress := 1.0 if game.prefs.instant else 1.0-pow(maxf(0,1-(elapsed-changed_at)/0.22),3)
 	var origin := offset+CENTER

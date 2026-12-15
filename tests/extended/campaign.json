@@ -1,0 +1,18 @@
+[
+  {
+    "id": "ford",
+    "name": {
+      "zh": "青蘆渡",
+      "en": "Reedwater Ford"
+    },
+    "opponent_id": "master_01",
+    "victory_condition": {
+      "zh": "擊倒對方陣師",
+      "en": "Defeat the opposing strategist"
+    },
+    "unlock_creatures": [],
+    "opponent_creatures": [
+      "earth_7"
+    ]
+  }
+]

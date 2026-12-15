@@ -1,0 +1,12 @@
+[
+  {"id":"earth_1","move":4,"skill":"skill_mend"},
+  {
+    "id":"earth_7","element":"earth","movement":1,"cycle":0,"move":5,
+    "summon_mp":16,"upkeep":2,"timing":800,"basic":101,"skill":"skill_earth_7",
+    "levels":[
+      {"attack":8,"defense":6,"magic":3,"resistance":7,"speed":11},
+      {"attack":11,"defense":7,"magic":3,"resistance":8,"speed":11},
+      {"attack":14,"defense":8,"magic":3,"resistance":9,"speed":11}
+    ]
+  }
+]

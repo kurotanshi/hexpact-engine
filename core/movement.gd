@@ -34,7 +34,8 @@ static func routes(s: State, u: Unit, zoc_stops: Dictionary = {}) -> Dictionary:
 			if not flying and other.side != u.side:
 				for dir: int in 6:
 					zoc[Hex.neighbor(other.pos, dir)] = true
-	var budget: int = u.stat("move")
+	# A shortest route visits each tile at most once, costing at most 3 per tile.
+	var budget := mini(u.stat("move"),s.board.size.x*s.board.size.y*3)
 	var buckets: Array = []
 	for i: int in budget + 1:
 		buckets.append([])

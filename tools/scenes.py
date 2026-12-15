@@ -21,7 +21,7 @@ OUTPUT = ROOT / "design" / ("cutscenes.md" if PACK == theme_pack.DEFAULT else f"
 TERRAIN = json.loads((DATA / "balance/terrain.json").read_text(encoding="utf-8"))
 TILE_INDEX = {row["id"]: i for i, row in enumerate(TERRAIN)}
 TUNING = json.loads((DATA / "balance/tuning.json").read_text(encoding="utf-8"))
-CREATURES = {row["id"]: row for row in json.loads((DATA / "balance/creatures.json").read_text(encoding="utf-8"))}
+CREATURES = theme_pack.balance(PACK, "creatures.json")
 NAMES = theme_pack.names(PACK, "creatures.json")
 MASTERS = theme_pack.names(PACK, "masters.json")
 STAGES = theme_pack.content(PACK, "campaign.json")
@@ -65,7 +65,7 @@ class Board:
         self.width, self.height = data["width"], data["height"]
         self.terrain = [[TILE_INDEX[t] for t in row] for row in data["terrain"]]
         self.starts = [tuple(p) for p in data["starts"]]
-        self.name = data["name_zh"]
+        self.name = data.get("name_zh", stage_id)
         self.start_time = data.get("start_time", "")
 
     def contains(self, p):
@@ -114,9 +114,59 @@ def route(board, actor, a, b):
 
 
 def cell(value):
-    if isinstance(value, list) and len(value) == 2 and all(isinstance(v, int) for v in value):
+    if isinstance(value, list) and len(value) == 2 and all(type(v) is int for v in value):
         return (value[0], value[1])
     return None
+
+
+def check_battle(entries, board):
+    if not isinstance(entries, list):
+        return ["battle must be an array"]
+    errors = []
+    seen = set()
+    for i, entry in enumerate(entries):
+        tag = f"battle[{i}]"
+        if not isinstance(entry, dict):
+            errors.append(f"{tag}: expected an object")
+            continue
+        key = entry.get("id")
+        if not isinstance(key, str) or not key.strip() or key in seen:
+            errors.append(f"{tag}: missing or duplicate id {key!r}")
+        else:
+            seen.add(key)
+        when = entry.get("when")
+        kind = when.get("type") if isinstance(when, dict) else None
+        if kind in ("master_hp", "pylon"):
+            field = "side" if kind == "master_hp" else "by"
+            if type(when.get(field)) is not int or when[field] not in (0, 1):
+                errors.append(f"{tag}: {field} must be 0 or 1")
+            if kind == "master_hp":
+                hp = when.get("at_most")
+                if type(hp) is not int or not 1 <= hp < TUNING["start_hp"]:
+                    errors.append(f"{tag}: at_most must be in 1..{TUNING['start_hp'] - 1}")
+            else:
+                p = cell(when.get("pos"))
+                if p is None or not board.contains(p) or board.tile(p) not in (12, 13, 14, 15):
+                    errors.append(f"{tag}: pos {when.get('pos')} is not a pylon")
+        else:
+            errors.append(f"{tag}: unknown when.type {kind!r}")
+        lines = entry.get("lines")
+        if not isinstance(lines, list) or not lines:
+            errors.append(f"{tag}: expected nonempty lines array")
+            continue
+        for j, line in enumerate(lines):
+            label = f"{tag}.lines[{j}]"
+            if not isinstance(line, dict):
+                errors.append(f"{label}: expected an object")
+                continue
+            actor = line.get("speaker")
+            if not isinstance(actor, str) or (actor not in MASTERS and actor not in ("hero", "advisor", "narrator")):
+                errors.append(f"{label}: unknown speaker {actor!r}")
+            text = line.get("text")
+            for lang in ("zh", "en"):
+                if not isinstance(text, dict) or not isinstance(text.get(lang), str) or not text[lang].strip():
+                    errors.append(f"{label}: missing text.{lang}")
+    return errors
 
 
 def floats(here, actor):
@@ -318,10 +368,9 @@ def render(scripts):
         f"加上 `nowait` 的指令和下一步同時進行。畫面轉暗時台詞照樣顯示在黑幕上，可用來交代換場。{ADVISOR}沒有自己的站位，主角在場時跟在主角肩旁。座標是地圖格位 [x, y]。",
         "",
     ]
-    for index, (stage_id, script) in enumerate(scripts, 1):
+    for index, (stage_id, script, board) in enumerate(scripts, 1):
         stage = next(s for s in STAGES if s["id"] == stage_id)
         dialogue = theme_pack.content(PACK, f"dialogue/{stage_id}.json")
-        board = Board(stage_id)
         out.append(f"## {index:02d}　{stage['name']['zh']}")
         out.append("")
         for phase, title in PHASES.items():
@@ -369,22 +418,37 @@ def main():
     for local in (PACK / "scenes").glob("*.json"):
         if local.stem not in ids:
             problems.append(f"{local.name}: unknown stage")
-    for stage in STAGES:
-        path = theme_pack.resolve(PACK, f"scenes/{stage['id']}.json")
-        if not path.exists():
+    for index, stage in enumerate(STAGES):
+        stage_id = stage["id"]
+        file = f"dialogue/{stage_id}.json"
+        dialogue = theme_pack.content(PACK, file) if theme_pack.resolve(PACK, file).is_file() else {}
+        if not isinstance(dialogue, dict):
+            problems.append(f"{file}: expected an object")
+            continue
+        path = theme_pack.resolve(PACK, f"scenes/{stage_id}.json")
+        if "battle" not in dialogue and not path.is_file():
+            continue
+        map_id = stage_id
+        if not theme_pack.resolve(PACK, f"maps/{map_id}.json").is_file():
+            maps = theme_pack.content(PACK, "skirmish.json")
+            map_id = maps[index % len(maps)] if maps else None
+            if not map_id or not theme_pack.resolve(PACK, f"maps/{map_id}.json").is_file():
+                problems.append(f"{stage_id}: missing map and skirmish fallback")
+                continue
+        board = Board(map_id)
+        for error in check_battle(dialogue.get("battle", []), board):
+            problems.append(f"{file} {error}")
+        if not path.is_file():
             continue
         script = json.loads(path.read_text(encoding="utf-8"))
-        stage_id = path.stem
         if script.get("id") != stage_id:
             problems.append(f"{path.name}: id must match filename")
             continue
-        dialogue = theme_pack.content(PACK, f"dialogue/{stage_id}.json")
-        board = Board(stage_id)
         for phase in PHASES:
             if phase in script:
                 for error in check(script[phase], dialogue.get(phase, []), board):
                     problems.append(f"{stage_id} {phase} {error}")
-        scripts.append((stage_id, script))
+        scripts.append((stage_id, script, board))
     for problem in problems:
         print(problem)
     if problems:

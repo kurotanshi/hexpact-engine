@@ -14,6 +14,8 @@ const STATUS := {0:"",1:"alloy",2:"stone",4:"frost"}
 const ARC_HEIGHTS := [16,24,30]
 
 static func trajectory(e: Dictionary,lang: String) -> String:
+	if e.mode==0 and e.range!=1:
+		return terms.reach[lang]%e.range
 	var label: String = terms.range[lang][e.mode]
 	if e.mode==1:
 		label = label%terms.arc[lang][ARC_HEIGHTS.find(e.arc)]

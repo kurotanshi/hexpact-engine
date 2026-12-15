@@ -11,6 +11,12 @@ signal finished(won: bool)
 signal menu_requested
 signal language_changed(language: String)
 signal display_changed
+signal exchange_finished
+var triggers: Array = []
+var fired: Array[String] = []
+var exchange: Array[Dictionary] = []
+var line_index := 0
+var dialogue_focus := Grid.NONE
 var campaign: Campaign
 var cpu: Array[bool] = [false,false]
 var speed := 1
@@ -129,6 +135,8 @@ static func roster_error(stage: Dictionary) -> String:
 
 func setup() -> bool:
 	phase = Phase.SETUP
+	triggers = []
+	fired.clear()
 	settings = false
 	pause_pending = false
 	actor = null
@@ -159,6 +167,10 @@ func setup() -> bool:
 			push_error(problem)
 			hud.hide()
 			return false
+		var entries: Variant = campaign.dialogue(campaign.selected).get("battle",[])
+		if entries is Array:
+			triggers = B.integers(entries)
+		fired.assign(resume_data.get("dialogue_fired",[]))
 		board = campaign.board_for(stage,MAPS[campaign.selected%MAPS.size()])
 		names[0] = campaign.player(stage)
 		names[1] = Campaign.masters[stage.opponent_id]
@@ -210,13 +222,19 @@ func layout() -> void:
 	field.locked = settings or dismiss_id>=0 or phase in [Phase.END,Phase.PLAY]
 	if field.lens:
 		var safe := Rect2(8,70,hud.size.x-(436 if phase==Phase.SETUP else 280),hud.size.y-150)
+		if not exchange.is_empty():
+			safe = Rect2(0,64,hud.size.x,hud.size.y-hud.BOX-120)
 		safe.position *= factor
 		safe.size *= factor
-		if field.lens.safe!=safe or previous_size!=size:
-			field.lens.safe = safe
+		var resized_view := previous_size!=size
+		var refit := field.lens.safe!=safe
+		field.lens.safe = safe
+		if resized_view or (refit and dialogue_focus==Grid.NONE):
 			field.fit()
 			previous_size = size
 		field.resize_view()
+		if not exchange.is_empty():
+			field.center_camera(Grid.center(state.board,dialogue_focus))
 	hud.refresh()
 
 func choose_map(index: int) -> void:
@@ -480,6 +498,7 @@ func confirm_dismiss() -> void:
 	dismiss_id = -1
 	if result.ok:
 		sound.emit("dismiss")
+		await play_dialogue(result.events)
 		next_turn()
 		if dest!=Grid.NONE:
 			select_cell(dest)
@@ -673,6 +692,7 @@ func execute(cmd: Dictionary) -> void:
 	field.destination = Grid.NONE
 	change(Phase.PLAY)
 	await animate(old,result.events,spell_area)
+	await play_dialogue(result.events)
 	if state.winner != State.ONGOING:
 		phase = Phase.END
 		if campaign:
@@ -682,6 +702,74 @@ func execute(cmd: Dictionary) -> void:
 			layout()
 	else:
 		next_turn()
+
+func dialogue_subject(condition: Dictionary, events: Array) -> Vector2i:
+	match condition.get("type"):
+		"master_hp":
+			if condition.get("side") in [0,1] and condition.get("at_most") in range(1,B.tuning.start_hp):
+				var master := state.units[int(condition.side)]
+				if master.alive() and master.hp<=condition.at_most:
+					return master.pos
+		"pylon":
+			if condition.get("by") not in [0,1] or not condition.get("pos") is Array:
+				return Grid.NONE
+			for event: Dictionary in events:
+				if event.type=="capture" and condition.by==event.side and condition.pos==[event.pos.x,event.pos.y]:
+					return event.pos
+	return Grid.NONE
+
+# Remain in PLAY until every matching exchange has finished, including on CPU turns.
+func play_dialogue(events: Array) -> void:
+	if triggers.is_empty():
+		return
+	var lens := field.lens
+	var target := lens.target if lens else Vector3.ZERO
+	var following := lens.following if lens else Vector3.ZERO
+	var focus := field.focus_unit
+	for entry: Variant in triggers:
+		if not entry is Dictionary or not entry.get("id") is String or entry.id.strip_edges().is_empty() or entry.id in fired:
+			continue
+		if not entry.get("when") is Dictionary or not entry.get("lines") is Array:
+			continue
+		var pos := dialogue_subject(entry.when,events)
+		if pos==Grid.NONE:
+			continue
+		var lines := campaign.localized(entry.lines,lang)
+		if lines.is_empty():
+			continue
+		fired.append(entry.id)
+		exchange = lines
+		line_index = 0
+		dialogue_focus = pos
+		var unit := state.at(pos)
+		field.focus_unit = unit.serial if unit else -1
+		field.stop_camera()
+		hud.zones.clear()
+		if phase!=Phase.PLAY:
+			field.refresh()
+			change(Phase.PLAY)
+		else:
+			layout()
+		await exchange_finished
+	if exchange.is_empty():
+		return
+	exchange.clear()
+	hud.zones.clear()
+	field.focus_unit = focus
+	layout()
+	dialogue_focus = Grid.NONE
+	if lens:
+		lens.target = target
+		lens.following = following
+		lens.update_pose()
+
+func advance_dialogue(skip: bool = false) -> void:
+	sound.emit("ui_cancel" if skip else "dialogue_advance")
+	if skip or line_index+1==exchange.size():
+		exchange_finished.emit()
+	else:
+		line_index += 1
+		hud.queue_redraw()
 
 func animate(old: State, events: Array, spell_area: Array[Vector2i] = []) -> void:
 	var rate := speed if actor and cpu[actor.side] else 1
@@ -875,6 +963,8 @@ func _notification(what: int) -> void:
 			update_hold()
 
 func _input(event: InputEvent) -> void:
+	if not exchange.is_empty() and not event is InputEventKey:
+		return
 	if event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_RIGHT:
 		if phase==Phase.MOVE and not settings and inspected<0 and not analysis_menu and field.state.at(field.hover) and subject()!=actor.serial:
 			selected_unit = subject()
@@ -897,6 +987,10 @@ func _input(event: InputEvent) -> void:
 		key(k,event.shift_pressed)
 
 func key(k: int, shift: bool = false) -> void:
+	if not exchange.is_empty():
+		if k in [KEY_ENTER,KEY_KP_ENTER,KEY_SPACE,KEY_ESCAPE]:
+			advance_dialogue(k==KEY_ESCAPE)
+		return
 	if k in [KEY_ESCAPE,KEY_F10] and phase==Phase.PLAY:
 		pause_pending = menu_requested.get_connections().size()>0
 		return

@@ -1,5 +1,7 @@
 extends RefCounted
 
+const B = preload("../core/balance.gd")
+
 # Chosen once, before any of the UI's static tables or textures are cached.
 static var default_id: String = default_theme()
 static var id: String = select(ProjectSettings.get_setting("themes/active",default_id),OS.get_cmdline_user_args())
@@ -8,7 +10,11 @@ static var fallback: String = id if manifest.get("standalone",false) else defaul
 static var base: Dictionary = json_at(path(fallback,"theme.json"))
 static var config: Dictionary = base if id==fallback else dictionary("theme.json")
 
+static var balance_error: String = B.load_balance(path(id,"balance"))
+
 static func _static_init() -> void:
+	if not balance_error.is_empty():
+		push_error(balance_error)
 	# Older standalone packs have no separate UI accent.
 	config.colors.get_or_add("accent",config.colors.frost)
 
@@ -89,8 +95,7 @@ static func asset(group: String, name: String = "") -> String:
 					return file+ext
 	return ""
 
-# A pack can translate part of a row, but cannot add units, change ordering
-# or supply values to battle setup. Only localized display fields are copied.
+# Display rows can translate existing entries but cannot change battle rules.
 const DISPLAY_FIELDS := ["name","description","weapon","oath_line","attack_name","skill_name","faction","arc","personality"]
 
 static func apply_text(records: Dictionary, rows: Array) -> void:
@@ -105,8 +110,13 @@ static func apply_text(records: Dictionary, rows: Array) -> void:
 static func records(table: String) -> Dictionary:
 	var file := table+".json"
 	var result: Dictionary = {}
-	var source := "rules" if table=="masters" else "balance"
-	var roster: Array = json_at("res://data/%s/%s" % [source,file])
+	var roster: Array
+	match table:
+		"creatures": roster = B.creatures.values()
+		"spells": roster = B.spells.values()
+		"classes": roster = B.classes.values()
+		"masters": roster = json_at("res://data/rules/masters.json")
+		_: return {}
 	for row: Dictionary in roster:
 		var record: Dictionary = row if table=="masters" else {"id":row.id}
 		# Keep every rule ID addressable, including units outside the demo.

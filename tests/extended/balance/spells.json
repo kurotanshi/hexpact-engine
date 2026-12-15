@@ -1,0 +1,6 @@
+[
+  {"id":"skill_earth_7","action":34,"kind":0,"variant":1,"mode":3,"range":3,"radius":0,
+   "arc":16,"handler":2,"correction":5,"mp":8,"param_04":30},
+  {"id":"skill_mend","action":35,"kind":5,"variant":0,"mode":5,"range":0,"radius":0,
+   "arc":16,"handler":2,"correction":5,"mp":1,"param_04":15}
+]

@@ -55,3 +55,14 @@ class ThemeToolsTest(unittest.TestCase):
             (pack / "theme.json").write_text('{"audio_root":"../escape"}')
             with self.assertRaises(ValueError):
                 packs.audio_dir(pack)
+
+    def test_invalid_balance_rows(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            pack = Path(tmp)
+            (pack / "balance").mkdir()
+            for name, rows in (("creatures", {}), ("creatures", [None]), ("basics", [{"id": True}]),
+                               ("spells", [{"id": "same"}, {"id": "same"}])):
+                path = pack / "balance" / f"{name}.json"
+                path.write_text(json.dumps(rows))
+                with self.assertRaisesRegex(ValueError, path.name):
+                    packs.balance(pack, path.name)

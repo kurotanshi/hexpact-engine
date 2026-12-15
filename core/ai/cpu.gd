@@ -35,10 +35,10 @@ static func generate(state: State, actor: int, extras: Array[Dictionary]) -> Arr
 			continue
 		var skill: bool = cmd.kind == "cast"
 		var effect: Dictionary = B.spells[cmd.id] if skill else u.basic()
-		if effect.mode == 5:
+		if effect.mode == 5 and u.master():
 			extras.append({"cmd":cmd, "base":base, "original":original})
 			continue
-		if effect.radius == 0 and cmd.target == u.pos:
+		if effect.radius == 0 and cmd.target != null and cmd.target == u.pos:
 			continue # D-9
 		var value: int = scoring.effect_value(effect, cmd.target)
 		if skill:

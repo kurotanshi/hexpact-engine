@@ -62,9 +62,34 @@ def content(pack, file):
     return value
 
 
+def balance(pack, table):
+    """Apply only the selected pack's row overrides, preserving engine order."""
+    rows = {row["id"]: row for row in read(ROOT / "data/balance" / table)}
+    path = pack / "balance" / table
+    if path.is_file() and table in ("creatures.json", "spells.json", "basics.json"):
+        changes = read(path)
+        if not isinstance(changes, list):
+            raise ValueError(f"{path}: expected an array")
+        seen = set()
+        for index, change in enumerate(changes):
+            key = change.get("id") if isinstance(change, dict) else None
+            if table == "basics.json":
+                valid = type(key) is int and key > 0
+            else:
+                valid = isinstance(key, str) and key.isidentifier()
+            if not valid:
+                raise ValueError(f"{path}[{index}]: invalid id {key!r}")
+            if key in seen:
+                raise ValueError(f"{path}: duplicate id {key!r}")
+            seen.add(key)
+            rows.setdefault(key, {}).update(change)
+    return rows
+
+
 def names(pack, table):
-    folder = "rules" if table == "masters.json" else "balance"
-    result = {r["id"]: dict.fromkeys(("zh", "en"), r["id"]) for r in read(ROOT / "data" / folder / table)}
+    ids = ([row["id"] for row in read(ROOT / "data/rules" / table)] if table == "masters.json"
+           else balance(pack, table))
+    result = {key: dict.fromkeys(("zh", "en"), key) for key in ids}
     for source in dict.fromkeys((fallback(pack), pack)):
         if (source / table).is_file():
             for row in read(source / table):

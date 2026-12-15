@@ -1,0 +1,19 @@
+{
+  "battle": [
+    {
+      "id": "hp_low",
+      "when": {"type": "master_hp", "side": 1, "at_most": 3},
+      "lines": [
+        {"speaker": "master_01", "text": {"zh": "{hero}，你倒是找到了近路。", "en": "So you found the shortcut, {hero}."}},
+        {"speaker": "hero", "text": {"zh": "是潮水幫的忙。", "en": "I had a little help from the tide."}}
+      ]
+    },
+    {
+      "id": "bridge",
+      "when": {"type": "pylon", "pos": [4, 1], "by": 0},
+      "lines": [
+        {"speaker": "advisor", "text": {"zh": "橋頭已經亮了！", "en": "The bridge is lit!"}}
+      ]
+    }
+  ]
+}

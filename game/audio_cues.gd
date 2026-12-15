@@ -23,7 +23,7 @@ static func step(movement: int) -> String:
 	return ["step_walk","step_walk","step_water","step_water","step_fly"][movement]
 
 static func attack(mode: int) -> String:
-	return ["attack_melee","attack_arc","attack_line"][mode]
+	return ["attack_melee","attack_arc","attack_line","attack_line"][mode]
 
 static func spell(kind: int, element: int) -> String:
 	match kind:
