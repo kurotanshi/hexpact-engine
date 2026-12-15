@@ -41,7 +41,7 @@ func drawer_panel(kind: int) -> void:
 			icon(id,18,y+11,32)
 			txt(game.spells[id].name[game.lang],56,y+12,124,13,"paper" if ok else "muted")
 			txt(spell_info(B.spells[id]),180,y+12,144,11,"paper" if ok else "muted")
-			paragraph(w("short_spells",i),55,y+22,267,2,11,"mist" if ok else "muted")
+			paragraph(game.spells[id].description[game.lang],55,y+22,267,2,11,"mist" if ok else "muted")
 			zone(Rect2(10,y,320,56),game.choose.bind("cast",id) if ok else Callable(),(t("picker_spell") if ok else t("unavailable"))+"\n"+Style.trajectory(B.spells[id],game.lang)+"   "+spell_info(B.spells[id]),"spell",id,Style.terms.hotkeys.numbers[i])
 	else:
 		panel(right-380,size.y-624,380,536,"drawer")
@@ -112,7 +112,7 @@ func detail(u: Unit) -> void:
 		for i: int in u.skills.size():
 			var id: String = u.skills[i]
 			icon(id,16,308+i*26,24)
-			zone(Rect2(16,308+i*26,328,24),Callable(),w("short_spells",i))
+			zone(Rect2(16,308+i*26,328,24),Callable(),game.spells[id].description[game.lang])
 			txt(game.spells[id].name[game.lang],46,320+i*26,126,13)
 			txt(spell_info(B.spells[id]),173,320+i*26,173,12,"mist")
 	else:
@@ -120,7 +120,7 @@ func detail(u: Unit) -> void:
 		txt(game.names[u.id].skill_name[game.lang],18,328,170,15)
 		txt(spell_info(e),191,328,155,13,"move")
 		glyphs(e,18,347)
-		var desc := w("effects",e.kind)
+		var desc: String = w("effects",e.kind) if e.kind<4 else game.spells[e.id].description[game.lang]
 		if e.kind==2:
 			desc = desc%w("status",e.mask)
 		paragraph(desc,18,381,322,3,14,"mist")

@@ -30,6 +30,8 @@ func _initialize() -> void:
 	quit()
 ```
 
+`setup_skirmish` 的第三、四個參數可分別傳入職業 ID 或陣師資料，例如 `{"class_id":"class_00","skills":["spell_bind"]}`。遭遇戰仍開放全部陣獸。直接呼叫 `setup()` 時，在玩家的 `id` 旁加入 `skills`。省略時沿用預設六招，空陣列表示沒有法術。
+
 `setup_skirmish` 第五個參數是雙方共用的能力索引（整數 0–39）。省略時沿用引擎預設 0。若要與遊戲及編輯器試玩一致，傳入 `preload("res://game/theme_pack.gd").skirmish_adjustment`，demo 使用 14。
 
 `setup()` 和 `setup_skirmish()` 失敗仍回傳 `false`，可從 `state.setup_error` 取得失敗欄位、座標或原因。下一次初始化會清除訊息。

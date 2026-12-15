@@ -61,6 +61,7 @@ var idle_height: float
 var base: StandardMaterial3D
 var tint_base: Color
 var filter := Color.WHITE
+var status: int
 var halo: MeshInstance3D
 var shadow: MeshInstance3D
 var sprite := Sprite3D.new()
@@ -104,6 +105,8 @@ func build(u: Unit, id: String, tint: Color) -> void:
 	add_child(sprite)
 	body.shader = preload("piece.gdshader")
 	body.set_shader_parameter("pixel_size",PIXEL)
+	body.set_shader_parameter("glint",Style.c("paper"))
+	body.set_shader_parameter("crevice",Style.c("ink"))
 	xray.shader = preload("occluded.gdshader")
 	xray.set_shader_parameter("pixel_size",PIXEL)
 	xray.render_priority = 120
@@ -202,7 +205,12 @@ func mark(u: Unit, bright: bool, choosing: bool, active: bool, located: bool, ho
 	body.next_pass = xray if highlighted else null
 	tile.visible = highlighted
 	tile.material_override.albedo_color = Style.c("red") if selected and enemy and not hovered and not active else color
-	filter = Style.c(Style.STATUS[u.flags&7]) if u.remaining>0 else Color.WHITE
+	var effect := (u.flags & 7) if u.remaining>0 else 0
+	if status != effect:
+		status = effect
+		body.set_shader_parameter("status",status)
+		if status:
+			body.set_shader_parameter("material_color",Style.c(Style.STATUS[status]))
 	base.albedo_color = tint_base*(1.35 if bright else 1.0)
 	halo.visible = active or located
 	halo.material_override.albedo_color = Style.c("gold" if active and not located else "paper")
@@ -325,7 +333,7 @@ func motion_frame(t: float) -> int:
 		return Motion.CAST+mini(7,int(t*8))
 	if stride>0 and stride<1:
 		return Motion.MOVE+int(stride*8)
-	return Motion.IDLE+int(elapsed*8)%8
+	return Motion.IDLE if status else Motion.IDLE+int(elapsed*8)%8
 
 func animate_sheet(t: float) -> void:
 	var next := motion_frame(t)
@@ -346,7 +354,8 @@ func animate_sheet(t: float) -> void:
 	sprite.modulate = filter*Color(1+glow,1+glow,1+glow,1-fade)
 
 func animate_pose(t: float) -> void:
-	var breath := sin(elapsed*3.0)
+	var idle_time := 0.0 if status else elapsed
+	var breath := sin(idle_time*3.0)
 	var height := 1.0
 	var lift := 0.05
 	var joints := Vector4.ZERO
@@ -354,7 +363,7 @@ func animate_pose(t: float) -> void:
 	var fall := smoothstep(IMPACT,1.0,t) if fallen else 0.0
 	sprite.position = Vector3.ZERO
 	if movement=="fly":
-		var beat := elapsed*6.0
+		var beat := idle_time*6.0
 		joints.z = 0.26*sin(beat)
 		lift += 0.24-0.07*cos(beat)
 	else:

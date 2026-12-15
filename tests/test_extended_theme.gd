@@ -11,6 +11,10 @@ func test_extended_theme() -> bool:
 	var error := B.load_balance("res://tests/extended/balance")
 	assert(error.is_empty(),error)
 	var ok := exercise_theme()
+	var previous := Battle.Campaign.masters
+	Battle.Campaign.masters = Battle.Style.Pack.records("masters")
+	ok = ok and exercise_master_spells()
+	Battle.Campaign.masters = previous
 	var pack := Battle.Style.Pack.id
 	var restored := B.load_balance(Battle.Style.Pack.path(pack,"balance"))
 	return ok and restored.is_empty()
@@ -59,3 +63,35 @@ func exercise_theme() -> bool:
 	activate(duel,caster)
 	var result := A.cast(duel,caster.serial,caster.skills[0],enemy.pos)
 	return result.ok and enemy.hp==7 and duel.mp[0]==52
+
+func exercise_master_spells() -> bool:
+	var ui := Battle.new()
+	ui.size = Vector2(1280,720)
+	ui._ready()
+	var skills: Array = ui.state.units[0].skills
+	assert(skills.slice(0,3)==["spell_rime","spell_slate","spell_bind"])
+	ui.begin()
+	ui.select_cell(ui.actor.pos)
+	ui.action(2)
+	assert(ui.phase==Battle.Phase.SPELL)
+	ui.free()
+	var story := Battle.new()
+	story.size = Vector2(1280,720)
+	story.campaign = Battle.Campaign.new()
+	story.campaign.start("male","Test","class_04")
+	story._ready()
+	assert(story.state.units[0].skills==skills)
+	story.free()
+	for i: int in 3:
+		var s := battle()
+		assert(s.setup_skirmish(s.board,1,B.masters.master_00,B.masters.master_02,14))
+		assert(s.units[1].skills.is_empty())
+		var victim := s.create(1,"earth_1",Vector2i.ONE)
+		var session := Session.new(s)
+		var recorder := Replay.new(session)
+		assert(session.advance().actor==0)
+		assert(recorder.submit({"actor":0,"kind":"cast","id":skills[i],"target":victim.pos}).ok)
+		assert((victim.flags & 7)==[4,2,1][i] and victim.remaining>0)
+		var replay := Replay.play(JSON.parse_string(JSON.stringify(recorder.data)))
+		assert(replay.ok and snapshot(replay.state)==snapshot(s))
+	return true

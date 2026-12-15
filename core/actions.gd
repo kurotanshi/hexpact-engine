@@ -43,7 +43,7 @@ static func summon(s: State, actor: int, id: String, target: Vector2i, dest: Var
 static func configured(u: Unit, id: String) -> bool:
 	if not B.spells.has(id) or not u.skills.has(id):
 		return false
-	return B.spells[id].action < 20 if u.master() else B.creatures[u.id].skill == id
+	return B.master_spell(B.spells[id]) if u.master() else B.creatures[u.id].skill == id
 
 static func can_summon(s: State, u: Unit, id: String, p: Vector2i) -> bool:
 	# D-5

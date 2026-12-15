@@ -5,9 +5,44 @@ render_mode unshaded, cull_disabled, depth_draw_always;
 uniform vec4 outline : source_color;
 uniform vec4 tint : source_color;
 uniform float opacity = 1.0;
+uniform int status = 0;
+uniform vec4 material_color : source_color;
+uniform vec4 glint : source_color;
+uniform vec4 crevice : source_color;
 
 void vertex() {
 	extend_pose(VERTEX, UV);
+}
+
+// Work in frame-local texels. Only the painted surface changes, never its
+// alpha, selection outline or the mask shared by picking and occlusion.
+vec3 surface_color(vec3 rgb, vec2 p) {
+	if (status == 0) {
+		return rgb;
+	}
+	float value = sqrt(dot(rgb, vec3(0.21, 0.72, 0.07)));
+	vec3 base = material_color.rgb;
+	if (status == 1) {
+		// Chrome bands bend with the sprite's original light and shadow.
+		float band = fract((p.y + p.x * 0.46) / 18.0 + value * 0.23);
+		float shine = smoothstep(0.27, 0.46, band) - step(0.51, band);
+		shine += 0.68 * (step(0.74, band) - step(0.79, band));
+		return mix(base * (0.08 + value * 0.82), glint.rgb, shine);
+	}
+	if (status == 2) {
+		// Staggered chipped blocks with a dark fissure and a lit lip.
+		float grain = fract(dot(p, vec2(0.75488, 0.56984)));
+		float row = p.y + floor(mod(p.x, 7.0) / 3.0);
+		float col = p.x + 5.0 * floor(row / 10.0) + floor(mod(p.y, 8.0) / 3.0);
+		float edge = min(mod(row, 10.0), mod(col, 13.0));
+		float shade = 0.16 + floor(value * 5.0) * 0.18 + grain * 0.16;
+		return edge < 1.0 ? crevice.rgb : base * (shade + 0.35 * (1.0 - step(2.0, edge)));
+	}
+	// Long triangular ice facets meet along sharp, reflective ridges.
+	vec2 facet = fract(vec2(p.x + p.y * 0.32, p.x - p.y * 0.47) / 12.0);
+	float ridge = 1.0 - step(0.085, min(facet.x, facet.y));
+	float brightness = 0.22 + value * 0.65 + step(facet.x, facet.y) * 0.32;
+	return mix(base * brightness, glint.rgb, ridge * 0.9);
 }
 
 // Outline before interpolating. Taking the maximum after filtering would
@@ -20,7 +55,8 @@ vec4 outlined_texel(ivec2 cell, vec4 bounds) {
 	float horizontal = max(pose_texel(cell - dx, bounds).a, pose_texel(cell + dx, bounds).a);
 	float vertical = max(pose_texel(cell - dy, bounds).a, pose_texel(cell + dy, bounds).a);
 	float coverage = max(body.a, max(horizontal, vertical));
-	return vec4(body.rgb * tint.rgb * body.a + outline.rgb * (coverage - body.a), coverage);
+	vec3 color = surface_color(body.rgb, vec2(cell) - bounds.xy);
+	return vec4(color * tint.rgb * body.a + outline.rgb * (coverage - body.a), coverage);
 }
 
 void fragment() {
@@ -28,7 +64,7 @@ void fragment() {
 	vec4 bounds = pose_bounds();
 	vec4 body = pose_pixel(p, bounds);
 	if (body.a >= 1.0) {
-		ALBEDO = body.rgb * tint.rgb;
+		ALBEDO = surface_color(body.rgb, floor(p) - bounds.xy) * tint.rgb;
 		ALPHA = tint.a * opacity;
 	} else {
 		vec2 f = fract(p - 0.5);
