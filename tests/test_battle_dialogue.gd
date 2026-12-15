@@ -239,3 +239,44 @@ func test_cpu_replay_with_and_without_dialogue() -> bool:
 		hashes.append(var_to_str([cmd,ui.played,snapshot(ui.state)]).sha256_text())
 		ui.free()
 	return hashes[0]==hashes[1]
+
+func test_named_hp_and_death() -> bool:
+	var ui := stage()
+	var enemy := ui.state.units[1]
+	enemy.hp = 3
+	var hp := {"type":"master_hp","target":"master_01","at_most":3}
+	assert(ui.dialogue_subject(hp,[])==enemy.pos)
+	hp.target = "hero"
+	assert(ui.dialogue_subject(hp,[])==Battle.Grid.NONE)
+	hp.side = 1
+	assert(ui.dialogue_subject(hp,[])==Battle.Grid.NONE)
+	var death := {"type":"death","target":"master_01"}
+	var events: Array = []
+	enemy.change_hp(-3,events)
+	assert(ui.dialogue_subject(death,[])==Battle.Grid.NONE)
+	assert(ui.dialogue_subject(death,[{"type":"death","unit":2}])==Battle.Grid.NONE)
+	assert(ui.dialogue_subject(death,events)==enemy.pos)
+	death.target = "hero"
+	assert(ui.dialogue_subject(death,events)==Battle.Grid.NONE)
+	ui.names[0] = ui.names[1]
+	assert(ui.dialogue_master("master_01",true)==null)
+	ui.free()
+	return true
+
+func test_last_words_before_victory() -> bool:
+	var ui := stage()
+	var results: Array[bool] = []
+	ui.finished.connect(func(won: bool) -> void: results.append(won))
+	ui.actor.pos = Vector2i(8,2)
+	var enemy := ui.state.units[1]
+	enemy.pos = Vector2i(9,2)
+	enemy.hp = 1
+	ui.execute({"actor":0,"kind":"attack","target":enemy.pos})
+	assert(ui.fired==["duel"] and enemy.alive())
+	ui.key(KEY_ENTER)
+	assert(not enemy.alive() and ui.fired==["duel","farewell"])
+	assert(ui.phase==Battle.Phase.PLAY and results.is_empty() and ui.dialogue_focus==enemy.pos)
+	ui.key(KEY_ESCAPE)
+	assert(ui.phase==Battle.Phase.END and results==[true])
+	ui.free()
+	return true

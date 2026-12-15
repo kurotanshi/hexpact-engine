@@ -121,13 +121,15 @@ def cell(value):
     return None
 
 
-def check_interaction(when: dict, stage: dict, tag: str) -> list[str]:
+def check_masters(when: dict, stage: dict, tag: str) -> list[str]:
     errors = []
     player = stage.get("player_master", "hero")
     present = ("master_00" if player == "hero" else player, stage.get("opponent_id"))
-    fields = ("by", "target") if when["type"] == "attack" else ("a", "b")
-    pair = [when.get(field) for field in fields]
-    for field, actor in zip(fields, pair):
+    if present[0] == present[1]:
+        return [f"{tag}: both sides use {present[0]}, master ID is ambiguous"]
+    fields = {"attack": ("by", "target"), "adjacent": ("a", "b")}.get(when["type"], ("target",))
+    actors = [when.get(field) for field in fields]
+    for field, actor in zip(fields, actors):
         if actor == "hero":
             if player != "hero":
                 print(f"{stage['id']} {tag}: warning: {field} uses hero but player_master is {player}",
@@ -136,7 +138,7 @@ def check_interaction(when: dict, stage: dict, tag: str) -> list[str]:
             errors.append(f"{tag}: unknown master {field}={actor!r}")
         elif actor not in present:
             errors.append(f"{tag}: {field}={actor} is not on stage")
-    if pair[0] == pair[1] or ("hero" in pair and "master_00" in pair):
+    if len(actors) == 2 and (actors[0] == actors[1] or ("hero" in actors and "master_00" in actors)):
         errors.append(f"{tag}: {fields[0]} and {fields[1]} must be different masters")
     if when["type"] == "attack" and not isinstance(when.get("melee", False), bool):
         errors.append(f"{tag}: melee must be a boolean")
@@ -160,20 +162,26 @@ def check_battle(entries, board):
             seen.add(key)
         when = entry.get("when")
         kind = when.get("type") if isinstance(when, dict) else None
-        if kind in ("master_hp", "pylon"):
-            field = "side" if kind == "master_hp" else "by"
-            if type(when.get(field)) is not int or when[field] not in (0, 1):
-                errors.append(f"{tag}: {field} must be 0 or 1")
-            if kind == "master_hp":
-                hp = when.get("at_most")
-                if type(hp) is not int or not 1 <= hp < TUNING["start_hp"]:
-                    errors.append(f"{tag}: at_most must be in 1..{TUNING['start_hp'] - 1}")
-            else:
-                p = cell(when.get("pos"))
-                if p is None or not board.contains(p) or board.tile(p) not in (12, 13, 14, 15):
-                    errors.append(f"{tag}: pos {when.get('pos')} is not a pylon")
-        elif kind in ("attack", "adjacent"):
-            errors.extend(check_interaction(when, board.stage, tag))
+        if kind == "master_hp":
+            if ("side" in when) == ("target" in when):
+                errors.append(f"{tag}: master_hp requires exactly one of side or target")
+            elif "target" in when:
+                errors.extend(check_masters(when, board.stage, tag))
+            elif type(when["side"]) is not int or when["side"] not in (0, 1):
+                errors.append(f"{tag}: side must be 0 or 1")
+            hp = when.get("at_most")
+            if type(hp) is not int or not 1 <= hp < TUNING["start_hp"]:
+                errors.append(f"{tag}: at_most must be in 1..{TUNING['start_hp'] - 1}")
+        elif kind == "pylon":
+            if type(when.get("by")) is not int or when["by"] not in (0, 1):
+                errors.append(f"{tag}: by must be 0 or 1")
+            p = cell(when.get("pos"))
+            if p is None or not board.contains(p) or board.tile(p) not in (12, 13, 14, 15):
+                errors.append(f"{tag}: pos {when.get('pos')} is not a pylon")
+        elif kind in ("attack", "adjacent", "death"):
+            if kind == "death" and "side" in when:
+                errors.append(f"{tag}: death requires target and does not accept side")
+            errors.extend(check_masters(when, board.stage, tag))
         else:
             errors.append(f"{tag}: unknown when.type {kind!r}")
         lines = entry.get("lines")

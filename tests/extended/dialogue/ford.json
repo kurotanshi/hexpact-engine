@@ -29,6 +29,11 @@
       "id": "meet",
       "when": {"type": "adjacent", "a": "master_01", "b": "hero"},
       "lines": [{"speaker": "master_01", "text": {"zh": "又見面了。", "en": "We meet again."}}]
+    },
+    {
+      "id": "farewell",
+      "when": {"type": "death", "target": "master_01"},
+      "lines": [{"speaker": "master_01", "text": {"zh": "渡口就交給你了。", "en": "The ford is yours to guard."}}]
     }
   ]
 }

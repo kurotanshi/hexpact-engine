@@ -708,11 +708,13 @@ func execute(cmd: Dictionary) -> void:
 	else:
 		next_turn()
 
-func dialogue_master(id: Variant) -> Unit:
+func dialogue_master(id: Variant, include_dead: bool = false) -> Unit:
+	if not id is String or names[0].id==names[1].id:
+		return null
 	if id=="hero":
 		id = "master_00"
 	for side: int in 2:
-		if names[side].id==id and state.units[side].alive():
+		if names[side].id==id and (include_dead or state.units[side].alive()):
 			return state.units[side]
 	return null
 
@@ -735,10 +737,19 @@ func dialogue_subject(condition: Dictionary, events: Array) -> Vector2i:
 			if a and b and Hex.distance(a.pos,b.pos)==1:
 				return a.pos
 		"master_hp":
-			if condition.get("side") in [0,1] and condition.get("at_most") in range(1,B.tuning.start_hp):
-				var master := state.units[int(condition.side)]
-				if master.alive() and master.hp<=condition.at_most:
-					return master.pos
+			if condition.has("side")==condition.has("target") or condition.get("at_most") not in range(1,B.tuning.start_hp):
+				return Grid.NONE
+			var master := dialogue_master(condition.get("target"))
+			if condition.get("side") in [0,1]:
+				master = state.units[int(condition.side)]
+			if master and master.alive() and master.hp<=condition.at_most:
+				return master.pos
+		"death":
+			var fallen := dialogue_master(condition.get("target"),true)
+			if fallen and not fallen.alive() and not condition.has("side"):
+				for event: Dictionary in events:
+					if event.type=="death" and event.unit==fallen.serial:
+						return fallen.pos
 		"pylon":
 			if condition.get("by") not in [0,1] or not condition.get("pos") is Array:
 				return Grid.NONE

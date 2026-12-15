@@ -29,6 +29,25 @@ class DialogueCheckTest(unittest.TestCase):
                 invalid = dict(entry, when=dict(entry["when"], **changes))
                 self.assertTrue(scenes.check_battle([invalid], self.board))
 
+    def test_hp_and_death_targets(self):
+        hp = {"type": "master_hp", "target": "master_01", "at_most": 3}
+        death = {"type": "death", "target": "hero"}
+        for when in (hp, dict(hp, target="hero"), dict(hp, target="master_00"),
+                     {"type": "master_hp", "side": 0, "at_most": 1}, death, dict(death, target="master_01")):
+            self.assertEqual(scenes.check_battle([dict(self.hp, when=when)], self.board), [])
+        for when in ({"type": "master_hp", "at_most": 3}, dict(hp, side=1), dict(hp, side=None),
+                     dict(hp, at_most=10), dict(hp, target="master_02"), dict(hp, target=[]),
+                     {"type": "death"}, {"type": "death", "side": 0}, dict(death, side=0),
+                     dict(death, target="master_02"), dict(death, target="unknown"), dict(death, target=1)):
+            with self.subTest(when=when):
+                self.assertTrue(scenes.check_battle([dict(self.hp, when=when)], self.board))
+
+    def test_ambiguous_master(self):
+        board = scenes.Board("ford", {"player_master": "master_01", "opponent_id": "master_01"})
+        self.assertEqual(scenes.check_battle([self.hp], board), [])
+        death = dict(self.hp, when={"type": "death", "target": "master_01"})
+        self.assertTrue(scenes.check_battle([death], board))
+
     def test_interactions(self):
         attack = {"type": "attack", "by": "hero", "target": "master_01"}
         adjacent = {"type": "adjacent", "a": "master_01", "b": "hero"}
@@ -47,9 +66,11 @@ class DialogueCheckTest(unittest.TestCase):
         when = {"type": "attack", "by": "master_02", "target": "master_03"}
         self.assertEqual(scenes.check_battle([dict(self.hp, when=when)], board), [])
         self.assertTrue(scenes.check_battle([dict(self.hp, when=dict(when, by="master_01"))], board))
-        with redirect_stderr(io.StringIO()) as warnings:
-            self.assertEqual(scenes.check_battle([dict(self.hp, when=dict(when, by="hero"))], board), [])
-        self.assertIn("player_master is master_02", warnings.getvalue())
+        for condition in (dict(when, by="hero"), {"type": "master_hp", "at_most": 1, "target": "hero"},
+                          {"type": "death", "target": "hero"}):
+            with redirect_stderr(io.StringIO()) as warnings:
+                self.assertEqual(scenes.check_battle([dict(self.hp, when=condition)], board), [])
+            self.assertIn("player_master is master_02", warnings.getvalue())
 
     def test_ids_and_lines(self):
         for entries in (None, [None], [self.hp, self.hp], [dict(self.hp, id=" ")],
