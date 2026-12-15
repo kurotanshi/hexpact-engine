@@ -41,7 +41,7 @@ vec3 surface_color(vec3 rgb, vec2 p, float edge) {
 	}
 	// Tint the original paint and collect frost along the silhouette.
 	float crystal = step(0.84, grain) * step(0.55, sin(dot(p, vec2(0.45, 0.33))));
-	return mix(mix(base + material_color.rgb * 0.13, rgb, 0.30), glint.rgb, edge*(0.32 + grain*0.38) + crystal*0.28);
+	return mix(mix(base + material_color.rgb * 0.13, rgb, 0.30), glint.rgb, edge*(0.32 + grain*0.38 + crystal*0.28));
 }
 
 // Outline before interpolating. Taking the maximum after filtering would
