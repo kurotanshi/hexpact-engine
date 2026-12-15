@@ -19,6 +19,7 @@ func run() -> void:
 	if not prepare_window():
 		return
 
+	root.unresizable = true
 	check_camera_corners()
 	scene = load("res://game/battle/battle.tscn").instantiate()
 	root.add_child(scene)
@@ -106,7 +107,7 @@ func check_camera_corners() -> void:
 	var lens := Lens.new()
 	view.add_child(lens)
 	lens.configure()
-	lens.safe = Rect2(8,70,1000,570)
+	lens.safe = Rect2(8,80,912,544)
 	lens.fit(Vector2i(32,32),Vector2(view.size))
 	for corner: Vector3 in [Vector3.ZERO,lens.extent,Vector3(lens.extent.x,0,0),Vector3(0,0,lens.extent.z)]:
 		lens.following = corner
@@ -130,14 +131,18 @@ func check_camera_corners() -> void:
 
 func check_column(label: String) -> void:
 	var hud := scene.hud
-	var x := hud.size.x-264
+	var x := hud.size.x-352
+	var safe := scene.field.lens.safe
+	if not safe.is_equal_approx(Rect2(Vector2(8,80)*hud.scale,scene.size-Vector2(368,176)*hud.scale)):
+		push_error(label+" unexpected camera bounds: "+str(safe))
+		failed = true
 	var buttons: Array[Rect2] = []
 	var map_buttons := 0
 	for item: Dictionary in hud.zones:
 		var r: Rect2 = item.rect
-		if r.position.x<x or r.position.y<70 or r.position.y>=hud.size.y-72:
+		if r.position.x<x:
 			continue
-		if r.end.x>hud.size.x-7.99 or r.end.y>hud.size.y-80:
+		if r.end.x>hud.size.x-7.99 or r.position.y<8 or r.end.y>hud.size.y-8:
 			push_error(label+" outside column: "+str(r))
 			failed = true
 		if not item.callback.is_valid():
@@ -152,9 +157,10 @@ func check_column(label: String) -> void:
 	if map_buttons!=4:
 		push_error(label+" missing minimap controls")
 		failed = true
-	for left: float in [8,hud.size.x-460]:
-		var gauge := hud.get_tooltip(Vector2(left+80,36))
-		if gauge.is_empty() or gauge!=hud.get_tooltip(Vector2(left+340,36)):
+	for side: int in 2:
+		var y := 244+hud.column_gap()+side*58
+		var gauge := hud.get_tooltip(Vector2(x+80,y))
+		if gauge.is_empty() or gauge!=hud.get_tooltip(Vector2(x+324,y)):
 			push_error(label+" inconsistent MP tooltips")
 			failed = true
 
@@ -236,6 +242,9 @@ func capture_pickers() -> void:
 	scene.state.units[0].wait = 100
 	archer.wait = 0
 	scene.next_turn()
+	scene.field.locked = true
+	scene.field.point(target)
+	await capture("ui_guardian")
 	scene.select_cell(archer.pos)
 	scene.choose("attack","")
 	scene.field.locked = true
@@ -246,11 +255,15 @@ func capture_pickers() -> void:
 		push_error("Missing affinity targets")
 		return
 	await capture("ui_target")
+	scene.select_cell(target)
+	scene.field.locked = true
+	await capture("ui_face")
 
 func capture_occlusion() -> void:
 	scene.choose_map(1)
 	scene.state.clock = 720
-	var front := scene.state.create(0,"earth_6",Vector2i(11,5))
+	# Two rows away the silhouettes can miss under the HUD's off-center projection.
+	var front := scene.state.create(0,"earth_6",Battle.Hex.neighbor(scene.state.units[0].pos,4))
 	for unit: Battle.Unit in scene.state.units:
 		unit.wait = 100
 	scene.state.units[0].wait = 0

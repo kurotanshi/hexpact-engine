@@ -34,6 +34,7 @@ var hot_since: float
 var pressed: Rect2
 var alpha := 1.0
 var interactive := true
+var minimum_text_size := 11
 var primary_style := "button_primary"
 
 func faded(color: Color) -> Color:
@@ -109,8 +110,18 @@ func rect(x: float, y: float, w: float, h: float, color: Color) -> void:
 
 func txt(value: String, x: float, y: float, width: float, px: int = 13, color: String = "paper", center: bool = false, role: String = "body") -> void:
 	var font := Style.font(role)
-	while px>11 and font.get_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x>width:
+	px = maxi(px,minimum_text_size)
+	while px>minimum_text_size and font.get_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x>width:
 		px -= 1
+	if width<=0:
+		return
+	if font.get_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x>width:
+		var line := TextLine.new()
+		line.width = width
+		line.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		line.add_string(value,font,px)
+		line.draw(get_canvas_item(),(offset+Vector2(x,y-line.get_size().y/2)).round(),faded(c(color)))
+		return
 	var pos := offset+Vector2(x,y+(font.get_ascent(px)-font.get_descent(px))/2)
 	draw_string(font,pos.round(),value,HORIZONTAL_ALIGNMENT_CENTER if center else HORIZONTAL_ALIGNMENT_LEFT,width,px,faded(c(color)),TextServer.JUSTIFICATION_NONE,TextServer.DIRECTION_LTR)
 
@@ -119,9 +130,16 @@ const WRAP := TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextSer
 
 func paragraph(value: String, x: float, y: float, width: float, rows: int, px: int = 13, color: String = "paper") -> void:
 	var f := Style.font("body")
-	while px>11 and f.get_multiline_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,width,px,-1,WRAP).y>f.get_height(px)*rows+1:
+	px = maxi(px,minimum_text_size)
+	while px>minimum_text_size and f.get_multiline_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,width,px,-1,WRAP).y>f.get_height(px)*rows+1:
 		px -= 1
-	draw_multiline_string(f,offset+Vector2(x,y+f.get_ascent(px)),value,HORIZONTAL_ALIGNMENT_LEFT,width,px,rows,faded(c(color)),WRAP)
+	var block := TextParagraph.new()
+	block.width = width
+	block.break_flags = WRAP
+	block.max_lines_visible = rows
+	block.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	block.add_string(value,f,px)
+	block.draw(get_canvas_item(),offset+Vector2(x,y),faded(c(color)))
 
 func image(tex: Texture2D, x: float, y: float, d: float, pixel: bool = false) -> void:
 	if not tex:

@@ -31,7 +31,11 @@ var instant: bool:
 		instant = value
 		if land:
 			land.instant = value
-var locked: bool
+var locked: bool:
+	set(value):
+		locked = value
+		if locked:
+			point(Grid.NONE)
 var elapsed: float
 var marker_age: float
 var camera_motion: Tween
@@ -49,6 +53,7 @@ var reach: Dictionary
 var area: Array[Vector2i]
 var destination := Grid.NONE
 var hover := Grid.NONE
+var overlay_ui: Control
 var preview: bool
 var dragging: bool
 var origin: Vector2
@@ -103,9 +108,15 @@ func _ready() -> void:
 	overlay.material_override = mat
 	overlay.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	view.add_child(overlay)
-	mouse_exited.connect(func() -> void: point(Grid.NONE))
+	mouse_exited.connect(leave_board)
 	resized.connect(resize_view)
 	get_window().size_changed.connect(resize_view)
+
+func leave_board() -> void:
+	# Keep the route and forecast while the player reads a HUD tooltip.
+	if not locked and overlay_ui and overlay_ui._has_point(overlay_ui.get_local_mouse_position()):
+		return
+	point(Grid.NONE)
 
 func load_board(s: State, names: Dictionary, showcase: bool) -> void:
 	state = s
@@ -704,7 +715,7 @@ func _draw() -> void:
 			else:
 				diamond(loc,8,Style.c(Style.STATUS[u.flags&7]))
 			if hover==u.pos or tile>88:
-				caption(loc+Vector2(0,16),Style.terms.minutes[lang]%u.remaining,Style.c("frost"),11)
+				caption(loc+Vector2(0,20),Style.terms.minutes[lang]%u.remaining,Style.c("frost"),14)
 	if summoning:
 		draw_summons()
 	if shot_origin!=Grid.NONE and progress>=0.10 and progress<=Piece.IMPACT:

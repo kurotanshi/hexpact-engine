@@ -119,6 +119,7 @@ func _ready() -> void:
 	add_child(field)
 	hud.sound.connect(sound.emit)
 	hud.game = self
+	field.overlay_ui = hud
 	add_child(hud)
 	field.inspected.connect(open_unit)
 	field.pointed.connect(inspect)
@@ -243,13 +244,16 @@ func layout() -> void:
 	if state == null:
 		return
 	var factor := 0.85 if compact else 1.0
+	# Compensate for the compact transform and smooth fractional glyph edges.
+	hud.minimum_text_size = 16 if compact else 14
+	hud.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR if compact else CanvasItem.TEXTURE_FILTER_NEAREST
 	hud.scale = Vector2.ONE*factor
 	hud.size = size/factor
 	field.size = size
 	field.lang = lang
 	field.locked = settings or dismiss_id>=0 or phase in [Phase.END,Phase.PLAY]
 	if field.lens:
-		var safe := Rect2(8,70,hud.size.x-(436 if phase==Phase.SETUP else 280),hud.size.y-150)
+		var safe := Rect2(8,70,hud.size.x-436,hud.size.y-150) if phase==Phase.SETUP else hud.board_area()
 		if not exchange.is_empty():
 			safe = Rect2(0,64,hud.size.x,hud.size.y-hud.BOX-120)
 		safe.position *= factor
@@ -446,6 +450,7 @@ func next_turn() -> void:
 		return
 	cpu_job = null
 	phase = Phase.PLAY
+	field.point(Grid.NONE)
 	sync_depth()
 	var old: State = state.clone()
 	var turn := session.advance()
@@ -548,8 +553,12 @@ func change(step: Phase) -> void:
 	field.refresh()
 	if step!=Phase.PLAY:
 		update_layers()
-		inspect(field.hover)
+		if field.hover==Grid.NONE:
+			inspect(Grid.NONE)
+		else:
+			field.point(Grid.NONE)
 	else:
+		field.point(Grid.NONE)
 		field.overlays.clear()
 	layout()
 
@@ -1083,6 +1092,7 @@ func focus(id: int) -> void:
 	if phase==Phase.PLAY:
 		return
 	selected_unit = id
+	field.point(Grid.NONE)
 	field.follow(field.state.units[id],true)
 
 func back() -> void:
@@ -1124,7 +1134,7 @@ func _input(event: InputEvent) -> void:
 	if not exchange.is_empty() and not event is InputEventKey:
 		return
 	if event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_RIGHT:
-		if phase==Phase.MOVE and not settings and inspected<0 and not analysis_menu and field.state.at(field.hover) and subject()!=actor.serial:
+		if phase==Phase.MOVE and not settings and inspected<0 and not analysis_menu and not hud._has_point(event.position/hud.scale) and field.state.at(field.hover) and subject()!=actor.serial:
 			selected_unit = subject()
 			analysis_menu = true
 			layout()
