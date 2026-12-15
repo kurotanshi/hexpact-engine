@@ -1,7 +1,8 @@
 shader_type spatial;
-render_mode unshaded, cull_disabled, depth_draw_always;
+render_mode diffuse_lambert_wrap, specular_disabled, cull_disabled, depth_draw_always;
 
 #include "pose.gdshaderinc"
+uniform sampler2D pose_normal : hint_normal, filter_linear, repeat_disable;
 uniform vec4 outline : source_color;
 uniform vec4 tint : source_color;
 uniform float opacity = 1.0;
@@ -87,4 +88,13 @@ void fragment() {
 		ALBEDO = color.rgb / color.a;
 		ALPHA = color.a * tint.a * opacity;
 	}
+	// hint_normal supplies a flat normal when the theme has no matching map.
+	vec2 q = clamp(p, bounds.xy + 0.5, bounds.zw - 0.5);
+	vec3 n = texture(pose_normal, q / vec2(textureSize(pose, 0))).rgb;
+	if (mirrored) {
+		n.x = 1.0 - n.x;
+	}
+	NORMAL_MAP = n;
+	// Keep faces and hit flashes readable on the unlit side of the board.
+	EMISSION = ALBEDO * 0.075;
 }

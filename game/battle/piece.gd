@@ -79,6 +79,8 @@ var faded: bool:
 var tile: MeshInstance3D
 var arrow: MeshInstance3D
 var poses: Array[Texture2D]
+var normals: Array[Texture2D]
+var ink_outline: bool = Style.config.get("piece_outline","side")=="ink"
 var elapsed: float
 var movement: String
 var stride: float
@@ -99,6 +101,16 @@ static func direction(facing: int) -> Vector3:
 static func pose(facing: int, sign_x: int) -> Vector2i:
 	var dir := direction(facing)*sign_x
 	return Vector2i(int(dir.z < 0),int(dir.x < 0))
+
+# Resolve beside the actual sprite so a theme override cannot inherit an unrelated normal.
+static func normal_for(texture: Texture2D) -> Texture2D:
+	if not texture or texture.resource_path.is_empty():
+		return null
+	var path := texture.resource_path.get_basename()+"_normal.png"
+	if not ResourceLoader.exists(path):
+		return null
+	var normal := load(path) as Texture2D
+	return normal if normal and normal.get_size()==texture.get_size() else null
 
 func build(u: Unit, id: String, tint: Color) -> void:
 	movement = Style.MOVES[Unit.B.creatures.get(u.id,{}).get("movement",Unit.B.tuning.master_movement)]
@@ -125,6 +137,7 @@ func build(u: Unit, id: String, tint: Color) -> void:
 		sheet = sheets[atlas]
 		idle_height = sheet.idle_height
 		sprite.texture = atlas
+		body.set_shader_parameter("pose_normal",normal_for(atlas))
 		sprite.region_enabled = true
 		for material: ShaderMaterial in [body,xray]:
 			material.set_shader_parameter("pose",atlas)
@@ -133,6 +146,7 @@ func build(u: Unit, id: String, tint: Color) -> void:
 	else:
 		for suffix: String in ["front","back"]:
 			var tex := Style.art(id+"_"+suffix,"sprites")
+			normals.append(normal_for(tex))
 			poses.append(tex if tex else Style.token(u.element()))
 			var silhouette := BitMap.new()
 			silhouette.create_from_image_alpha(poses.back().get_image(),0.5)
@@ -150,7 +164,7 @@ func build(u: Unit, id: String, tint: Color) -> void:
 	shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	tint_base = Style.side(u.side,false)
 	base = Terrain.paint(tint_base,true)
-	loop(0.56,0.09,base)
+	loop(0.56,0.09,base,4 if u.side==1 else 36)
 	halo = loop(0.74,0.045,Terrain.paint(Style.c("paper"),true))
 	halo.visible = false
 	var st := SurfaceTool.new()
@@ -187,11 +201,11 @@ func highlight_mesh() -> MeshInstance3D:
 	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return mesh
 
-func loop(radius: float, width: float, material: Material) -> MeshInstance3D:
+func loop(radius: float, width: float, material: Material, rings: int = 36) -> MeshInstance3D:
 	var mesh := TorusMesh.new()
 	mesh.inner_radius = radius-width*0.5
 	mesh.outer_radius = radius+width*0.5
-	mesh.rings = 36
+	mesh.rings = rings
 	mesh.ring_segments = 6
 	var ring := Terrain.instance(self,mesh,material)
 	ring.position.y = 0.06
@@ -202,7 +216,10 @@ func loop(radius: float, width: float, material: Material) -> MeshInstance3D:
 func mark(u: Unit, bright: bool, choosing: bool, active: bool, located: bool, hovered: bool, selected: bool, enemy: bool) -> void:
 	highlighted = active or hovered or selected
 	var color := Style.c("paper") if hovered else (Style.c("gold") if active else Style.side(u.side))
-	body.set_shader_parameter("outline",color)
+	var outline := color
+	if ink_outline:
+		outline = Style.side(u.side) if hovered or selected else Style.c("ink")
+	body.set_shader_parameter("outline",outline)
 	xray.set_shader_parameter("outline",color)
 	body.next_pass = xray if highlighted else null
 	tile.visible = highlighted
@@ -228,6 +245,9 @@ func face(facing: int, sign_x: int) -> void:
 	if sheet:
 		show_frame(frame_index%MotionSheet.PER_VIEW)
 	else:
+		if sprite.texture!=poses[view.x]:
+			body.set_shader_parameter("pose_normal",normals[view.x])
+		body.set_shader_parameter("mirrored",sprite.flip_h)
 		sprite.texture = poses[view.x]
 		body.set_shader_parameter("pose",sprite.texture)
 		xray.set_shader_parameter("pose",sprite.texture)
