@@ -21,7 +21,7 @@ func glyphs(e: Dictionary,x: float,y: float) -> void:
 	txt(w("target",target_type(e)),x+223,y+10,102,13)
 
 func spell_info(e: Dictionary) -> String:
-	return "%d %s   "%[e.mp,t("mp")]+w("kinds",e.kind)+"   "+w("target",target_type(e))
+	return "%d%s\u2009%s\u2009%s"%[e.mp,t("mp"),w("kinds",e.kind),w("target",target_type(e))]
 
 const SPELL_STEP := 76
 
