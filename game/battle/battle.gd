@@ -122,11 +122,9 @@ static func roster_error(stage: Dictionary) -> String:
 	for key: String in ["opponent_creatures","player_creatures"]:
 		if not stage.has(key):
 			continue
-		if not stage[key] is Array:
-			return "%s.%s must be an array" % [stage.id,key]
-		for id: Variant in stage[key]:
-			if not id is String or not B.creatures.has(id):
-				return "%s.%s contains unknown creature %s" % [stage.id,key,id]
+		var problem := B.roster_error(stage[key])
+		if not problem.is_empty():
+			return "%s.%s %s" % [stage.id,key,problem]
 	return ""
 
 func setup() -> bool:

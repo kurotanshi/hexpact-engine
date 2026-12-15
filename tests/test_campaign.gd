@@ -50,6 +50,7 @@ func test_progression() -> bool:
 		ui.campaign = campaign
 		ui.size = Vector2(1280,720)
 		ui._ready()
+		assert_opening_round_trip(ui.state)
 		var expected: Array = campaign.player(stage).creatures
 		if stage.get("player_master","hero")!="hero":
 			expected = stage.get("player_creatures",expected)
@@ -77,6 +78,7 @@ func stage_rosters(stage: Dictionary) -> Array:
 	ui.campaign.start("female","Iris","class_00")
 	ui._ready()
 	Campaign.stages[0] = original
+	assert_opening_round_trip(ui.state)
 	var rosters := [ui.state.units[0].species,ui.state.units[1].species]
 	ui.free()
 	return rosters
@@ -246,4 +248,57 @@ func test_corrupt_slot_keeps_progress() -> bool:
 	assert(game.overwrite=="test_corrupt")
 	game.battle.free()
 	game.free()
+	return true
+
+func assert_opening_round_trip(s: State) -> void:
+	var saved := Save.encode(s)
+	var restored := Save.decode(JSON.parse_string(JSON.stringify(saved)))
+	assert(restored and Save.encode(restored)==saved)
+
+func test_opening_rosters_round_trip() -> bool:
+	var s := battle()
+	var duplicate := ["earth_1","earth_1","fire_1"]
+	for key: String in ["player_creatures","opponent_creatures"]:
+		var stage := {"id":"ford"}
+		stage[key] = duplicate
+		var error := Battle.roster_error(stage)
+		assert(error.contains(key) and error.contains("duplicate") and error.contains("earth_1"))
+	for bad: Dictionary in [{"species":duplicate},{"species":["unknown"]},{"skills":["skill_sky_2"]},
+			{"skills":["spell_burst","spell_burst"]}]:
+		var player := {"id":"class_01"}
+		player.merge(bad)
+		assert(not s.setup(s.board,1,[{"id":"class_00"},player]))
+	for roster: Array in [[],["fire_1","earth_1"],B.creatures.keys()]:
+		assert(s.setup(s.board,1,[{"id":"class_00","skills":[]},{"id":"class_01","species":roster}]))
+		assert_opening_round_trip(s)
+	return true
+
+func test_crystal_ownership_round_trip() -> bool:
+	var s := battle()
+	var saved := Save.encode(s)
+	assert(saved.board.owners.size()==2)
+	for owners: Array in [[],[[0,1,0]],[[0,1,0],[0,1,0]],[[0,1,0],[1,1,-1]],[[0,1,0],[3,1,1],[1,1,-1]]]:
+		saved.board.owners = owners
+		assert(not Save.valid_board(saved.board) and Save.decode(saved)==null)
+	saved.board.owners = [[0,1,0],[3,1,-1]]
+	var restored := Save.decode(saved)
+	assert(restored and restored.board.owners[Vector2i(3,1)]==-1)
+	restored.board.owners.erase(Vector2i(3,1))
+	return not s.setup_skirmish(restored.board,1,"class_00","class_01")
+
+func test_invalid_write_keeps_save() -> bool:
+	const Saves = preload("../game/saves.gd")
+	var handle := FileAccess.create_temp(FileAccess.WRITE,"hex-save","json")
+	var path := handle.get_path_absolute()
+	handle.close()
+	var data := {"progress":{},"battle":Save.encode(battle()),"cpu":[false,true],"selected":[0,1],"map_index":0}
+	assert(Saves.write_file(path,"slot1",data))
+	var original := FileAccess.get_file_as_string(path)
+	assert(Saves.unpack("slot1",original)==data)
+	var duplicate := data.duplicate(true)
+	duplicate.battle.units[1].species = ["earth_1","earth_1"]
+	data.battle.board.owners = []
+	for bad: Dictionary in [duplicate,data]:
+		assert(not Saves.write_file(path,"slot1",bad))
+		assert(FileAccess.get_file_as_string(path)==original and not FileAccess.file_exists(path+".tmp"))
 	return true

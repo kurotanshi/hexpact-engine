@@ -32,10 +32,7 @@ static func unpack(slot: String, source: String, errors: Dictionary = {}) -> Dic
 	if not data.get("payload") is Dictionary:
 		return {}
 	var payload: Dictionary = data.payload
-	if slot == "settings":
-		if not valid_settings(payload):
-			return {}
-	elif not valid_payload(payload):
+	if not valid_payload(payload,slot):
 		return {}
 	errors.erase(slot)
 	return payload
@@ -53,14 +50,16 @@ static func valid_settings(payload: Dictionary) -> bool:
 			return false
 	return true
 
-static func valid_payload(payload: Dictionary) -> bool:
+static func valid_payload(payload: Dictionary, slot: String = "") -> bool:
+	if slot == "settings":
+		return valid_settings(payload)
 	if not payload.get("progress") is Dictionary:
 		return false
 	var progress: Dictionary = payload.progress
 	if not progress.is_empty():
 		if not progress.get("name") is String or progress.get("gender") not in ["male","female"]:
 			return false
-		if not B.classes.has(progress.get("class_id")) or not Snapshot.ids(progress.get("unlocked"),B.creatures):
+		if not B.classes.has(progress.get("class_id")) or not B.roster_error(progress.get("unlocked")).is_empty():
 			return false
 		if not Snapshot.between(progress.get("cleared"),0,Campaign.stages.size()) or not Snapshot.between(payload.get("stage"),0,progress.cleared):
 			return false
@@ -84,7 +83,11 @@ static func pack(payload: Dictionary) -> String:
 	return JSON.stringify({"version":1,"payload":payload})
 
 static func write(slot: String, payload: Dictionary) -> bool:
-	var path := slot_path(slot)
+	return write_file(slot_path(slot),slot,payload)
+
+static func write_file(path: String, slot: String, payload: Dictionary) -> bool:
+	if not valid_payload(payload,slot):
+		return false
 	var file := FileAccess.open(path+".tmp",FileAccess.WRITE)
 	if not file:
 		return false

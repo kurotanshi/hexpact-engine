@@ -32,6 +32,8 @@ func setup(map: Board, seed_value: int, players: Array, reinforcements: Array = 
 		var idx: int = B.adjustment(player.get("adjustment", B.tuning.adjustment), player.get("direct", true))
 		if idx < 0 or not B.classes.has(player.get("id")):
 			return false
+		if not B.roster_error(player.get("species",[])).is_empty() or not B.valid_master_skills(player.get("skills",[])):
+			return false
 		indices.append(idx)
 	units.clear()
 	mp.clear()
@@ -73,7 +75,7 @@ func setup(map: Board, seed_value: int, players: Array, reinforcements: Array = 
 				placed.erase(id)
 			elif not place(0, id, nearest_free(id)):
 				return false
-	return true
+	return Board.valid_owners(board.terrain,board.owners)
 
 func place(side: int, id: String, pos: Vector2i) -> bool:
 	if side not in [0, 1] or not board.contains(pos) or at(pos):

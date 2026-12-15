@@ -30,6 +30,8 @@ def checked(ids, field, warnings):
     valid = set()
     for key in ids:
         if isinstance(key, str) and key in CREATURES:
+            if key in valid:
+                warnings.append(f"{field} duplicate creature {key!r}")
             valid.add(key)
         else:
             warnings.append(f"{field} unknown creature {key!r}")

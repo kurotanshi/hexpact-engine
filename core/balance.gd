@@ -37,6 +37,28 @@ static func _static_init() -> void:
 	for i: int in terrain.size():
 		tiles[terrain[i].id] = i
 
+static func roster_error(values: Variant) -> String:
+	if not values is Array:
+		return "must be an array"
+	var seen := {}
+	for id: Variant in values:
+		if not id is String or not creatures.has(id):
+			return "contains unknown creature %s" % [id]
+		if seen.has(id):
+			return "contains duplicate creature %s" % [id]
+		seen[id] = true
+	return ""
+
+static func valid_master_skills(values: Variant) -> bool:
+	if not values is Array:
+		return false
+	var seen := {}
+	for id: Variant in values:
+		if not id is String or not spells.has(id) or spells[id].action >= 20 or seen.has(id):
+			return false
+		seen[id] = true
+	return true
+
 static func adjustment(value: int, direct: bool = true) -> int:
 	if value < 0 or value > (39 if direct else 58):
 		return -1

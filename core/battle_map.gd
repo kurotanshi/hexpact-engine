@@ -1,6 +1,7 @@
 class_name PactMap
 extends RefCounted
 
+const CRYSTALS := [12,13,14,15]
 const B = preload("balance.gd")
 
 var lighting: String = "outdoor"
@@ -75,7 +76,17 @@ func elevation(p: Vector2i) -> int:
 	return heights[p.y][p.x] + tile(p) - terrain[p.y][p.x]
 
 func crystal(p: Vector2i) -> bool:
-	return tile(p) in [12, 13, 14, 15]
+	return tile(p) in CRYSTALS
+
+static func valid_owners(tiles: Array, records: Dictionary) -> bool:
+	var count := 0
+	for y: int in tiles.size():
+		for x: int in tiles[y].size():
+			if tiles[y][x] in CRYSTALS:
+				if records.get(Vector2i(x,y)) not in [-1,0,1]:
+					return false
+				count += 1
+	return count == records.size()
 
 func tide(sign_value: int) -> void:
 	# D-3: only matching casts extend the current duration.

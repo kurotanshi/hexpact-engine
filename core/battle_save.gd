@@ -36,16 +36,6 @@ static func pair(value: Variant) -> bool:
 static func point(pos: Variant, size: Vector2i, fields: int = 2) -> bool:
 	return pos is Array and pos.size() == fields and between(pos[0],0,size.x-1) and between(pos[1],0,size.y-1)
 
-static func ids(values: Variant, table: Dictionary) -> bool:
-	if not values is Array:
-		return false
-	var seen := {}
-	for id: Variant in values:
-		if not id is String or not table.has(id) or seen.has(id):
-			return false
-		seen[id] = true
-	return true
-
 static func valid_board(map: Dictionary) -> bool:
 	if map.get("lighting") not in ["outdoor","indoor_dim","indoor_bright","indoor_dark"]:
 		return false
@@ -74,12 +64,14 @@ static func valid_board(map: Dictionary) -> bool:
 		occupied[start] = true
 	var owners := {}
 	for entry: Variant in map.owners:
-		if not point(entry,size,3) or not between(entry[2],-1,1):
+		if not point(entry,size,3) or not entry[2] is int:
 			return false
 		var pos := Vector2i(entry[0],entry[1])
-		if owners.has(pos) or map.terrain[pos.y][pos.x] not in [12,13,14,15]:
+		if owners.has(pos):
 			return false
-		owners[pos] = true
+		owners[pos] = entry[2]
+	if not Board.valid_owners(map.terrain,owners):
+		return false
 	for u: Variant in map.placements:
 		if not u is Dictionary or not between(u.get("side"),0,1) or not B.creatures.has(u.get("creature")):
 			return false
@@ -106,14 +98,13 @@ static func valid_unit(row: Dictionary, serial: int, size: Vector2i) -> bool:
 		return false
 	if (row.remaining > 0) != bool(row.flags & 7):
 		return false
-	if not ids(row.skills,B.spells) or not ids(row.species,B.creatures) or not row.id is String:
+	if not row.skills is Array or not row.species is Array or not row.id is String:
 		return false
 	if serial < 2:
 		if row.side != serial or row.flags & Unit.CREATURE or not B.classes.has(row.id):
 			return false
-		for skill: String in row.skills:
-			if B.spells[skill].action >= 20:
-				return false
+		if not B.valid_master_skills(row.skills) or not B.roster_error(row.species).is_empty():
+			return false
 		return row.level == 0 and between(row.adjustment,0,B.classes[row.id].adjustments.size()-1)
 	if not (row.flags & Unit.CREATURE) or not B.creatures.has(row.id) or not row.species.is_empty():
 		return false

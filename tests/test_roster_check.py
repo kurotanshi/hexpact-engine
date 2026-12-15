@@ -61,6 +61,12 @@ class RosterCheckTest(unittest.TestCase):
             self.assertIn(f"{defense} 2/4, no {attack} counter", check.flags(set(), opponent))
             self.assertEqual(list(check.flags({attack + "_1"}, {defense + "_2"})), [])
 
+    def test_duplicate_roster(self):
+        stage = {"opponent_id": "master_01", "opponent_creatures": ["earth_1", "earth_1", "fire_1"]}
+        _, _, opponent, warnings = next(check.rosters([stage]))
+        self.assertEqual(opponent, {"earth_1", "fire_1"})
+        self.assertEqual(warnings, ["opponent_creatures duplicate creature 'earth_1'"])
+
     def test_invalid_and_empty_rosters(self):
         stage = {"opponent_id": "master_01", "opponent_creatures": ["fire_7"],
                  "player_master": "master_02", "player_creatures": []}
