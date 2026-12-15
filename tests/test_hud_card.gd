@@ -82,6 +82,7 @@ func test_hud_text_budget() -> bool:
 	ui.size = Vector2(1280,720)
 	ui._ready()
 	var font := Battle.Style.font("body")
+	assert(font != null and font == Battle.Style.fallback_font())
 	for compact: bool in [false,true]:
 		ui.compact = compact
 		ui.layout()

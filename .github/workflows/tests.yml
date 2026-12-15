@@ -1,0 +1,34 @@
+name: Tests
+on: [push, pull_request]
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Test theme tools
+        run: |
+          python -m pip install Pillow numpy
+          python -m unittest discover -s tests
+          python tools/scenes.py --check
+          python tools/roster_check.py
+      - name: Install Godot
+        working-directory: ${{ runner.temp }}
+        run: |
+          build=Godot_v4.8-stable_linux.x86_64
+          url=https://github.com/godotengine/godot-builds/releases/download/4.8-stable
+          curl -fsSL --retry 3 "$url/$build.zip" -o "$build.zip"
+          echo "df6cc1aa1dab73ae61bfe9607a4cbcd8e9d8312f1c2792bc7234c2c3bb3b8893  $build.zip" | sha256sum -c -
+          unzip "$build.zip"
+          mv "$build" godot
+          echo "$PWD" >> "$GITHUB_PATH"
+      - name: Test engine
+        run: |
+          godot --headless --import
+          godot --headless --script res://tests/run_tests.gd

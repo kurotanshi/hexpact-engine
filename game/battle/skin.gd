@@ -98,10 +98,13 @@ static func fallback_font() -> Font:
 
 static func font(role: String) -> Font:
 	if not fonts.has(role):
+		var fallback := fallback_font()
+		if fallback and config.fonts[role].is_empty():
+			fonts[role] = fallback
+			return fallback
 		var f := SystemFont.new()
 		f.font_names = PackedStringArray(config.fonts[role])
 		f.font_weight = 600 if role == "display" else 500
-		var fallback := fallback_font()
 		if fallback:
 			f.fallbacks = [fallback]
 		fonts[role] = f
