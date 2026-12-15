@@ -23,6 +23,11 @@ func glyphs(e: Dictionary,x: float,y: float) -> void:
 func spell_info(e: Dictionary) -> String:
 	return "%d %s   "%[e.mp,t("mp")]+w("kinds",e.kind)+"   "+w("target",target_type(e))
 
+const SPELL_STEP := 76
+
+func spell_height(count: int) -> int:
+	return 48+SPELL_STEP*count
+
 func drawer_panel(kind: int) -> void:
 	var shift := 18*(1-alpha)
 	var right := size.x-272+shift
@@ -30,19 +35,22 @@ func drawer_panel(kind: int) -> void:
 		panel(right-360,size.y-608,360,520,"drawer")
 		detail(game.field.state.units[drawer_unit])
 	elif kind==Phase.SPELL:
-		panel(right-340,size.y-496,340,408,"drawer")
+		var height := spell_height(game.actor.skills.size())
+		panel(right-340,size.y-88-height,340,height,"drawer")
 		txt(t("cast"),16,21,214,16,"paper",false,"display")
 		button(t("back"),264,10,62,23,game.back,false,true,"","",keycap("back"))
 		for i: int in game.actor.skills.size():
 			var id: String = game.actor.skills[i]
-			var y := 40+59*i
+			var y := 40+SPELL_STEP*i
 			var ok := not interactive or not game.matches("cast",id).is_empty()
-			plate(Rect2(10,y,320,56),"button" if ok else "inner")
+			var row := Rect2(10,y,320,72)
+			plate(row,"button" if ok else "inner")
 			icon(id,18,y+11,32)
 			txt(game.spells[id].name[game.lang],56,y+12,124,13,"paper" if ok else "muted")
 			txt(spell_info(B.spells[id]),180,y+12,144,11,"paper" if ok else "muted")
-			paragraph(game.spells[id].description[game.lang],55,y+22,267,2,11,"mist" if ok else "muted")
-			zone(Rect2(10,y,320,56),game.choose.bind("cast",id) if ok else Callable(),(t("picker_spell") if ok else t("unavailable"))+"\n"+Style.trajectory(B.spells[id],game.lang)+"   "+spell_info(B.spells[id]),"spell",id,Style.terms.hotkeys.numbers[i])
+			var description: String = game.spells[id].description[game.lang]
+			paragraph(description,55,y+22,267,2,11,"mist" if ok else "muted")
+			zone(row,game.choose.bind("cast",id) if ok else Callable(),(t("picker_spell") if ok else t("unavailable"))+"\n"+Style.trajectory(B.spells[id],game.lang)+"   "+spell_info(B.spells[id])+"\n"+description,"spell",id,Style.terms.hotkeys.numbers[i])
 	else:
 		panel(right-380,size.y-624,380,536,"drawer")
 		summons()
