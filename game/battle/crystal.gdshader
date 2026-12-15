@@ -9,6 +9,7 @@ uniform vec3 old_side_color : source_color;
 uniform vec3 old_tip_color : source_color;
 uniform bool owned;
 uniform bool animate;
+uniform float wither = 0.0;
 uniform float capture = 1.0;
 uniform float glint_rate = 1.15;
 uniform float ring_width = 0.065;
@@ -83,6 +84,6 @@ void fragment() {
 	body = mix(body, tip, smoothstep(0.76, 1.04, gradient));
 	ALBEDO = body * (0.36 + 0.55 * facet);
 	ROUGHNESS = 0.21;
-	EMISSION = body * (0.36 + 0.32 * facet + pulse)
-		+ tip * (0.43 * rim + light + 1.6 * flash);
+	EMISSION = (body * (0.36 + 0.32 * facet + pulse)
+		+ tip * (0.43 * rim + light + 1.6 * flash)) * (1.0 - wither);
 }

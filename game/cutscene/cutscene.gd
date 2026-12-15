@@ -475,10 +475,20 @@ func tide(level: int) -> void:
 func wither(p: Vector2i) -> void:
 	if not land.gems.has(p):
 		return
-	var mat: StandardMaterial3D = land.gems[p].material_override
-	var tween := clip().set_parallel()
-	tween.tween_property(mat,"albedo_color",Style.c("mist"),1.2)
-	tween.tween_property(mat,"emission_energy_multiplier",0.0,1.2)
+	var mat: Material = land.gems[p].material_override
+	if mat is ShaderMaterial:
+		var tween := clip().set_parallel()
+		for key: String in ["base_color","side_color","tip_color"]:
+			tween.tween_property(mat,"shader_parameter/"+key,Style.c("mist"),1.2)
+		if mat.shader==preload("../battle/crystal.gdshader"):
+			# Headless rendering does not expose unset shader defaults to Tween.
+			if mat.get_shader_parameter("wither")==null:
+				mat.set_shader_parameter("wither",0.0)
+			tween.tween_property(mat,"shader_parameter/wither",1.0,1.2)
+	elif mat is StandardMaterial3D:
+		var tween := clip().set_parallel()
+		tween.tween_property(mat,"albedo_color",Style.c("mist"),1.2)
+		tween.tween_property(mat,"emission_energy_multiplier",0.0,1.2)
 
 func say(beat: Dictionary) -> void:
 	var entry: Dictionary = lines[int(beat.line)]
