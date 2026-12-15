@@ -118,6 +118,15 @@ func _ready() -> void:
 		resume_data = {}
 		begin()
 
+# Who speaks in the advisor panel: "advisor", another speaker a campaign stage
+# names, or null when that stage hides the panel.
+func panel_speaker() -> Variant:
+	return Campaign.stage_advisor(Campaign.stages[campaign.selected]) if campaign else "advisor"
+
+func panel_name() -> String:
+	var who: Variant = panel_speaker()
+	return term("advisor") if who=="advisor" or who==null else campaign.speaker_name(who,lang)
+
 func unit_name(u: Unit) -> String:
 	return names[u.side if u.master() else u.id].name[lang]
 

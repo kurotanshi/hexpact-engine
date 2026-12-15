@@ -31,6 +31,12 @@ jobs:
       - name: Test engine
         run: |
           godot --headless --import
+          # Every script and shader ships with its .uid, so an import leaves no new files.
+          if [ -n "$(git status --porcelain --untracked-files=all)" ]; then
+            echo "Import changed the checkout; commit the generated .uid files:"
+            git status --short --untracked-files=all
+            exit 1
+          fi
           godot --headless --script res://tests/run_tests.gd
       - name: Test engine with another active theme
         run: |

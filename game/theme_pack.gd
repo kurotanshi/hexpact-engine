@@ -165,7 +165,21 @@ static func companion() -> Dictionary:
 		result.offset = Vector2(offset[0],offset[1])
 	elif offset!=null:
 		push_warning("theme.json companion.offset must be [left, up] from -4 to 4, ignoring it")
+	result.presence = "float"
+	var presence: Variant = source.get("presence","float")
+	if presence in ["float","actor"]:
+		result.presence = presence
+	else:
+		push_warning("theme.json companion.presence must be \"float\" or \"actor\", using float")
 	return result
+
+# With presence "actor" the advisor stands on the map in scenes like any other
+# figure, using the motion sheet <advisor prefix without the _>_motion.png.
+static func advisor_acts() -> bool:
+	return companion().presence=="actor"
+
+static func advisor_art() -> String:
+	return str(config.get("advisor","")).trim_suffix("_")
 
 # Empty when the theme has no grounding block. Missing or invalid keys turn
 # only their own part off, so a theme can adopt one effect at a time.

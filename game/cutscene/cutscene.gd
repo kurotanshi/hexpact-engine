@@ -27,6 +27,8 @@ const EMOTE_TIME := 1.6
 const TYPE_RATE := 40.0
 const FAST := 4.0
 const TITLE_TIME := 4.0
+const WITHER_TIME := 1.2
+const GEM_COLORS := ["base_color","side_color","tip_color"]
 
 var story: Campaign
 var stage_index: int
@@ -271,6 +273,10 @@ func spawn(id: String, at: Vector2i) -> Dictionary:
 		u.id = id
 		u.flags = Unit.CREATURE
 		u.level = 1
+	elif id=="advisor":
+		# An acting advisor walks like the hero, with its own motion sheet.
+		u.id = story.hero().class_id
+		art = Style.Pack.advisor_art()
 	else:
 		var record: Dictionary = story.hero() if id=="hero" else Campaign.masters[id]
 		u.id = record.class_id
@@ -318,7 +324,7 @@ func mood(kind: String) -> void:
 # Hovers at the hero's shoulder on the camera's left, bobbing a little.
 func float_advisor_sprite(delta: float) -> void:
 	var hero: Dictionary = actors.get("hero",{})
-	advisor_sprite.visible = not hero.is_empty() and advisor_sprite.texture!=null
+	advisor_sprite.visible = not hero.is_empty() and advisor_sprite.texture!=null and companion.presence=="float"
 	if not advisor_sprite.visible:
 		advisor_sprite_shown = false
 		return
@@ -472,13 +478,45 @@ func tide(level: int) -> void:
 		piece.position = Grid.center(board,actor.cell)
 		ground(piece,actor.cell)
 
+# Crystals are shader materials (see Terrain.crystal_material): every theme
+# shader takes the three colour parameters, so those fade to mist, and a
+# shader that also declares "fade" dims its glow with it.
 func wither(p: Vector2i) -> void:
 	if not land.gems.has(p):
 		return
-	var mat: StandardMaterial3D = land.gems[p].material_override
+	var mat: Material = land.gems[p].material_override
+	var mist := Style.c("mist")
+	if mat is StandardMaterial3D:
+		var tween := clip().set_parallel()
+		tween.tween_property(mat,"albedo_color",mist,WITHER_TIME)
+		tween.tween_property(mat,"emission_energy_multiplier",0.0,WITHER_TIME)
+		return
+	if not mat is ShaderMaterial or not (mat as ShaderMaterial).shader:
+		return
+	var gem := mat as ShaderMaterial
+	var names: Array = []
+	for uniform: Dictionary in gem.shader.get_shader_uniform_list():
+		names.append(uniform.name)
+	# A capture sweep still running would mix in the old colours: settle it.
+	land.sweeps.erase(p)
+	gem.set_shader_parameter("capture",1.0)
+	var steps: Array[Callable] = []
+	for key: String in GEM_COLORS:
+		for name: String in [key,"old_"+key]:
+			var from: Variant = gem.get_shader_parameter(name)
+			if names.has(name) and from is Color:
+				steps.append(func(tween: Tween) -> void:
+					tween.tween_method(func(c: Color) -> void: gem.set_shader_parameter(name,c),from,mist,WITHER_TIME))
+	if names.has("fade"):
+		var glow: Variant = gem.get_shader_parameter("fade")
+		var start := float(glow) if glow is float else 0.0
+		steps.append(func(tween: Tween) -> void:
+			tween.tween_method(func(f: float) -> void: gem.set_shader_parameter("fade",f),start,1.0,WITHER_TIME))
+	if steps.is_empty():
+		return
 	var tween := clip().set_parallel()
-	tween.tween_property(mat,"albedo_color",Style.c("mist"),1.2)
-	tween.tween_property(mat,"emission_energy_multiplier",0.0,1.2)
+	for step: Callable in steps:
+		step.call(tween)
 
 func say(beat: Dictionary) -> void:
 	var entry: Dictionary = lines[int(beat.line)]
@@ -487,6 +525,8 @@ func say(beat: Dictionary) -> void:
 	line = {"speaker":speaker,"text":story.substitute(str(words.get(lang,words.get("zh",""))))}
 	if entry.has("speaker_alias"):
 		line.speaker_alias = entry.speaker_alias
+	if entry.has("portrait"):
+		line.portrait = entry.portrait
 	history.append(line)
 	scroll = 0
 	shown = 0.0
@@ -640,7 +680,7 @@ func _process(delta: float) -> void:
 	if spotlight=="advisor" and advisor_sprite.visible:
 		focus_at = advisor_sprite.position
 	var height := 0.0
-	if spotlight!="advisor" and actors.has(spotlight):
+	if actors.has(spotlight):
 		var piece: Piece = actors[spotlight].piece
 		focus_at = piece.position
 		if piece.grounded:
@@ -665,7 +705,7 @@ func head(piece: Piece) -> Vector2:
 	return lens.screen(sprite.global_position+Vector3.UP*piece.world_height())
 
 func top_of(id: String) -> Vector2:
-	if id=="advisor":
+	if id=="advisor" and not actors.has(id):
 		return lens.screen(advisor_sprite.global_position+Vector3.UP*advisor_sprite.texture.get_height()*0.5*advisor_sprite.pixel_size*Piece.upright())
 	return head(actors[id].piece)
 

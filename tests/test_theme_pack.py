@@ -145,12 +145,12 @@ class ThemeToolsTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             pack = Path(tmp)
             theme = pack / "theme.json"
-            good = {"companion": {"pixel_size": 0.044, "offset": [0.5, 1.2]},
+            good = {"companion": {"pixel_size": 0.044, "offset": [0.5, 1.2], "presence": "actor"},
                     "tile_styles": {"terrain_crystal1": {"surface": 0.04, "material": "art/terrain/gem.tres"}}}
             theme.write_text(json.dumps(good))
             self.assertEqual(packs.content(pack, "theme.json")["companion"]["offset"], [0.5, 1.2])
             for bad in ({"companion": []}, {"companion": {"pixel_size": 0}}, {"companion": {"offset": [1]}},
-                        {"companion": {"offset": [9, 0]}}, {"tile_styles": []},
+                        {"companion": {"offset": [9, 0]}}, {"companion": {"presence": "walk"}}, {"tile_styles": []},
                         {"tile_styles": {"terrain_lava": {}}}, {"tile_styles": {"terrain_plain": {"surface": 0.5}}},
                         {"tile_styles": {"terrain_plain": {"material": "gem.png"}}}):
                 theme.write_text(json.dumps(bad))

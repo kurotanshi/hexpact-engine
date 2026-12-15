@@ -236,7 +236,7 @@ func dialogue_box(story: Story, lang: String, line: Dictionary, shown: int, wait
 	plate(Rect2(0,0,width,BOX),"drawer")
 	var id: String = line.speaker
 	var left := 36.0
-	var art := story.face_art(id)
+	var art := story.face_art(id,line.get("portrait",""))
 	if art:
 		var d := BOX-40
 		plate(Rect2(20,20,d,d),"recess","bronze")

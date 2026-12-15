@@ -107,6 +107,8 @@ def check_presentation(path, data):
     if offset is not None and (not isinstance(offset, list) or len(offset) != 2
                                or not all(finite(v, -4, 4) for v in offset)):
         raise ValueError(f"{path}: companion.offset must be [left, up] from -4 to 4")
+    if companion.get("presence", "float") not in ("float", "actor"):
+        raise ValueError(f"{path}: companion.presence must be \"float\" or \"actor\"")
     styles = data.get("tile_styles", {})
     if not isinstance(styles, dict):
         raise ValueError(f"{path}: tile_styles must be an object")
