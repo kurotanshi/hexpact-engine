@@ -4,6 +4,8 @@ import json
 import os
 import re
 import shutil
+import struct
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -294,19 +296,27 @@ def _balance_rows(pack, table):
         classes = {row["id"] for row in jobs}
         if table == "masters.json":
             creatures = _balance_rows(pack, "creatures.json")
-            master_skills = _master_skills(balance(pack, "spells.json"))
+            spells = balance(pack, "spells.json")
+            master_skills = _master_skills(spells)
         seen = set()
         for index, change in enumerate(changes):
             key = change.get("id") if isinstance(change, dict) else None
             if table == "masters.json":
-                valid = isinstance(key, str) and key in rows
+                valid = isinstance(key, str) and (key in rows or (
+                    re.fullmatch(r"master_(?:1[7-9]|[2-9][0-9]|[1-9][0-9]{2,})", key)
+                    and key not in creatures and key not in spells))
                 if valid:
-                    if change.keys() - {"id", "class_id", "creatures", "skills"}:
+                    if change.keys() - {"id", "class_id", "creatures", "skills", "skirmish"}:
                         raise ValueError(f"{path}[{index}]: unsupported master field")
-                    job = change.get("class_id", rows[key]["class_id"])
+                    if not isinstance(change.get("skirmish", True), bool):
+                        raise ValueError(f"{path}[{index}]: skirmish must be boolean")
+                    if key not in rows and not {"class_id", "creatures", "skills"} <= change.keys():
+                        raise ValueError(f"{path}[{index}]: new master requires class_id, creatures and skills")
+                    original = rows.get(key, {})
+                    job = change.get("class_id", original.get("class_id"))
                     if not isinstance(job, str) or job not in classes:
                         raise ValueError(f"{path}[{index}]: invalid class_id")
-                    roster = change.get("creatures", rows[key]["creatures"])
+                    roster = change.get("creatures", original.get("creatures"))
                     if (not isinstance(roster, list)
                             or any(not isinstance(c, str) or c not in creatures for c in roster)
                             or len(set(roster)) != len(roster)):
@@ -393,8 +403,76 @@ def check_manifest(pack):
     return manifest
 
 
+EXPORT_EXCLUDES = {"samples", "raw", "src", ".DS_Store"}
+
+
+def check_masters(pack, manifest, theme):
+    masters = balance(pack, "masters.json")
+    roster = manifest.get("skirmish_masters", list(masters))
+    if (not isinstance(roster, list) or any(not isinstance(key, str) or key not in masters for key in roster)
+            or len(set(roster)) != len(roster) or sum(masters[key].get("skirmish", True) for key in roster) < 2):
+        raise ValueError(f"{pack / 'pack.json'}: skirmish_masters needs valid unique IDs and two playable masters")
+
+    defaults = {row["id"] for row in read(ROOT / "data/rules/masters.json")}
+    added = [key for key in masters if key not in defaults]
+    if not added:
+        return
+    path = pack / "masters.json"
+    rows = read(path) if path.is_file() else []
+    if not isinstance(rows, list):
+        raise ValueError(f"{path}: expected an array")
+    labels = {}
+    for row in rows:
+        if not isinstance(row, dict) or not isinstance(row.get("id"), str):
+            raise ValueError(f"{path}: expected a display row with an id")
+        key = row["id"]
+        if key in labels and key not in defaults:
+            raise ValueError(f"{path}: duplicate id {key!r}")
+        labels[key] = row.get("name")
+    for key in added:
+        name = labels.get(key)
+        if not isinstance(name, dict) or any(
+                not isinstance(name.get(lang), str) or not name[lang].strip() for lang in ("zh", "en")):
+            raise ValueError(f"{path}: {key} requires a name with zh and en text")
+
+    def art(group, stem):
+        roots = theme.get("roots")
+        root = roots.get(group) if isinstance(roots, dict) else None
+        if not isinstance(root, str) or Path(root).is_absolute() or ".." in root or ":" in root or "\\" in root:
+            raise ValueError(f"{pack / 'theme.json'}: invalid roots.{group}")
+        if not EXPORT_EXCLUDES.intersection(Path(root).parts):
+            for ext in (".png", ".svg"):
+                path = pack / root / (stem + ext)
+                if path.is_file():
+                    return path
+        return None
+
+    def usable_sheet(path):
+        if not path:
+            return False
+        if path.suffix == ".png":
+            with path.open("rb") as image:
+                header = image.read(24)
+            return header == b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR" + struct.pack(">II", 768, 1152)
+        try:
+            svg = ET.parse(path).getroot()
+            return tuple(float(svg.get(k, "").removesuffix("px")) for k in ("width", "height")) == (768, 1152)
+        except (ET.ParseError, ValueError):
+            return False
+
+    for key in added:
+        for group in ("portraits", "avatars"):
+            if not art(group, key):
+                raise ValueError(f"{pack}: {key} missing {group} image")
+        if not usable_sheet(art("sprites", key + "_motion")) and not all(
+                art("sprites", key + suffix) for suffix in ("_front", "_back")):
+            raise ValueError(f"{pack}: {key} requires a 768x1152 motion sheet or front and back sprites")
+
+
 def stage_export(pack, target):
-    check_manifest(pack)
+    manifest = check_manifest(pack)
+    theme = content(pack, "theme.json")
+    check_masters(pack, manifest, theme)
     # Import only the engine, the selected pack and its fallback resources.
     for directory in ("core", "game", "data"):
         shutil.copytree(ROOT / directory, target / directory,
@@ -405,7 +483,7 @@ def stage_export(pack, target):
     for source in {fallback(pack), pack}:
         for path in source.rglob("*"):
             local = path.relative_to(source)
-            if not path.is_file() or {"samples", "raw", "src", ".DS_Store"}.intersection(local.parts):
+            if not path.is_file() or EXPORT_EXCLUDES.intersection(local.parts):
                 continue
             if local.parts[0] in ("scenes", "dialogue") and path.stem not in stages:
                 continue
@@ -423,7 +501,6 @@ def stage_export(pack, target):
             shutil.copy2(path, dest)
 
     # Godot reads the splash and project icon before GDScript runs.
-    theme = content(pack, "theme.json")
     settings = re.sub(r'^base=.*$', f'base="{fallback(pack).name}"', PROJECT, flags=re.M)
     settings = re.sub(r'^active=.*$', f'active="{pack.name}"', settings, flags=re.M)
     # Keep config/name stable: it selects the existing user:// save directory.

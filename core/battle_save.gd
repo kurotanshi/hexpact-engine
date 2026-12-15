@@ -31,6 +31,9 @@ static func encode(s: State) -> Dictionary:
 		var row := {"pos":[u.pos.x,u.pos.y]}
 		for key: String in UNIT_KEYS:
 			row[key] = u.get(key)
+		# Legacy snapshots omit identity and keep their original replay hashes.
+		if not u.master_id.is_empty():
+			row.master_id = u.master_id
 		data.units.append(row)
 	return data.duplicate(true)
 
@@ -119,6 +122,8 @@ static func valid_unit(row: Dictionary, serial: int, size: Vector2i, sides: int 
 		return false
 	if not row.skills is Array or not row.species is Array or not row.id is String:
 		return false
+	if row.has("master_id") and (serial>=2 or not B.valid_master_class(row.master_id,row.id)):
+		return false
 	if serial < 2:
 		if row.side != serial or row.flags & Unit.CREATURE or not B.classes.has(row.id):
 			return false
@@ -179,6 +184,7 @@ static func decode(snapshot: Dictionary) -> State:
 		if not row is Dictionary or not valid_unit(row,s.units.size(),b.size,sides):
 			return null
 		var u := Unit.new()
+		u.master_id = row.get("master_id","")
 		u.pos = Vector2i(row.pos[0],row.pos[1])
 		for key: String in UNIT_KEYS:
 			u.set(key,row[key])

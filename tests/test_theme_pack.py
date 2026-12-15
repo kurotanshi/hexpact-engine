@@ -220,6 +220,66 @@ class ThemeToolsTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "masters.json"):
                     packs.balance(pack, "masters.json")
 
+    def test_add_campaign_master(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            pack = Path(tmp)
+            (pack / "balance").mkdir()
+            path = pack / "balance/masters.json"
+            row = {"id": "master_17", "class_id": "class_03", "creatures": ["earth_1"],
+                   "skills": ["spell_bind"], "skirmish": False}
+            path.write_text(json.dumps([row]))
+            self.assertEqual(packs.balance(pack, "masters.json")["master_17"], row)
+            for field in ("class_id", "creatures", "skills"):
+                with self.subTest(field=field), self.assertRaisesRegex(ValueError, "masters.json"):
+                    path.write_text(json.dumps([{k: v for k, v in row.items() if k != field}]))
+                    packs.balance(pack, "masters.json")
+            for change in ({"id": "master_017"}, {"id": "master_1"}, {"class_id": "invalid"},
+                           {"creatures": ["invalid"]}, {"skills": ["invalid"]}, {"skirmish": 0}):
+                with self.subTest(change=change), self.assertRaisesRegex(ValueError, "masters.json"):
+                    path.write_text(json.dumps([row | change]))
+                    packs.balance(pack, "masters.json")
+            path.write_text(json.dumps([row, row]))
+            with self.assertRaisesRegex(ValueError, "duplicate id"):
+                packs.balance(pack, "masters.json")
+
+    def test_export_new_master(self):
+        with tempfile.TemporaryDirectory(dir=packs.ROOT) as tmp, tempfile.TemporaryDirectory() as output:
+            pack = Path(tmp)
+            target = Path(output)
+            (pack / "balance").mkdir()
+            (pack / "balance/masters.json").write_text(json.dumps([
+                {"id": "master_17", "class_id": "class_03", "creatures": [], "skills": [], "skirmish": False},
+                {"id": "master_18", "class_id": "class_03", "creatures": [], "skills": []}]))
+            (pack / "theme.json").write_text('{"roots":{"sprites":"custom"}}')
+            labels = [{"id": key, "name": {"zh": "旅人", "en": "Traveler"}} for key in ("master_17", "master_18")]
+            for bad in (labels[:1], labels + [labels[1]], [labels[0], {"id": "master_18", "name": {"zh": "旅人", "en": " "}}]):
+                (pack / "masters.json").write_text(json.dumps(bad))
+                with self.subTest(labels=bad), self.assertRaisesRegex(ValueError, "master_18"):
+                    packs.stage_export(pack, target)
+            (pack / "masters.json").write_text(json.dumps(labels))
+            self.assertEqual(packs.names(pack, "masters.json")["master_17"]["en"], "Traveler")
+            for key in ("master_17", "master_18"):
+                sprites = ["_motion"] if key == "master_17" else ["_front", "_back"]
+                files = [f"art/portraits/{key}.png", f"art/avatars/{key}.png"]
+                files.extend(f"custom/{key}{suffix}.svg" for suffix in sprites)
+                for file in files:
+                    with self.subTest(missing=file), self.assertRaisesRegex(ValueError, key):
+                        packs.stage_export(pack, target)
+                    (pack / file).parent.mkdir(exist_ok=True, parents=True)
+                    (pack / file).touch()
+                    if "_motion" in file:
+                        (pack / file).write_text('<svg width="96" height="96"/>')
+                        with self.assertRaisesRegex(ValueError, "768x1152"):
+                            packs.stage_export(pack, target)
+                        (pack / file).write_text('<svg width="768" height="1152"/>')
+            for roster in (["master_00", "master_17"], ["master_00", "master_99"], ["master_01"] * 2, "master_01"):
+                (pack / "pack.json").write_text(json.dumps({"skirmish_masters": roster}))
+                with self.subTest(roster=roster), self.assertRaisesRegex(ValueError, "skirmish_masters"):
+                    packs.stage_export(pack, target)
+            (pack / "pack.json").write_text('{"skirmish_masters":["master_00","master_17","master_18"]}')
+            packs.stage_export(pack, target)
+            self.assertTrue((target / pack.name / "custom/master_17_motion.svg").is_file())
+
     def test_master_spells(self):
         with tempfile.TemporaryDirectory() as tmp:
             pack = Path(tmp)

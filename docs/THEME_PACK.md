@@ -17,7 +17,7 @@ godot --path . -- --theme=extended
 
 `game/theme_pack.gd` 在初始化前依序採用命令列 `-- --theme=<id>`、專案設定 `themes/active` 和預設包。主題 ID 用英數字、底線或連字號。找不到資料夾或 manifest 的 ID 不符時，遊戲會警告並退回預設包。工具遇到未知 ID 會停止。執行中不切換主題。
 
-`pack.json` 的 `id` 須與資料夾同名。`provides` 列出相對路徑供作者盤點，載入器按檔案是否存在解析。`skirmish_masters` 依序列出遭遇戰角色 ID，前兩位為預選角色，省略時列出全部。每個主題使用獨立的進度檔，預設包保留既有檔名。操作偏好共用。建議發佈的主題在 `pack.json` 設定 `"save_namespace": "harbor"`（1 到 32 個小寫英數字、底線或連字號）。設定後存檔固定叫 `harbor-auto.json`、`harbor-slot1.json` 等，開發時和打包成獨立遊戲後都相同，也不會覆蓋遊戲改用引擎之前的同名舊檔。沒有設定時，主題作為預設包（例如打包後）使用不加前綴的檔名，作為其他包時加上 `<id>-`。引擎不讀取也不轉換其他檔名的舊存檔，新增 `save_namespace` 後原本的存檔不會出現在讀檔清單，檔案本身保留不動。
+`pack.json` 的 `id` 須與資料夾同名。`provides` 列出相對路徑供作者盤點，載入器按檔案是否存在解析。`skirmish_masters` 依序列出遭遇戰角色 ID，前兩位為預選角色，省略時列出所有開放遭遇戰的陣師。每個主題使用獨立的進度檔，預設包保留既有檔名。操作偏好共用。建議發佈的主題在 `pack.json` 設定 `"save_namespace": "harbor"`（1 到 32 個小寫英數字、底線或連字號）。設定後存檔固定叫 `harbor-auto.json`、`harbor-slot1.json` 等，開發時和打包成獨立遊戲後都相同，也不會覆蓋遊戲改用引擎之前的同名舊檔。沒有設定時，主題作為預設包（例如打包後）使用不加前綴的檔名，作為其他包時加上 `<id>-`。引擎不讀取也不轉換其他檔名的舊存檔，新增 `save_namespace` 後原本的存檔不會出現在讀檔清單，檔案本身保留不動。
 
 `"standalone": true` 會關閉跨包查找。這種包須提供完整的介面設定、文字、戰役、遭遇戰及地圖。其他包可局部覆寫預設包。
 
@@ -34,7 +34,20 @@ godot --path . -- --theme=extended
 
 在 `balance/masters.json` 按 `data/rules/masters.json` 的既有 ID 覆寫 `class_id`、`creatures`、`skills` 中的一或多項。例如 `[{"id":"master_02","class_id":"class_03","creatures":["earth_1"]}]`。職業須存在，名單可用主題新增的陣獸，不能重複。空陣列代表不能召喚。戰役主角使用創角選定的職業，起始清單取自 `master_00`。遭遇戰一律開放全部陣獸。
 
-主題不能新增陣師或覆寫 `classes.json`、`tuning.json` 的規則。
+### 新增戰役限定陣師
+
+參考 [guest 主題](../themes/guest)，在 `balance/masters.json` 加入完整設定。新代號從 `master_17` 起，可跳號，不加前導零，不能與陣獸或法術重名。既有代號仍按欄位覆寫。
+
+```json
+[{"id":"master_17","class_id":"class_03","creatures":["earth_1","water_1"],"skills":["spell_bind"],"skirmish":false}]
+```
+
+- 在主題根目錄的 `masters.json` 提供同一 ID 的 `name.zh` 和 `name.en`。在 `campaign.json` 將該關的 `opponent_id` 設成 `master_17`。
+- 依 `theme.json` 的 `roots` 放入 `portraits/master_17`、`avatars/master_17` 與 768×1152 的 `sprites/master_17_motion`。也可用 `sprites/master_17_front` 和 `sprites/master_17_back` 取代動作圖集。支援 PNG 或 SVG，打包時會檢查缺檔。
+- `skirmish` 預設為 `true`。設為 `false` 時，即使列入 `pack.json` 的 `skirmish_masters` 也會從遭遇戰與編輯器試玩名單排除。名單不可重複，篩選後至少要有兩位。
+- 新陣師 ID 會寫入戰局快照與重播，陣師設定納入平衡指紋。已有存檔的主題更新規則前，請先閱讀[存檔相容性說明](REPLAY.md)。
+
+主題仍不能覆寫 `classes.json`、`tuning.json` 的規則。
 
 ## 自訂陣師法術
 
