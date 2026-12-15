@@ -584,7 +584,7 @@ func check_motion_sheet(unit: Unit, id: String) -> void:
 func test_creature_motion_sheets() -> bool:
 	var ids: Array = []
 	for master: Dictionary in Battle.Campaign.masters.values():
-		if master.id in Battle.Style.Pack.manifest.get("skirmish_masters",Battle.Campaign.masters.keys()):
+		if master.id in Battle.Style.Pack.skirmish_roster():
 			for id: String in master.creatures:
 				if id not in ids:
 					ids.append(id)
@@ -595,7 +595,7 @@ func test_creature_motion_sheets() -> bool:
 
 func test_master_motion_sheets() -> bool:
 	var unit := battle().units[0]
-	for id: String in Battle.Style.Pack.manifest.get("skirmish_masters",Battle.Campaign.masters.keys()):
+	for id: String in Battle.Style.Pack.skirmish_roster():
 		var master: Dictionary = Battle.Campaign.masters[id]
 		unit.id = master.class_id
 		check_motion_sheet(unit,master.id)

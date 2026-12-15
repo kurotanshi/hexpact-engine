@@ -98,7 +98,7 @@ var click_attack := false
 var depth_of_field := true
 
 func _ready() -> void:
-	for id: String in Style.Pack.manifest.get("skirmish_masters",Campaign.masters.keys()):
+	for id: String in Style.Pack.skirmish_roster():
 		masters.append(Campaign.masters[id])
 	classes = Style.Pack.records("classes")
 	names = Style.Pack.records("creatures")

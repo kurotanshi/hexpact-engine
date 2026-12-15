@@ -278,6 +278,11 @@ def balance(pack, table):
     return rows
 
 
+# Mirrors Balance.MASTER_FIELDS and Balance.SPEAKERS.
+MASTER_FIELDS = ("class_id", "creatures", "skills", "skirmish")
+SPEAKERS = ("hero", "advisor", "narrator")
+
+
 def _master_skills(spells):
     return set(list(spells)[:6]) | {key for key, spell in spells.items() if spell.get("master") is True}
 
@@ -294,19 +299,28 @@ def _balance_rows(pack, table):
         classes = {row["id"] for row in jobs}
         if table == "masters.json":
             creatures = _balance_rows(pack, "creatures.json")
-            master_skills = _master_skills(balance(pack, "spells.json"))
+            spells = balance(pack, "spells.json")
+            master_skills = _master_skills(spells)
         seen = set()
         for index, change in enumerate(changes):
             key = change.get("id") if isinstance(change, dict) else None
             if table == "masters.json":
-                valid = isinstance(key, str) and key in rows
+                valid = isinstance(key, str) and key.isascii() and key.isidentifier()
+                if valid and key not in rows:
+                    # A new master: an unused ID and a complete row (Balance.new_master_error).
+                    if key in classes or key in creatures or key in spells or key in SPEAKERS:
+                        raise ValueError(f"{path}[{index}]: new master ID {key!r} is already used")
+                    if not {"class_id", "creatures", "skills"} <= change.keys():
+                        raise ValueError(f"{path}[{index}]: a new master requires class_id, creatures and skills")
                 if valid:
-                    if change.keys() - {"id", "class_id", "creatures", "skills"}:
+                    if change.keys() - {"id"} - set(MASTER_FIELDS):
                         raise ValueError(f"{path}[{index}]: unsupported master field")
-                    job = change.get("class_id", rows[key]["class_id"])
+                    if not isinstance(change.get("skirmish", True), bool):
+                        raise ValueError(f"{path}[{index}]: skirmish must be true or false")
+                    job = change.get("class_id", rows.get(key, {}).get("class_id"))
                     if not isinstance(job, str) or job not in classes:
                         raise ValueError(f"{path}[{index}]: invalid class_id")
-                    roster = change.get("creatures", rows[key]["creatures"])
+                    roster = change.get("creatures", rows.get(key, {}).get("creatures"))
                     if (not isinstance(roster, list)
                             or any(not isinstance(c, str) or c not in creatures for c in roster)
                             or len(set(roster)) != len(roster)):
@@ -393,8 +407,56 @@ def check_manifest(pack):
     return manifest
 
 
+def art(pack, group, name):
+    """The pack's (or its fallback's) picture for a name, as Pack.asset finds it."""
+    roots = content(pack, "theme.json").get("roots", {})
+    for ext in (".png", ".svg"):
+        path = resolve(pack, f"{roots.get(group, '')}{name}{ext}")
+        if path.is_file():
+            return path
+    return None
+
+
+def skirmish_roster(pack, manifest=None):
+    """Mirrors ThemePack.skirmish_roster: the listed IDs, or every master not marked skirmish false."""
+    manifest = check_manifest(pack) if manifest is None else manifest
+    if "skirmish_masters" in manifest:
+        return manifest["skirmish_masters"]
+    return [key for key, row in balance(pack, "masters.json").items() if row.get("skirmish", True) is not False]
+
+
+def check_masters(pack):
+    """Masters a theme adds need names and all their pictures before a build ships."""
+    rows = balance(pack, "masters.json")
+    built_in = {row["id"] for row in read(ROOT / "data/rules/masters.json")}
+    shown = names(pack, "masters.json")
+    problems = []
+    for key in rows:
+        if key in built_in:
+            continue
+        if any(shown[key][lang] == key for lang in ("zh", "en")):
+            problems.append(f"{key}: masters.json needs a zh and en name")
+        if not (art(pack, "sprites", f"{key}_motion")
+                or (art(pack, "sprites", f"{key}_front") and art(pack, "sprites", f"{key}_back"))):
+            problems.append(f"{key}: missing battle sprite {key}_motion (or {key}_front and {key}_back)")
+        for group in ("portraits", "avatars"):
+            if not art(pack, group, key):
+                problems.append(f"{key}: missing {group} picture {key}")
+    roster = skirmish_roster(pack)
+    if (not isinstance(roster, list) or len(roster) < 2 or len(set(map(str, roster))) != len(roster)
+            or any(key not in rows for key in roster)):
+        problems.append("pack.json skirmish_masters must list at least two different known masters")
+    else:
+        hidden = [key for key in roster if rows[key].get("skirmish", True) is False]
+        if hidden:
+            problems.append(f"pack.json skirmish_masters lists {', '.join(hidden)}, marked skirmish false")
+    if problems:
+        raise ValueError(f"{pack.name}: " + "; ".join(problems))
+
+
 def stage_export(pack, target):
     check_manifest(pack)
+    check_masters(pack)
     # Import only the engine, the selected pack and its fallback resources.
     for directory in ("core", "game", "data"):
         shutil.copytree(ROOT / directory, target / directory,

@@ -374,6 +374,19 @@ static func choose_scenery(sets: Dictionary, choices: Array) -> String:
 static func decor_available() -> bool:
 	return config.get("grounding") is Dictionary or config.get("scenery") is Dictionary
 
+# Masters offered in free battles: pack.json skirmish_masters, or every master
+# whose balance row does not say "skirmish": false, in balance order. Saves keep
+# an index into this list, so added masters come after the built-in ones.
+static func skirmish_roster() -> Array:
+	var listed: Variant = manifest.get("skirmish_masters")
+	if listed is Array:
+		return listed
+	var ids: Array = []
+	for row: Dictionary in B.masters.values():
+		if row.get("skirmish",true)!=false:
+			ids.append(row.id)
+	return ids
+
 static func default_theme() -> String:
 	var pack: String = ProjectSettings.get_setting("themes/base","demo")
 	return pack if FileAccess.file_exists(path(pack,"pack.json")) else "demo"
