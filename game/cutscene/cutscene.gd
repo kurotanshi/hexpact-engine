@@ -264,6 +264,10 @@ func frame(t: float, from_target: Vector3, from_distance: float, to_target: Vect
 	lens.update_pose()
 
 func spawn(id: String, at: Vector2i) -> Dictionary:
+	# Re-entering while a nowait leave still walks: fade the old figure out by
+	# its own instance, so the new one under the same ID is never touched.
+	if actors.has(id):
+		retire(actors[id].piece)
 	var u := Unit.new()
 	u.serial = actors.size()+1
 	u.pos = at
@@ -368,7 +372,7 @@ func enter(beat: Dictionary) -> void:
 	var piece: Piece = actor.piece
 	piece.filter.a = 0.0
 	var tween := clip()
-	tween.tween_method(func(a: float) -> void: piece.filter.a = a,0.0,1.0,0.35)
+	tween.tween_method(func(a: float) -> void: if is_instance_valid(piece): piece.filter.a = a,0.0,1.0,0.35)
 	await tween.finished
 
 func walk(beat: Dictionary) -> void:
@@ -381,6 +385,9 @@ func walk(beat: Dictionary) -> void:
 		var tween := clip()
 		tween.tween_method(hop.bind(actor,previous,p),0.0,1.0,step)
 		await tween.finished
+		# A nowait beat may have dismissed the walker; stop instead of moving a freed piece.
+		if not here(id,piece):
+			return
 		previous = p
 		actor.cell = p
 	piece.stride = 0.0
@@ -389,6 +396,8 @@ func walk(beat: Dictionary) -> void:
 
 func hop(t: float, actor: Dictionary, a: Vector2i, b: Vector2i) -> void:
 	var piece: Piece = actor.piece
+	if not is_instance_valid(piece):
+		return
 	actor.facing = Hex.direction(a,b)
 	piece.face(actor.facing,lens.sign_x)
 	piece.position = Grid.center(board,a).lerp(Grid.center(board,b),t)
@@ -409,9 +418,11 @@ func act(beat: Dictionary) -> void:
 		"hit":
 			piece.struck = true
 	await play(actor)
-	piece.recoil = Vector3.ZERO
-	piece.casting = false
-	piece.struck = false
+	# The figure may have left while the motion played (a nowait beat or a skip).
+	if is_instance_valid(piece):
+		piece.recoil = Vector3.ZERO
+		piece.casting = false
+		piece.struck = false
 
 # Runs one motion of the shared sheet: the same frames and timing as a battle action.
 func play(actor: Dictionary) -> void:
@@ -433,22 +444,40 @@ func summon(beat: Dictionary) -> void:
 	piece.particles()
 	play(by)
 	await play(actor)
-	piece.summoned = false
-	caster.casting = false
+	if is_instance_valid(piece):
+		piece.summoned = false
+	if is_instance_valid(caster):
+		caster.casting = false
 
 func dismiss(id: String) -> void:
+	if not actors.has(id):
+		return
 	sparkle(spot(id))
 	await vanish(id)
 
 func vanish(id: String) -> void:
+	# Already gone: a nowait dismiss or leave can remove a figure first.
+	if not actors.has(id):
+		return
 	var piece: Piece = actors[id].piece
 	actors.erase(id)
+	await retire(piece)
+
+# Fades a figure that no longer belongs to any ID, then frees it.
+func retire(piece: Piece) -> void:
+	if not is_instance_valid(piece) or ghosts.has(piece):
+		return
 	ghosts.append(piece)
 	var tween := clip()
-	tween.tween_method(func(a: float) -> void: piece.filter.a = a,1.0,0.0,0.4)
+	tween.tween_method(func(a: float) -> void: if is_instance_valid(piece): piece.filter.a = a,1.0,0.0,0.4)
 	await tween.finished
 	ghosts.erase(piece)
-	piece.queue_free()
+	if is_instance_valid(piece):
+		piece.queue_free()
+
+# True while id still stands for the same, unfreed piece.
+func here(id: String, piece: Piece) -> bool:
+	return actors.has(id) and actors[id].piece==piece and is_instance_valid(piece)
 
 func sparkle(pos: Vector3) -> void:
 	var sparks := CPUParticles3D.new()

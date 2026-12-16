@@ -225,3 +225,81 @@ func test_stage_tips_validation() -> bool:
 	var reported := Campaign.validation_error()
 	stage.erase("tips")
 	return reported.begins_with("campaign.json[0] "+stage.id+".tips key nope")
+
+# Collects engine and script errors while a test runs.
+class Errors extends Logger:
+	var seen := PackedStringArray()
+
+	func _log_error(function: String, file: String, line: int, code: String, rationale: String, _editor_notify: bool, _error_type: int, _script_backtraces: Array[ScriptBacktrace]) -> void:
+		seen.append("%s:%d %s %s %s"%[file,line,function,code,rationale])
+
+	func _log_message(_message: String, _error: bool) -> void:
+		pass
+
+func staged_scene() -> Cutscene:
+	var scene := Cutscene.new()
+	scene.story = story()
+	scene.board = battle().board
+	scene.size = Vector2(1280,720)
+	(Engine.get_main_loop() as SceneTree).root.add_child(scene)
+	return scene
+
+# Steps every running clip, then frees pieces that a vanish has let go.
+func advance(scene: Cutscene, time: float) -> void:
+	for tween: Tween in scene.clips.duplicate():
+		if tween.is_valid():
+			tween.custom_step(time)
+	for piece: Node in scene.land.get_children():
+		if piece.is_queued_for_deletion():
+			piece.free()
+
+# A figure removed while its motion, summon or walk still plays (a nowait beat,
+# or a quick skip through the lines) must not be touched after it is freed.
+func test_actor_removed_during_motion() -> bool:
+	var scene := staged_scene()
+	var errors := Errors.new()
+	OS.add_logger(errors)
+	scene.spawn("hero",Vector2i(0,1))
+	scene.spawn("master_01",Vector2i(2,1))
+	scene.spawn("earth_3",Vector2i(4,0))
+	for motion: String in ["attack","cast","hit"]:
+		scene.act({"who":"hero","motion":motion})
+		advance(scene,1.0)
+	scene.act({"who":"hero","motion":"attack"})
+	scene.dismiss("hero")
+	scene.summon({"who":"earth_1","by":"master_01","at":[3,1]})
+	scene.dismiss("master_01")
+	scene.walk({"do":"leave","who":"earth_3","to":[4,4]})
+	advance(scene,0.2)
+	scene.dismiss("earth_3")
+	for i: int in 10:
+		advance(scene,0.3)
+	OS.remove_logger(errors)
+	var gone: bool = scene.actors.keys()==["earth_1"] and scene.ghosts.is_empty() and scene.clips.is_empty()
+	scene.free()
+	assert(errors.seen.is_empty(),"\n".join(errors.seen))
+	return gone
+
+# Re-entering under the same ID while a nowait leave still walks must fade the
+# old figure out and keep the new one where it entered.
+func test_reenter_during_leave() -> bool:
+	const SCRIPT := {"cast":{"hero":{"at":[0,1]}},"beats":[
+		{"do":"leave","who":"hero","to":[2,1],"nowait":true},
+		{"do":"enter","who":"hero","at":[3,1]}]}
+	var scene := staged_scene()
+	assert(SceneScript.check(SCRIPT,[],scene.board,Campaign.masters).is_empty())
+	var errors := Errors.new()
+	OS.add_logger(errors)
+	var old: Node = scene.spawn("hero",Vector2i(0,1)).piece
+	scene.perform(SCRIPT.beats[0])
+	scene.perform(SCRIPT.beats[1])
+	var fresh: Node3D = scene.actors.hero.piece
+	for i: int in 12:
+		advance(scene,0.3)
+	OS.remove_logger(errors)
+	var replaced: bool = not is_instance_valid(old) and scene.ghosts.is_empty() and scene.clips.is_empty()
+	var standing: bool = scene.actors.hero.piece==fresh and scene.actors.hero.cell==Vector2i(3,1) and fresh.filter.a==1.0
+	var only: bool = fresh.get_parent()==scene.land
+	scene.free()
+	assert(errors.seen.is_empty(),"\n".join(errors.seen))
+	return replaced and standing and only
