@@ -299,7 +299,7 @@ func test_reenter_during_leave() -> bool:
 	OS.remove_logger(errors)
 	var replaced: bool = not is_instance_valid(old) and scene.ghosts.is_empty() and scene.clips.is_empty()
 	var standing: bool = scene.actors.hero.piece==fresh and scene.actors.hero.cell==Vector2i(3,1) and fresh.filter.a==1.0
-	var only: bool = scene.land.get_children().filter(func(n: Node) -> bool: return n==fresh or n==old).size()==1
+	var only: bool = fresh.get_parent()==scene.land
 	scene.free()
 	assert(errors.seen.is_empty(),"\n".join(errors.seen))
 	return replaced and standing and only
