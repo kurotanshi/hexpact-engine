@@ -238,3 +238,90 @@ func test_vista_waits_for_layout() -> bool:
 	var placed := scene.vista.visible and scene.vista.global_transform.is_finite() and scene.vista.global_position!=Vector3.ZERO
 	viewport.free()
 	return waited and placed
+
+func cutscene(board: Variant, decor: int = 2) -> Variant:
+	var scene: Variant = preload("../game/cutscene/cutscene.gd").new()
+	scene.story = Battle.Campaign.new()
+	scene.story.start("female","Iris","class_00")
+	scene.board = board
+	scene.decor = decor
+	scene.size = Vector2(1280,720)
+	(Engine.get_main_loop() as SceneTree).root.add_child(scene)
+	return scene
+
+# A cutscene draws the same scenery set as the battle it introduces: the stage's
+# set, then the map's, then the theme default, with the backdrop and night light.
+func test_cutscene_uses_stage_scenery() -> bool:
+	var saved: Dictionary = Field.SETS
+	var stage: Dictionary = Battle.Campaign.stages[0]
+	var empty: Variant = cutscene(battle().board)
+	var plain: bool = empty.look_id.is_empty() and empty.land.look.is_empty() and empty.backdrop.vista==null and empty.lens.night_light.is_empty()
+	empty.free()
+	Field.SETS = sets()
+	stage.scenery = "harbor"
+	var harbor: Dictionary = Field.SETS.sets.harbor
+	var scene: Variant = cutscene(battle().board)
+	var staged: bool = scene.look_id=="harbor" and scene.land.look==harbor and scene.backdrop.look==harbor
+	var lit: bool = scene.lens.night_light==harbor.night_light and scene.backdrop.vista!=null
+	var batches: int = scene.backdrop.batch_count()
+	scene.free()
+	var sparse: Variant = cutscene(battle().board,0)
+	var fewer: bool = sparse.backdrop.batch_count()<batches
+	sparse.free()
+	var ui := Battle.new()
+	ui.size = Vector2(1280,720)
+	ui.campaign = Battle.Campaign.new()
+	ui.campaign.start("female","Iris","class_00")
+	(Engine.get_main_loop() as SceneTree).root.add_child(ui)
+	var matches: bool = ui.state.board.scenery=="harbor" and ui.field.land.look==harbor
+	ui.free()
+	stage.erase("scenery")
+	var board := battle().board
+	board.scenery = "harbor"
+	var from_map: Variant = cutscene(board)
+	var mapped: bool = from_map.look_id=="harbor"
+	from_map.free()
+	var fallback: Variant = cutscene(battle().board)
+	var defaulted: bool = fallback.look_id=="field"
+	fallback.free()
+	Field.SETS = saved
+	assert(plain and staged and lit and fewer)
+	return matches and mapped and defaulted
+
+# A later stage without its own map plays on the skirmish map at its index, in
+# its scenes and its battle alike, so both pick the same map and scenery set.
+func test_cutscene_fallback_map_matches_battle() -> bool:
+	const Campaign = Battle.Campaign
+	var extra: Dictionary = Campaign.stages[0].duplicate(true)
+	extra.id = "stage_without_map"
+	extra.erase("scenery")
+	Campaign.stages.append(extra)
+	var index := Campaign.stages.size()-1
+	var story := Campaign.new()
+	story.start("female","Iris","class_00")
+	var expected := Battle.Board.new()
+	expected.read(Style.Pack.resolve("maps/%s.json" % Campaign.maps[index%Campaign.maps.size()]))
+	var scene: Variant = preload("../game/cutscene/cutscene.gd").new()
+	scene.prepare(story,index,"pre","en",true)
+	var played: Battle.Board = story.stage_board(index)
+	var same: bool = scene.board.size==expected.size and scene.board.terrain==expected.terrain and played.terrain==expected.terrain
+	var other: bool = Campaign.maps.size()<2 or expected.terrain!=story.stage_board(0).terrain
+	scene.free()
+	Campaign.stages.pop_back()
+	return same and other
+
+# Widening the window can keep a centred camera still; the vista still refits.
+func test_cutscene_vista_refits_on_resize() -> bool:
+	var saved: Dictionary = Field.SETS
+	Field.SETS = sets()
+	var scene: Variant = cutscene(battle().board)
+	scene.update_backdrop()
+	var narrow: float = scene.backdrop.vista.scale.x
+	var camera: Transform3D = scene.lens.transform
+	scene.view.size = Vector2i(2560,720)
+	scene.lens.transform = camera
+	scene.update_backdrop()
+	var wide: float = scene.backdrop.vista.scale.x
+	scene.free()
+	Field.SETS = saved
+	return wide>narrow

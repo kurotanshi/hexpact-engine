@@ -197,7 +197,7 @@ func setup() -> bool:
 			return setup_failed(problem)
 		var entries: Variant = campaign.dialogue(campaign.selected).get("battle",[])
 		fired.assign(resume_data.get("dialogue_fired",[]))
-		board = campaign.board_for(stage,MAPS[campaign.selected%MAPS.size()])
+		board = campaign.stage_board(campaign.selected)
 		names[0] = campaign.player(stage)
 		names[1] = Campaign.masters[stage.opponent_id]
 		dialogue.load_entries(stage.id,entries,board,campaign,lang)

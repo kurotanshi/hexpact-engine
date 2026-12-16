@@ -17,7 +17,7 @@ func test_scene_scripts() -> bool:
 				continue
 			found += 1
 			var lines: Array = Style.Pack.dictionary("dialogue/%s.json" % stage.id).get(phase,[])
-			var problems := SceneScript.check(scene,lines,campaign.board_for(stage,Campaign.maps[0]),Campaign.masters)
+			var problems := SceneScript.check(scene,lines,campaign.stage_board(Campaign.stages.find(stage)),Campaign.masters)
 			assert(problems.is_empty(),"%s %s: %s" % [stage.id,phase,"; ".join(problems)])
 	return found==0 if Style.Pack.id=="demo" else found>0
 
