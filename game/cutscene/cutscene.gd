@@ -264,6 +264,10 @@ func frame(t: float, from_target: Vector3, from_distance: float, to_target: Vect
 	lens.update_pose()
 
 func spawn(id: String, at: Vector2i) -> Dictionary:
+	# Re-entering while a nowait leave still walks: fade the old figure out by
+	# its own instance, so the new one under the same ID is never touched.
+	if actors.has(id):
+		retire(actors[id].piece)
 	var u := Unit.new()
 	u.serial = actors.size()+1
 	u.pos = at
@@ -457,6 +461,12 @@ func vanish(id: String) -> void:
 		return
 	var piece: Piece = actors[id].piece
 	actors.erase(id)
+	await retire(piece)
+
+# Fades a figure that no longer belongs to any ID, then frees it.
+func retire(piece: Piece) -> void:
+	if not is_instance_valid(piece) or ghosts.has(piece):
+		return
 	ghosts.append(piece)
 	var tween := clip()
 	tween.tween_method(func(a: float) -> void: if is_instance_valid(piece): piece.filter.a = a,1.0,0.0,0.4)

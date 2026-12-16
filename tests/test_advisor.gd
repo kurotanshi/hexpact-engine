@@ -279,3 +279,27 @@ func test_actor_removed_during_motion() -> bool:
 	scene.free()
 	assert(errors.seen.is_empty(),"\n".join(errors.seen))
 	return gone
+
+# Re-entering under the same ID while a nowait leave still walks must fade the
+# old figure out and keep the new one where it entered.
+func test_reenter_during_leave() -> bool:
+	const SCRIPT := {"cast":{"hero":{"at":[0,1]}},"beats":[
+		{"do":"leave","who":"hero","to":[2,1],"nowait":true},
+		{"do":"enter","who":"hero","at":[3,1]}]}
+	var scene := staged_scene()
+	assert(SceneScript.check(SCRIPT,[],scene.board,Campaign.masters).is_empty())
+	var errors := Errors.new()
+	OS.add_logger(errors)
+	var old: Node = scene.spawn("hero",Vector2i(0,1)).piece
+	scene.perform(SCRIPT.beats[0])
+	scene.perform(SCRIPT.beats[1])
+	var fresh: Node3D = scene.actors.hero.piece
+	for i: int in 12:
+		advance(scene,0.3)
+	OS.remove_logger(errors)
+	var replaced: bool = not is_instance_valid(old) and scene.ghosts.is_empty() and scene.clips.is_empty()
+	var standing: bool = scene.actors.hero.piece==fresh and scene.actors.hero.cell==Vector2i(3,1) and fresh.filter.a==1.0
+	var only: bool = scene.land.get_children().filter(func(n: Node) -> bool: return n==fresh or n==old).size()==1
+	scene.free()
+	assert(errors.seen.is_empty(),"\n".join(errors.seen))
+	return replaced and standing and only
