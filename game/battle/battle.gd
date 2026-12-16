@@ -136,8 +136,15 @@ func term(key: String) -> String:
 func word(key: String, index: int) -> String:
 	return Style.terms[key][lang][index]
 
+# A campaign stage may replace single advisor tips for its own battle only.
+func tip_entry(key: String) -> Variant:
+	return Campaign.stage_tip(Campaign.stages[campaign.selected],key) if campaign else Style.terms.tips[key]
+
 func tip(key: String) -> String:
-	return Style.terms.tips[key][lang]
+	return tip_entry(key)[lang]
+
+func tip_line(key: String, index: int) -> String:
+	return tip_entry(key)[lang][index]
 
 static func roster_error(stage: Dictionary) -> String:
 	for key: String in ["opponent_creatures","player_creatures"]:
@@ -261,6 +268,7 @@ func layout() -> void:
 	hud.size = size/factor
 	field.size = size
 	field.lang = lang
+	field.face_tip = tip("face")
 	field.locked = settings or dismiss_id>=0 or phase in [Phase.END,Phase.PLAY]
 	if field.lens:
 		var safe := Rect2(8,70,hud.size.x-436,hud.size.y-150) if phase==Phase.SETUP else hud.board_area()

@@ -351,7 +351,7 @@ func detail_stats(u: Unit,x: float,y: float) -> void:
 		txt(label+" "+str(base),left,top,WIDTH-28 if delta!=0 else WIDTH-3,14)
 		if delta!=0:
 			txt("(%+d)"%delta,left+WIDTH-27,top,25,11,"gain" if delta>0 else "b")
-		zone(Rect2(left,top-7,WIDTH,14),Callable(),"%s  %d %+d = %d"%[label,base,delta,base+delta]+"   "+Style.terms.tips.stats[game.lang][i])
+		zone(Rect2(left,top-7,WIDTH,14),Callable(),"%s  %d %+d = %d"%[label,base,delta,base+delta]+"   "+game.tip_line("stats",i))
 
 func level_text(u: Unit) -> String:
 	return t("level")+" %d   "%u.level+t("experience")+" %d/100"%u.sat
@@ -371,7 +371,7 @@ func quick_stats(u: Unit,top: float,row_height: float) -> void:
 		var label := w("stat_names",i)
 		txt(label,left,y,122,15,"mist")
 		right_text(str(value),left+148,y,16,"gain" if value>base else ("b" if value<base else "paper"))
-		zone(Rect2(left,y-row_height/2,148,row_height),Callable(),"%s  %d %+d = %d   "%[label,base,value-base,value]+Style.terms.tips.stats[game.lang][i])
+		zone(Rect2(left,y-row_height/2,148,row_height),Callable(),"%s  %d %+d = %d   "%[label,base,value-base,value]+game.tip_line("stats",i))
 
 func hp_bar(x: float,y: float,width: float,u: Unit,after: int) -> void:
 	for i: int in 10:
@@ -529,7 +529,7 @@ func quick(y: float) -> void:
 func analysis_button(i: int,x: float,y: float,width: float,height: float,id: int = -1) -> void:
 	var label := w("layers",i)
 	var show_icon := width>=100 and Style.font("body").get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,minimum_text_size).x<=width-32
-	button(label,x,y,width,height,game.analyze.bind(i,id),game.layer.y==i,true,ICONS[i] if show_icon else "",Style.terms.tips.analyses[game.lang][i],Style.terms.hotkeys.layers[i])
+	button(label,x,y,width,height,game.analyze.bind(i,id),game.layer.y==i,true,ICONS[i] if show_icon else "",game.tip_line("analyses",i),Style.terms.hotkeys.layers[i])
 
 func matchup(element: int) -> String:
 	if element==0:
