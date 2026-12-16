@@ -14,6 +14,8 @@ const Grid = preload("../battle/grid.gd")
 const Terrain = preload("../battle/terrain.gd")
 const Lens = preload("../battle/lens.gd")
 const Piece = preload("../battle/piece.gd")
+const Scenery = preload("../battle/scenery.gd")
+const Field = preload("../battle/field.gd")
 # Height of the button row (log, auto, fast, skip) across the top.
 const CONTROLS := 64.0
 
@@ -42,6 +44,11 @@ var light: State
 var view: SubViewport
 var lens: Lens
 var land: Terrain
+var backdrop: Scenery
+# The scenery set the stage's battle uses; shared with the battle's detail setting.
+var look_id := ""
+var decor := 2
+var last_camera := Transform3D()
 var close: float
 var actors: Dictionary = {}
 var ghosts: Array[Piece] = []
@@ -114,11 +121,23 @@ func _ready() -> void:
 	light.board = board
 	light.clock = SceneScript.clock(str(scene.get("clock","")),board.start_time)
 	light.fixed_period = {"indoor_dim":0,"indoor_bright":1,"indoor_dark":2}.get(board.lighting,-1)
+	# The same set as the battle that follows: stage, then map, then theme default.
+	var stage: Dictionary = Campaign.stages[stage_index] if stage_index<Campaign.stages.size() else {}
+	look_id = Style.Pack.choose_scenery(Field.SETS,[stage.get("scenery"),board.scenery])
+	var look: Dictionary = Field.SETS.sets.get(look_id,{})
+	var tiles := Grid.cells(board)
 	land = Terrain.new()
 	view.add_child(land)
-	land.build(board,Grid.cells(board))
+	land.build(board,tiles,look)
 	land.instant = instant
+	backdrop = Scenery.new()
+	backdrop.decor = decor
+	view.add_child(backdrop)
+	backdrop.build(board,tiles,look)
+	lens.night_light = look.get("night_light",[])
 	lens.light(light)
+	# Night lights in the vista as in the battle: full at night, partly lit at dawn and dusk.
+	backdrop.night = [0.45,0.0,1.0][clampi(light.period(),0,2)]
 	resized.connect(resize_view)
 	resize_view()
 	make_advisor_sprite()
@@ -715,7 +734,22 @@ func _process(delta: float) -> void:
 		if piece.grounded:
 			height = piece.focus_height()
 	lens.focus(focus_at,2 if depth else 0,height)
+	update_backdrop()
 	queue_redraw()
+
+# Keep the vista on the camera and fade props that stand in front of a figure.
+func update_backdrop() -> void:
+	# A vista still hidden waits for a laid-out view, so try again until it shows.
+	if lens.transform!=last_camera or backdrop.vista and not backdrop.vista.visible:
+		last_camera = lens.transform
+		backdrop.place(lens,lens.sign_x)
+	var figures: Array[Rect2] = []
+	var depths: Array[float] = []
+	for actor: Dictionary in actors.values():
+		var piece: Piece = actor.piece
+		figures.append(piece.project(lens,piece.cover_rect()))
+		depths.append(-(piece.sprite.global_position-lens.global_position).z*lens.sign_x)
+	backdrop.occlude(lens,lens.sign_x,figures,depths)
 
 func sort_pieces() -> void:
 	var all: Array[Piece] = []

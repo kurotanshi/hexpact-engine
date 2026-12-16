@@ -238,3 +238,52 @@ func test_vista_waits_for_layout() -> bool:
 	var placed := scene.vista.visible and scene.vista.global_transform.is_finite() and scene.vista.global_position!=Vector3.ZERO
 	viewport.free()
 	return waited and placed
+
+func cutscene(board: Variant, decor: int = 2) -> Variant:
+	var scene: Variant = preload("../game/cutscene/cutscene.gd").new()
+	scene.story = Battle.Campaign.new()
+	scene.story.start("female","Iris","class_00")
+	scene.board = board
+	scene.decor = decor
+	scene.size = Vector2(1280,720)
+	(Engine.get_main_loop() as SceneTree).root.add_child(scene)
+	return scene
+
+# A cutscene draws the same scenery set as the battle it introduces: the stage's
+# set, then the map's, then the theme default, with the backdrop and night light.
+func test_cutscene_uses_stage_scenery() -> bool:
+	var saved: Dictionary = Field.SETS
+	var stage: Dictionary = Battle.Campaign.stages[0]
+	var empty: Variant = cutscene(battle().board)
+	var plain: bool = empty.look_id.is_empty() and empty.land.look.is_empty() and empty.backdrop.vista==null and empty.lens.night_light.is_empty()
+	empty.free()
+	Field.SETS = sets()
+	stage.scenery = "harbor"
+	var harbor: Dictionary = Field.SETS.sets.harbor
+	var scene: Variant = cutscene(battle().board)
+	var staged: bool = scene.look_id=="harbor" and scene.land.look==harbor and scene.backdrop.look==harbor
+	var lit: bool = scene.lens.night_light==harbor.night_light and scene.backdrop.vista!=null
+	var batches: int = scene.backdrop.batch_count()
+	scene.free()
+	var sparse: Variant = cutscene(battle().board,0)
+	var fewer: bool = sparse.backdrop.batch_count()<batches
+	sparse.free()
+	var ui := Battle.new()
+	ui.size = Vector2(1280,720)
+	ui.campaign = Battle.Campaign.new()
+	ui.campaign.start("female","Iris","class_00")
+	(Engine.get_main_loop() as SceneTree).root.add_child(ui)
+	var matches: bool = ui.state.board.scenery=="harbor" and ui.field.land.look==harbor
+	ui.free()
+	stage.erase("scenery")
+	var board := battle().board
+	board.scenery = "harbor"
+	var from_map: Variant = cutscene(board)
+	var mapped: bool = from_map.look_id=="harbor"
+	from_map.free()
+	var fallback: Variant = cutscene(battle().board)
+	var defaulted: bool = fallback.look_id=="field"
+	fallback.free()
+	Field.SETS = saved
+	assert(plain and staged and lit and fewer)
+	return matches and mapped and defaulted
