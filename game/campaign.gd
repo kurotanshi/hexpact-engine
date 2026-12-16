@@ -298,6 +298,11 @@ func player(stage: Dictionary) -> Dictionary:
 	var id: String = stage.get("player_master","hero")
 	return hero() if id=="hero" else masters[id]
 
+# The board a stage plays on, in its battle and its scenes alike: its own map,
+# or the skirmish map at its index when it has none.
+func stage_board(index: int) -> Board:
+	return board_for(stages[index],maps[index%maps.size()])
+
 func board_for(stage: Dictionary, fallback: String) -> Board:
 	var board := Board.new()
 	var path := Style.Pack.resolve("maps/%s.json" % stage.id)

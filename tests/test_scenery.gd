@@ -287,3 +287,41 @@ func test_cutscene_uses_stage_scenery() -> bool:
 	Field.SETS = saved
 	assert(plain and staged and lit and fewer)
 	return matches and mapped and defaulted
+
+# A later stage without its own map plays on the skirmish map at its index, in
+# its scenes and its battle alike, so both pick the same map and scenery set.
+func test_cutscene_fallback_map_matches_battle() -> bool:
+	const Campaign = Battle.Campaign
+	var extra: Dictionary = Campaign.stages[0].duplicate(true)
+	extra.id = "stage_without_map"
+	extra.erase("scenery")
+	Campaign.stages.append(extra)
+	var index := Campaign.stages.size()-1
+	var story := Campaign.new()
+	story.start("female","Iris","class_00")
+	var expected := Battle.Board.new()
+	expected.read(Style.Pack.resolve("maps/%s.json" % Campaign.maps[index%Campaign.maps.size()]))
+	var scene: Variant = preload("../game/cutscene/cutscene.gd").new()
+	scene.prepare(story,index,"pre","en",true)
+	var played: Battle.Board = story.stage_board(index)
+	var same: bool = scene.board.size==expected.size and scene.board.terrain==expected.terrain and played.terrain==expected.terrain
+	var other: bool = Campaign.maps.size()<2 or expected.terrain!=story.stage_board(0).terrain
+	scene.free()
+	Campaign.stages.pop_back()
+	return same and other
+
+# Widening the window can keep a centred camera still; the vista still refits.
+func test_cutscene_vista_refits_on_resize() -> bool:
+	var saved: Dictionary = Field.SETS
+	Field.SETS = sets()
+	var scene: Variant = cutscene(battle().board)
+	scene.update_backdrop()
+	var narrow: float = scene.backdrop.vista.scale.x
+	var camera: Transform3D = scene.lens.transform
+	scene.view.size = Vector2i(2560,720)
+	scene.lens.transform = camera
+	scene.update_backdrop()
+	var wide: float = scene.backdrop.vista.scale.x
+	scene.free()
+	Field.SETS = saved
+	return wide>narrow

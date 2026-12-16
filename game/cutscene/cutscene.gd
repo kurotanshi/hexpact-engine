@@ -49,6 +49,7 @@ var backdrop: Scenery
 var look_id := ""
 var decor := 2
 var last_camera := Transform3D()
+var last_view := Vector2i.ZERO
 var close: float
 var actors: Dictionary = {}
 var ghosts: Array[Piece] = []
@@ -87,11 +88,11 @@ func prepare(campaign: Campaign, index: int, which: String, language: String, de
 	lang = language
 	depth = depth_on
 	var stage: Dictionary = Campaign.stages[index]
+	board = campaign.stage_board(index)
 	scene = SceneScript.read(stage.id,which)
 	if scene.is_empty():
 		return false
 	lines = Style.Pack.dictionary("dialogue/%s.json" % stage.id).get(which,[])
-	board = campaign.board_for(stage,Campaign.maps[0])
 	var problems := SceneScript.check(scene,lines,board,Campaign.masters)
 	if not problems.is_empty():
 		push_warning("%s %s: %s" % [stage.id,which,"; ".join(problems)])
@@ -740,8 +741,10 @@ func _process(delta: float) -> void:
 # Keep the vista on the camera and fade props that stand in front of a figure.
 func update_backdrop() -> void:
 	# A vista still hidden waits for a laid-out view, so try again until it shows.
-	if lens.transform!=last_camera or backdrop.vista and not backdrop.vista.visible:
+	# A wider or narrower view keeps the camera but needs the vista refitted.
+	if lens.transform!=last_camera or view.size!=last_view or backdrop.vista and not backdrop.vista.visible:
 		last_camera = lens.transform
+		last_view = view.size
 		backdrop.place(lens,lens.sign_x)
 	var figures: Array[Rect2] = []
 	var depths: Array[float] = []
