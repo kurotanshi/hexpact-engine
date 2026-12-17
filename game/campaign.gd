@@ -15,6 +15,9 @@ const OUTCOMES := ["won","lost"]
 
 var progress: Dictionary = {}
 var selected: int = 0
+# The story as it will stand once a first win completes, so the post dialogue
+# already sees that win's outcome and sets (#61). Empty otherwise.
+var outlook: Dictionary = {}
 
 static func read_stages() -> Array:
 	var data: Variant = Style.Pack.json_at(Style.Pack.resolve("campaign.json"))
@@ -103,7 +106,7 @@ static func gate_error(entry: Variant) -> String:
 	return ""
 
 func allows(entry: Variant) -> bool:
-	return not entry is Dictionary or not entry.has("requires") or holds(entry.requires,progress)
+	return not entry is Dictionary or not entry.has("requires") or holds(entry.requires,progress if outlook.is_empty() else outlook)
 
 # Requires and sets in a stage's dialogue file and map, checked at startup.
 static func stage_story_error(stage: Dictionary) -> String:
@@ -331,19 +334,34 @@ func select(index: int) -> bool:
 	selected = index
 	return true
 
+func first_clear(index: int) -> bool:
+	return index>=0 and index<stages.size() and stages[index].id==progress.next_id
+
+# A win's outcome, its stage's on_win.sets, then the sets of its battle dialogue.
+static func settle(state: Dictionary, index: int, battle_effects: Array) -> void:
+	state.get_or_add("outcomes",{})[stages[index].id] = "won"
+	apply(state,stages[index].get("on_win",{}).get("sets",[]))
+	apply(state,battle_effects)
+
+# Called when a stage is won, before its post dialogue. A replay foresees nothing.
+func foresee(index: int, battle_effects: Array) -> void:
+	outlook = {}
+	if first_clear(index):
+		outlook = progress.duplicate(true)
+		settle(outlook,index,battle_effects)
+
 # Only the first clear counts: a replay changes no flags or outcomes.
 # battle_effects are the sets of the battle dialogue that played in this win.
 func complete(index: int, battle_effects: Array = []) -> Array:
 	var added: Array = []
-	if index<0 or index>=stages.size() or stages[index].id!=progress.next_id:
+	outlook = {}
+	if not first_clear(index):
 		return added
 	for id: String in stages[index].unlock_creatures:
 		if id not in progress.unlocked:
 			progress.unlocked.append(id)
 			added.append(id)
-	progress.get_or_add("outcomes",{})[stages[index].id] = "won"
-	apply(progress,stages[index].get("on_win",{}).get("sets",[]))
-	apply(progress,battle_effects)
+	settle(progress,index,battle_effects)
 	progress.cleared_ids.append(stages[index].id)
 	progress.cleared = progress.cleared_ids.size()
 	progress.next_id = next_id(progress)

@@ -106,6 +106,28 @@ func test_battle_sets_come_from_played_entries() -> bool:
 		# A retry or reload starts with nothing fired, so nothing carries over.
 		return story.battle_sets(0,[]).is_empty())
 
+# The post dialogue of a first win already sees its outcome, on_win.sets and
+# battle sets, though the save only gets them when the stage completes.
+func test_post_dialogue_sees_the_win() -> bool:
+	return with_story([stage("xuzhou",{"on_win":{"sets":[{"flag":"alliance","to":"sun_liu"}]}}),stage("xiapi")],func() -> bool:
+		var story := Campaign.new()
+		story.start("male","Liu","class_00")
+		var lines := [
+			{"speaker":"hero","text":{"en":"mourn"},"requires":{"flag":"zhang_fei_dead","is":true}},
+			{"speaker":"hero","text":{"en":"ally"},"requires":{"flag":"alliance","is":"sun_liu"}},
+			{"speaker":"hero","text":{"en":"won"},"requires":{"outcome":"xuzhou","is":"won"}}]
+		var fallen := [{"flag":"zhang_fei_dead","to":true}]
+		assert(story.localized(lines,"en").is_empty())
+		story.foresee(0,fallen)
+		assert(story.localized(lines,"en").size()==3 and not story.progress.has("flags"))
+		story.complete(0,fallen)
+		assert(story.outlook.is_empty() and story.localized(lines,"en").size()==3)
+		# A replay foresees nothing: its lines follow the story as it stands.
+		Campaign.apply(story.progress,[{"flag":"zhang_fei_dead","to":false}])
+		assert(story.select(0))
+		story.foresee(0,fallen)
+		return story.outlook.is_empty() and story.localized(lines,"en").size()==2)
+
 func test_lines_entries_and_endings_follow_requires() -> bool:
 	var ending := func(id: String, extra: Dictionary = {}) -> Dictionary:
 		return {"id":id,"name":{"zh":id,"en":id},"lines":[{"speaker":"hero","text":{"zh":id,"en":id}}]}.merged(extra)

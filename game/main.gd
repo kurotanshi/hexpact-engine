@@ -221,6 +221,8 @@ func choose_ending(choice: Dictionary) -> void:
 
 func fight(data: Dictionary = {}) -> void:
 	battle_effects = []
+	if story:
+		story.outlook = {}
 	battle = Battle.new()
 	battle.campaign = story
 	battle.cpu = [false,true]
@@ -250,8 +252,11 @@ func battle_music() -> void:
 func result(won: bool) -> void:
 	var post := Audio.Cues.resolve(audio.table,Campaign.stages[story.selected].id,"post") if won else ""
 	audio.music("victory" if won else "defeat",post)
-	# A retry or a reload starts the battle over, so only this win's lines count.
+	# A retry starts the battle over, so only the lines of this win count; a
+	# battle save keeps the lines already played. The post dialogue sees them.
 	battle_effects = story.battle_sets(story.selected,battle.fired) if won else []
+	if won:
+		story.foresee(story.selected,battle_effects)
 	close_battle()
 	dialogue("post" if won else "defeat")
 

@@ -26,6 +26,12 @@ func load_entries(stage: String, source: Variant, board: Board, campaign: Campai
 		if not entry is Dictionary or not entry.get("id") is String or entry.id.strip_edges().is_empty() or seen.has(entry.id):
 			push_warning(path+" missing or duplicate trigger ID")
 			continue
+		# Entries whose requires fail for this story never play in this battle.
+		# They are skipped before the checks, since a team removed by the same
+		# requires leaves their condition naming nobody on this board.
+		if not campaign.allows(entry):
+			seen[entry.id] = true
+			continue
 		if not entry.get("when") is Dictionary or not valid_condition(entry.when,board):
 			push_warning(path+" invalid condition "+str(entry.get("when")))
 			continue
@@ -36,9 +42,6 @@ func load_entries(stage: String, source: Variant, board: Board, campaign: Campai
 			push_warning(path+" invalid dialogue lines")
 			continue
 		seen[entry.id] = true
-		# Entries whose requires fail for this story never play in this battle.
-		if not campaign.allows(entry):
-			continue
 		entries.append(entry)
 
 # Masters on stage, hero for master_00, the IDs of placed units, then the
