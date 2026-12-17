@@ -5,6 +5,7 @@ extends Node3D
 # (picking only reads pieces and tiles) and fade when they hide a figure in focus.
 const Grid = preload("grid.gd")
 const Board = preload("res://core/battle_map.gd")
+const MapDecor = preload("map_decor.gd")
 const FADED := 0.3
 const PROP_SALT := 7919
 
@@ -31,11 +32,12 @@ static func chance(p: Vector2i, salt: int) -> float:
 # Props stand on cells of the listed terrain, chosen and placed from the cell
 # position alone, so the same map always looks the same. Lit props come
 # first, then the half of the rest that the reduced setting keeps.
-static func placements(board: Board, tiles: Array[Vector2i], prop: Dictionary, salt: int) -> Array[Dictionary]:
+# Cells with a hand-placed decoration (#72) stay clear.
+static func placements(board: Board, tiles: Array[Vector2i], prop: Dictionary, salt: int, clear: Dictionary = {}) -> Array[Dictionary]:
 	var kept: Array[Dictionary] = []
 	var extra: Array[Dictionary] = []
 	for p: Vector2i in tiles:
-		if not board.terrain[p.y][p.x] in prop.terrain or board.crystal(p):
+		if not board.terrain[p.y][p.x] in prop.terrain or board.crystal(p) or clear.has(p):
 			continue
 		if chance(p,salt)>=prop.density:
 			continue
@@ -57,8 +59,9 @@ func build(board: Board, tiles: Array[Vector2i], scenery: Dictionary) -> void:
 	var sky: Dictionary = look.get("vista",{})
 	if not sky.is_empty() or look.get("stars",0)>0 or not look.get("lights",[]).is_empty():
 		build_vista(sky)
+	var clear := MapDecor.covered(board)
 	for i: int in look.get("props",[]).size():
-		build_props(board,tiles,look.props[i],PROP_SALT*(i+1))
+		build_props(board,tiles,look.props[i],PROP_SALT*(i+1),clear)
 	show_props()
 
 func build_vista(sky: Dictionary) -> void:
@@ -93,8 +96,8 @@ func build_vista(sky: Dictionary) -> void:
 	vista.visible = false
 	add_child(vista)
 
-func build_props(board: Board, tiles: Array[Vector2i], prop: Dictionary, salt: int) -> void:
-	var spots := placements(board,tiles,prop,salt)
+func build_props(board: Board, tiles: Array[Vector2i], prop: Dictionary, salt: int, clear: Dictionary = {}) -> void:
+	var spots := placements(board,tiles,prop,salt,clear)
 	if spots.is_empty():
 		return
 	var tex: Texture2D = load(prop.image)

@@ -18,6 +18,7 @@ const Scenery = preload("../battle/scenery.gd")
 const Field = preload("../battle/field.gd")
 const Weather = preload("../battle/weather.gd")
 const StageObject = preload("../battle/stage_object.gd")
+const MapDecor = preload("../battle/map_decor.gd")
 # Height of the button row (log, auto, fast, skip) across the top.
 const CONTROLS := 64.0
 
@@ -56,6 +57,7 @@ var close: float
 var actors: Dictionary = {}
 # Placed objects by id: the map's own and any a "place" beat added.
 var things: Dictionary = {}
+var decor_layer: MapDecor
 var ghosts: Array[Piece] = []
 var emotes: Array[Dictionary] = []
 var line: Dictionary = {}
@@ -161,6 +163,9 @@ func _ready() -> void:
 	view.add_child(land)
 	land.build(board,tiles,look)
 	land.instant = instant
+	decor_layer = MapDecor.new()
+	land.add_child(decor_layer)
+	decor_layer.build(board)
 	backdrop = Scenery.new()
 	backdrop.decor = decor
 	view.add_child(backdrop)
@@ -658,6 +663,7 @@ func sparkle(pos: Vector3) -> void:
 func tide(level: int) -> void:
 	board.tide(level)
 	land.sync(board)
+	decor_layer.sync(board)
 	for actor: Dictionary in actors.values():
 		var piece: Piece = actor.piece
 		piece.position = Grid.center(board,actor.cell)

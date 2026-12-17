@@ -11,6 +11,8 @@ var scenery: String = ""
 var weather: Variant = null
 # Objects such as vehicles or gates that stand on the map (#73). Display only.
 var objects: Array = []
+# Hand-placed decorations on tile tops (#72). Display only.
+var decor: Array = []
 var start_time: int = B.tuning.start_clock
 var day_cycle_hours: int = 24
 var size: Vector2i
@@ -37,6 +39,7 @@ func read(path: String) -> void:
 	scenery = data.scenery if data.get("scenery") is String else ""
 	weather = data.get("weather")
 	objects = data.objects if data.get("objects") is Array else []
+	decor = data.decor if data.get("decor") is Array else []
 	day_cycle_hours = data.get("day_cycle_hours", 24)
 	start_time = B.tuning.start_clock
 	if data.has("start_time"):
@@ -67,6 +70,7 @@ func clone() -> PactMap:
 	copy.scenery = scenery
 	copy.weather = weather
 	copy.objects = objects
+	copy.decor = decor
 	copy.start_time = start_time
 	copy.day_cycle_hours = day_cycle_hours
 	copy.size = size

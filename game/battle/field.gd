@@ -12,6 +12,7 @@ const Style = preload("skin.gd")
 const Scenery = preload("scenery.gd")
 const Weather = preload("weather.gd")
 const StageObject = preload("stage_object.gd")
+const MapDecor = preload("map_decor.gd")
 # The theme's scenery sets. A board names its set in board.scenery.
 static var SETS: Dictionary = Style.Pack.scenery()
 static var INK := Style.c("ink")
@@ -87,6 +88,7 @@ var last_camera: Transform3D
 var land: Terrain
 var backdrop: Scenery
 var weather: Weather
+var decor_layer: MapDecor
 var pieces: Dictionary[int,Piece]
 var marks: ImmediateMesh
 var pulses: Array[Vector2i]
@@ -175,6 +177,9 @@ func load_board(s: State, names: Dictionary, showcase: bool) -> void:
 	land.instant = instant
 	view.add_child(land)
 	land.build(s.board,tiles,look)
+	decor_layer = MapDecor.new()
+	land.add_child(decor_layer)
+	decor_layer.build(s.board)
 	# Map objects marked for the battle stand as decoration and block nothing.
 	for entry: Dictionary in StageObject.read(s.board):
 		if entry.get("battle",false):
@@ -288,6 +293,7 @@ func refresh() -> void:
 	last_ray = Vector3.ZERO
 	lens.light(state)
 	land.sync(state.board)
+	decor_layer.sync(state.board)
 	for u: Unit in state.units:
 		if not u.alive():
 			if pieces.has(u.serial) and not pieces[u.serial].fallen:
