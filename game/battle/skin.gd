@@ -175,6 +175,108 @@ static func gauge(kind: String) -> Dictionary:
 		return look
 	return gauges.get(kind,{})
 
+# Theme option "hud": {"meter_padding": 2} adds room under the status
+# panel's last gauge row, inside the panel's growth limit.
+const METER_PADDING_LIMIT := 8
+static var meter_padding: float = read_meter_padding(config.get("hud"))
+
+static func read_meter_padding(source: Variant) -> float:
+	var value: Variant = source.get("meter_padding",0) if source is Dictionary else 0
+	if Pack.number(value,0,METER_PADDING_LIMIT):
+		return float(value)
+	push_warning("theme.json hud.meter_padding must be from 0 to %d, using 0"%METER_PADDING_LIMIT)
+	return 0.0
+
+# Optional theme.json "menu": background pictures for the menu pages, the ring
+# pattern, a dim layer, a title picture and the title page illustration.
+# Without the block every menu page draws exactly as before.
+const MENU_PAGES := ["title","new","stages","defeat","dialogue","album","log","settings","save","continue","pause"]
+static var menu: Dictionary = read_menu(config.get("menu"))
+static var warned_pictures: Dictionary = {}
+
+static func read_menu(source: Variant) -> Dictionary:
+	var result := {"backgrounds":{},"dim":0.0,"subtitle":true}
+	if source==null:
+		return result
+	if not source is Dictionary:
+		push_warning("theme.json menu must be an object, ignoring it")
+		return result
+	if source.has("background"):
+		var tex := menu_picture(source.background,"background")
+		if tex:
+			result.background = tex
+	var pages: Variant = source.get("backgrounds",{})
+	if not pages is Dictionary:
+		push_warning("theme.json menu.backgrounds must be an object, ignoring it")
+		pages = {}
+	for page: Variant in pages:
+		if not page in MENU_PAGES:
+			push_warning("theme.json menu.backgrounds.%s must be one of %s, ignoring it"%[str(page),", ".join(MENU_PAGES)])
+			continue
+		var tex := menu_picture(pages[page],"backgrounds."+page)
+		if tex:
+			result.backgrounds[page] = tex
+	for key: String in ["rings","title_subtitle"]:
+		if source.has(key):
+			if source[key] is bool:
+				result["rings" if key=="rings" else "subtitle"] = source[key]
+			else:
+				push_warning("theme.json menu.%s must be true or false, ignoring it"%key)
+	if source.has("dim"):
+		if Pack.number(source.dim,0,1):
+			result.dim = float(source.dim)
+		else:
+			push_warning("theme.json menu.dim must be from 0 to 1, using 0")
+	if source.has("title_logo"):
+		var tex := menu_picture(source.title_logo,"title_logo")
+		if tex:
+			result.title_logo = tex
+	if source.has("title_art"):
+		if source.title_art is bool and not source.title_art:
+			result.title_art = false
+		else:
+			var tex := menu_picture(source.title_art,"title_art")
+			if tex:
+				result.title_art = tex
+	return result
+
+static func menu_picture(value: Variant, key: String) -> Texture2D:
+	var tex: Texture2D = art(value) if value is String and not value.is_empty() else null
+	if not tex:
+		push_warning("theme.json menu.%s must name a UI picture, drawing the default"%key)
+	return tex
+
+# A campaign stage may name its own dialogue background. A missing picture
+# warns once and the theme's menu background is used.
+static func stage_picture(value: Variant) -> Texture2D:
+	if not value is String or value.is_empty():
+		return null
+	var tex := art(value)
+	if not tex and not warned_pictures.has(value):
+		warned_pictures[value] = true
+		push_warning("campaign.json dialogue_background %s is not a UI picture, using the menu background"%value)
+	return tex
+
+# The picture behind a menu page: the stage's own dialogue picture, the
+# page's entry in menu.backgrounds, then menu.background. The log opens from
+# the dialogue page, so it keeps the stage's picture instead of jumping.
+static func menu_background(page: String, stage_picture_name: Variant = null) -> Texture2D:
+	if page in ["dialogue","log"]:
+		var tex := stage_picture(stage_picture_name)
+		if tex:
+			return tex
+	return menu.backgrounds.get(page,menu.get("background"))
+
+# The rings are optional decoration. They stay on without a picture and turn
+# off behind one, unless the theme sets menu.rings.
+static func menu_rings(pictured: bool) -> bool:
+	return menu.get("rings",not pictured)
+
+# The title page's large element pictures fall back to the HUD icons.
+static func title_icon(id: String) -> Texture2D:
+	var tex := art("title_"+id)
+	return tex if tex else icon(id)
+
 # Theme option "hud": {"side_numbers": false} hides the P1/P2 prefix.
 static var side_numbers: bool = read_side_numbers(config.get("hud"))
 

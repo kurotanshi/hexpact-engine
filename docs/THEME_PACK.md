@@ -248,6 +248,32 @@ godot --script res://tools/capture_lighting.gd -- "$PWD/baseline.png" "$PWD/comp
 - `tick`（只用於 `mp`）取代每 10 MP 的刻度線。刻度依 MP 填色的內側寬度定位，並跨過三列量表的高度。
 - 缺少的欄位或找不到的圖片會改畫原本的長條，其他部分照常使用圖片。
 
+`"hud": {"meter_padding": 2}`（0 到 8）在狀態面板最後一列量表下方多留空間，算在面板最多加高 8 像素之內。框住的量表貼著面板底框時可以用它拉開距離。
+
+### 選單背景與標題
+
+`menu` 讓標題、創角、選關、對話、設定等選單頁改用自己的背景圖和標題圖，省略時畫面與舊版完全相同。圖片名稱和 `ornaments` 一樣是 UI 目錄裡的檔名，不含副檔名。
+
+```json
+"menu": {
+  "background": "menu_bg",
+  "backgrounds": {"dialogue": "menu_bg_scroll"},
+  "dim": 0.4,
+  "title_logo": "title_logo"
+}
+```
+
+- `background` 是所有選單頁共用的背景圖。圖片等比放大到蓋滿整個視窗（含加寬或加高的邊距），多出的部分從兩側平均裁掉，不會拉伸也不會露出空白。
+- `backgrounds` 依頁面覆寫背景，鍵可用 `title`、`new`、`stages`、`defeat`、`dialogue`、`album`、`log`、`settings`、`save`、`continue`、`pause`。
+- `rings`：同心圓和放射線不是必要的裝飾。沒有背景圖的頁面照舊畫出來，有背景圖的頁面預設不畫；設 `true` 一律畫，設 `false` 一律不畫。外框細線照常顯示。
+- `dim`（0 到 1，預設 0）在背景圖上疊一層半透明的 `recess` 色，讓文字比較好讀。只在有背景圖的頁面生效。
+- `title_logo` 讓標題頁改畫圖片取代標題文字，圖片等比縮放並置中在標題的位置。
+- `title_subtitle`（預設 `true`）控制標題下方的第二語言副標題，`false` 時不顯示；有 `title_logo` 時圖片會延伸到副標題的位置。
+- `title_art` 取代標題頁左側的主角立繪：填圖片名稱時改畫那張固定插圖（等比縮放在原立繪的範圍內），填 `false` 時不畫。省略時照舊依主角的性別和職業顯示立繪。
+- 標題頁的四象圖示會先找 `title_earth`、`title_water`、`title_fire`、`title_sky`，找不到時沿用 HUD 的 `icon_<元素>`。這樣可以替標題準備大尺寸的版本，不影響 HUD 的小圖示。四象的相剋關係由引擎決定，主題只換圖、名稱和顏色。
+- 戰役的關卡可以用 `dialogue_background` 指定該關對話頁的背景，見 [CAMPAIGN.md](CAMPAIGN.md#建立關卡)。
+- 找不到的圖片或格式錯誤的欄位只發出警告，該項改用原本的畫法。
+
 ### 隱藏陣營編號
 
 `"hud": {"side_numbers": false}` 讓戰鬥介面不顯示 P1、P2：狀態面板、單位資訊卡和開戰設定只顯示名稱，晶石格的歸屬改成陣營色的小方塊，滑鼠提示和戰鬥紀錄改用主角名稱。第三方的稱呼不變。`player_number` 設成空字串也有同樣效果。

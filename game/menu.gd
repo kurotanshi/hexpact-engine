@@ -104,11 +104,16 @@ func _draw() -> void:
 	var margin := position/scale
 	var background := Rect2(-margin,size+2*margin)
 	draw_rect(background,c("recess"))
+	var layers := backdrop()
+	if layers.texture:
+		draw_texture_rect_region(layers.texture,background,cover(layers.texture.get_size(),background.size))
+		if layers.dim>0:
+			draw_rect(background,Color(c("recess"),layers.dim))
 	var center := Vector2(354,372) if game.page in ["title","new","dialogue"] else size/2
 	# Dialogue has no depth buffer. Soften the rings behind the portrait when depth is on.
 	var soften := game.page=="dialogue" and bool(game.prefs.get("depth",true))
 	var rings := 6+ceili(margin.length()/48)
-	for pass_index: int in (5 if soften else 1):
+	for pass_index: int in ((5 if soften else 1) if layers.rings else 0):
 		var shift := Vector2.ZERO if pass_index==0 else Vector2.from_angle((pass_index-1)*TAU/4)*2.4
 		var gain := 1.0 if not soften else (0.42 if pass_index==0 else 0.16)
 		var origin := center+shift
@@ -142,18 +147,51 @@ func _draw() -> void:
 		offset = Vector2.ZERO
 		txt(t(game.notice),400,684,480,16,"accent",true)
 
+# The page's theme picture, whether the rings show and how strong the dim layer is.
+func backdrop() -> Dictionary:
+	var own: Variant = null
+	if game.page in ["dialogue","log"] and game.story:
+		own = Campaign.stages[dialogue_stage()].get("dialogue_background")
+	var tex: Texture2D = Style.menu_background(game.page,own)
+	return {"texture":tex,"rings":Style.menu_rings(tex!=null),"dim":Style.menu.dim if tex else 0.0}
+
+# The part of a picture that fills an area without stretching: the picture is
+# scaled to cover the whole area and the overflow is cut evenly on both sides.
+static func cover(picture: Vector2, area: Vector2) -> Rect2:
+	var factor := maxf(area.x/picture.x,area.y/picture.y)
+	var part := area/factor
+	return Rect2((picture-part)/2,part)
+
+# Draw a picture as large as fits inside a box, centred, keeping its shape.
+func fit(tex: Texture2D, box: Rect2) -> void:
+	var dim := tex.get_size()*minf(box.size.x/tex.get_width(),box.size.y/tex.get_height())
+	draw_texture_rect(tex,Rect2(offset+box.position+(box.size-dim)/2,dim),false,Color(Color.WHITE,alpha))
+
+func dialogue_stage() -> int:
+	return Campaign.stages.size()-1 if game.phase=="ending" else game.story.selected
+
 func illustration(id: String,x: float,y: float,d: float) -> void:
 	var tex := Style.art(id,"portraits")
 	if tex:
 		draw_texture_rect(tex,Rect2(x,y,d*0.8,d),false)
 
 func title() -> void:
-	illustration(Style.hero_id(game.gender,game.job),84,31,657)
-	txt(t("title"),658,135,528,58,"accent",true,"display")
-	var other: String = Style.terms.title[Style.Pack.next_language(game.prefs.lang)]
-	txt(other,658,197,528,23,"mist",true,"display")
+	var hero: Variant = Style.menu.get("title_art")
+	if hero is Texture2D:
+		fit(hero,Rect2(84,31,526,657))
+	elif hero==null:
+		illustration(Style.hero_id(game.gender,game.job),84,31,657)
+	var subtitle: bool = Style.menu.subtitle
+	var logo: Texture2D = Style.menu.get("title_logo")
+	if logo:
+		fit(logo,Rect2(658,100,528,92 if subtitle else 120))
+	else:
+		txt(t("title"),658,135,528,58,"accent",true,"display")
+	if subtitle:
+		var other: String = Style.terms.title[Style.Pack.next_language(game.prefs.lang)]
+		txt(other,658,197,528,23,"mist",true,"display")
 	for i: int in 4:
-		icon(Style.ELEMENTS[i+1],805+i*62,230,46)
+		image(Style.title_icon(Style.ELEMENTS[i+1]),805+i*62,230,46)
 		zone(Rect2(805+i*62,230,46,46),Callable(),Style.terms.elements[game.prefs.lang][i+1]+" · "+t("cycle_title"))
 	var choices := [game.new_game,game.slot_page.bind("continue"),game.fight,game.show_page.bind("settings"),get_tree().quit]
 	for i: int in (5 if OS.has_feature("pc") and not OS.has_feature("web") else 4):
@@ -397,7 +435,7 @@ func dialogue() -> void:
 		image(art,144,75,386)
 	elif art:
 		draw_texture_rect(art,Rect2(98,24,512,640),false)
-	var stage_index := Campaign.stages.size()-1 if game.phase=="ending" else game.story.selected
+	var stage_index := dialogue_stage()
 	var stage: Dictionary = Campaign.stages[stage_index]
 	txt("%02d   /   "%(stage_index+1)+stage.name[game.prefs.lang],642,131,544,29,"accent",true,"display")
 	var bottom := position.y/scale.y

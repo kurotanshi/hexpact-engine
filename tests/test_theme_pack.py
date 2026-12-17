@@ -196,14 +196,36 @@ class ThemeToolsTest(unittest.TestCase):
                                       "height": 10, "inset": True, "gap": 1},
                                "mp": {"fill": "gauge_fill", "tick": "gauge_tick", "crop": True},
                                "hp_timeline": {}, "income": {"fill": "thin"}, "upkeep": {"fill": "thin"}},
-                    "hud": {"side_numbers": False}}
+                    "hud": {"side_numbers": False, "meter_padding": 2}}
             theme.write_text(json.dumps(good))
             self.assertFalse(packs.content(pack, "theme.json")["hud"]["side_numbers"])
             bad = ({"gauges": []}, {"gauges": {"shield": {}}}, {"gauges": {"hp": "fill"}},
                    {"gauges": {"hp": {"fill": 3}}}, {"gauges": {"mp": {"tint": "yes"}}},
                    {"gauges": {"hp": {"margins": [1, 2]}}}, {"gauges": {"hp": {"margins": [0, 0, 0, 300]}}},
                    {"gauges": {"mp": {"height": 0}}}, {"gauges": {"mp": {"height": 40}}},
-                   {"gauges": {"mp": {"inset": 1}}}, {"gauges": {"hp": {"gap": 9}}}, {"hud": []}, {"hud": {"side_numbers": "no"}})
+                   {"gauges": {"mp": {"inset": 1}}}, {"gauges": {"hp": {"gap": 9}}}, {"hud": {"meter_padding": 9}}, {"hud": []}, {"hud": {"side_numbers": "no"}})
+            for entry in bad:
+                theme.write_text(json.dumps(entry))
+                with self.subTest(bad=entry), self.assertRaises(ValueError):
+                    packs.content(pack, "theme.json")
+
+    def test_menu(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            pack = Path(tmp)
+            theme = pack / "theme.json"
+            good = {"menu": {"background": "menu_bg", "backgrounds": {"dialogue": "menu_scroll", "defeat": "menu_ash"},
+                             "rings": False, "dim": 0.4, "title_logo": "title_logo", "title_subtitle": False,
+                             "title_art": False}}
+            theme.write_text(json.dumps(good))
+            self.assertEqual(packs.content(pack, "theme.json")["menu"]["dim"], 0.4)
+            good["menu"]["title_art"] = "title_hero"
+            theme.write_text(json.dumps(good))
+            packs.content(pack, "theme.json")
+            bad = ({"menu": []}, {"menu": {"background": 3}}, {"menu": {"background": ""}},
+                   {"menu": {"backgrounds": []}}, {"menu": {"backgrounds": {"battle": "bg"}}},
+                   {"menu": {"backgrounds": {"title": 1}}}, {"menu": {"rings": "no"}},
+                   {"menu": {"dim": 1.5}}, {"menu": {"dim": "half"}}, {"menu": {"title_logo": None}},
+                   {"menu": {"title_subtitle": 0}}, {"menu": {"title_art": True}}, {"menu": {"title_art": ""}})
             for entry in bad:
                 theme.write_text(json.dumps(entry))
                 with self.subTest(bad=entry), self.assertRaises(ValueError):

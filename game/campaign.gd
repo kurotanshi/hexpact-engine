@@ -62,6 +62,8 @@ static func validation_error() -> String:
 		var problem := adjustment_error(stage)
 		if not problem.is_empty():
 			return "campaign.json "+problem
+		if not stage.get("dialogue_background","") is String:
+			return path+"dialogue_background must name a UI picture"
 		for key: String in ["reinforcements","collectibles","endings"]:
 			if not stage.get(key,[]) is Array:
 				return path+key+" must be an array"

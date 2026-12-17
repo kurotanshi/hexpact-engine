@@ -77,8 +77,9 @@ const METER_GAUGES := ["mp","income","upkeep"]
 const METER_GROWTH := 8
 
 # The MP, income and upkeep bars in a status panel from y 23, each followed
-# by its gap (2 px unless the theme sets one). Taller rows grow the panel by
-# up to METER_GROWTH px and are squeezed to fit beyond that.
+# by its gap (2 px unless the theme sets one), then hud.meter_padding above
+# the bottom. Taller rows grow the panel by up to METER_GROWTH px and are
+# squeezed to fit beyond that.
 func meter_rows() -> Array[Rect2]:
 	var heights: Array[float] = []
 	var gaps := 0.0
@@ -87,7 +88,7 @@ func meter_rows() -> Array[Rect2]:
 		if j<2:
 			gaps += Style.gauge(METER_GAUGES[j]).get("gap",2.0)
 	var total: float = heights[0]+heights[1]+heights[2]
-	var fit := minf(1,maxf(0,26.0+meter_growth()-gaps)/maxf(total,1))
+	var fit := minf(1,maxf(0,26.0+meter_growth()-gaps-Style.meter_padding)/maxf(total,1))
 	var rows: Array[Rect2] = []
 	var y := 23.0
 	for j: int in 3:
@@ -95,9 +96,10 @@ func meter_rows() -> Array[Rect2]:
 		y += heights[j]*fit+Style.gauge(METER_GAUGES[j]).get("gap",2.0)
 	return rows
 
-# Extra panel height for taller themed rows; 0 with today's 26 px of bars.
+# Extra panel height for taller themed rows and the theme's bottom padding
+# (hud.meter_padding); 0 with today's 26 px of bars.
 func meter_growth() -> int:
-	var total := 0.0
+	var total := Style.meter_padding
 	for j: int in 3:
 		total += Style.gauge_height(METER_GAUGES[j])+(Style.gauge(METER_GAUGES[j]).get("gap",2.0) if j<2 else 0.0)
 	return clampi(ceili(total-26),0,METER_GROWTH)
@@ -419,7 +421,10 @@ func hp_bar(x: float,y: float,width: float,u: Unit,after: int,height: float = 8,
 		y += (height-look.height)/2
 		height = look.height
 	var side := Style.side(u.side)
-	var change := c("gain" if after>u.hp else "attack")
+	# A predicted loss is drawn light and pulsing with an attack-coloured edge,
+	# so it shows against either side's colour; a gain stays green.
+	var loss := after<u.hp
+	var change := Color(c("paper"),pulse(0.9)) if loss else c("gain")
 	var low := mini(u.hp,after)
 	var high := maxi(u.hp,after)
 	var inner := gauge_inner(look,Rect2(x,y,width,height))
@@ -429,17 +434,27 @@ func hp_bar(x: float,y: float,width: float,u: Unit,after: int,height: float = 8,
 	if look.is_empty() or look.segments:
 		for i: int in 10:
 			var cell := Rect2(inner.position.x+i*pitch,inner.position.y,maxf(pitch-gap,1),inner.size.y)
+			var changing := i>=low and i<high
 			if look.is_empty():
-				rect(cell.position.x,y,cell.size.x,height,change if i>=low and i<high else (side if i<u.hp else c("recess")))
-			elif i>=low and i<high:
+				if changing and loss:
+					rect(cell.position.x,cell.position.y,cell.size.x,cell.size.y,c("recess"))
+				rect(cell.position.x,cell.position.y,cell.size.x,cell.size.y,change if changing else (side if i<u.hp else c("recess")))
+			elif changing:
 				gauge_part(look,"fill",cell,0,1,change,change,true)
 			else:
 				gauge_part(look,"fill" if i<u.hp else "empty",cell,0,1,side,side if i<u.hp else c("recess"))
+			if changing and loss:
+				loss_edge(cell)
 	else:
 		gauge_part(look,"empty",inner,0,1,side,c("recess"))
 		gauge_part(look,"fill",inner,0,low/10.0,side,side)
 		gauge_part(look,"fill",inner,low/10.0,high/10.0,change,change,true)
+		if loss:
+			loss_edge(Rect2(inner.position.x+inner.size.x*low/10.0,inner.position.y,inner.size.x*(high-low)/10.0,inner.size.y))
 	gauge_frame(look,Rect2(x,y,width,height))
+
+func loss_edge(cell: Rect2) -> void:
+	draw_rect(Rect2(offset+cell.position,cell.size).grow(-0.5),faded(c("attack")),false,1)
 
 func quick_cell() -> Vector2i:
 	var f := game.field
