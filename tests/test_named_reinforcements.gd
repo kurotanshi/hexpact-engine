@@ -213,6 +213,31 @@ func test_battle_screen_lets_the_ally_play_its_named_unit() -> bool:
 	var Style = Battle.Style
 	assert(Style.side(2) == Style.side(0) and Style.side_key(2) == "a" and Style.side(2, false) == Style.side(0, false))
 	assert(Style.side(3) == Style.c("third") and Style.side_key(3) == "third")
+	# #64: the ally's label, no upkeep and no experience for the named unit.
+	assert(ui.side_label(2) == ui.side_label(0) and ui.side_label(3) == ui.term("third_party"))
+	assert(ui.with_side(2, "x") == ui.with_side(0, "x"))
+	assert(ui.hud.upkeep_of(s.units[2]) == 0 and ui.hud.upkeep_of(s.units[3]) == 0)
+	var level: String = ui.hud.level_text(s.units[2])
+	assert(not level.contains(ui.term("experience")) and ui.hud.level_text(s.units[3]).contains(ui.term("experience")))
 	ui.free()
 	drop_officer()
 	return true
+
+func test_third_color_named_unit_keeps_its_color_and_label() -> bool:
+	add_officer()
+	const Battle = preload("../game/battle/battle.gd")
+	var ui := Battle.new()
+	ui.size = Vector2(1280,720)
+	ui._ready()
+	var s := with_parties([guard(1, 3, {"color":"#3fa7d6"})])
+	assert(ui.setup())
+	ui.state = s
+	ui.session = Session.new(s)
+	ui.field.load_board(s, ui.names, true)
+	var Style = Battle.Style
+	var ok: bool = Style.c(Style.side_key(2)) == Color("#3fa7d6") and Style.side(2) == Color("#3fa7d6")
+	ok = ok and ui.side_label(2) == ui.term("third_party") and ui.hud.upkeep_of(s.units[2]) == 0
+	ok = ok and s.units[0].upkeep() == 0 and Style.side_key(0) == "a" and Style.side_key(1) == "b"
+	ui.free()
+	drop_officer()
+	return ok

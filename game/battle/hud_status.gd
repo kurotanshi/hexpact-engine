@@ -396,8 +396,15 @@ func detail_stats(u: Unit,x: float,y: float) -> void:
 			txt("(%+d)"%delta,left+WIDTH-27,top,25,11,"gain" if delta>0 else "b")
 		zone(Rect2(left,top-7,WIDTH,14),Callable(),"%s  %d %+d = %d"%[label,base,delta,base+delta]+"   "+game.tip_line("stats",i))
 
+# Named units never gain experience, so they show the level alone.
 func level_text(u: Unit) -> String:
+	if B.named(u.id):
+		return t("level")+" %d"%u.level
 	return t("level")+" %d   "%u.level+t("experience")+" %d/100"%u.sat
+
+# Third-party units cost nobody MP, so their summon cost and upkeep read 0.
+func upkeep_of(u: Unit) -> int:
+	return 0 if u.side>=2 else u.upkeep()
 
 func right_text(value: String,end: float,y: float,px: int,color: String = "paper") -> void:
 	px = maxi(px,minimum_text_size)
@@ -608,7 +615,7 @@ func quick(y: float) -> void:
 		right_text("%s %d/%d"%[t("mp"),s.mp[u.side],u.stat("max_mp")],328,row,14,"magic")
 	else:
 		txt(t("upkeep"),180,row,90,14,"mist")
-		right_text("%d %s"%[u.upkeep(),t("mp")],328,row,13,"low")
+		right_text("%d %s"%[upkeep_of(u),t("mp")],328,row,13,"low")
 
 func analysis_button(i: int,x: float,y: float,width: float,height: float,id: int = -1) -> void:
 	var label := w("layers",i)

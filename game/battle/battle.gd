@@ -1028,7 +1028,10 @@ func by_cpu(side: int) -> bool:
 
 # "P1", "P2" or the third-party word. Empty when the theme hides side
 # numbers ("hud": {"side_numbers": false}) or leaves player_number empty.
+# A third party in its ally's colors ("color": "side") takes the ally's label.
 func side_label(side: int) -> String:
+	if side>=2 and Style.shown_side(side)<2:
+		side = Style.shown_side(side)
 	if side>=2:
 		return term("third_party")
 	var number := term("player_number")
