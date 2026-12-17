@@ -63,6 +63,9 @@ var fast := false
 var held := false
 var done := false
 var veil := 1.0
+# The flashback tone over the field ("filter"), hidden until a script asks for it.
+var tone: ColorRect
+var tone_values := {"gray":0.0,"sepia":0.0,"vignette":0.0}
 var shaking := 0.0
 var spotlight := ""
 # Shared with the battle settings. Reduced motion holds figures, the ground and
@@ -118,6 +121,15 @@ func _ready() -> void:
 	screen.show_behind_parent = true
 	add_child(screen)
 	screen.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	# Drawn after the field and before the words, so lines keep their colors.
+	tone = ColorRect.new()
+	tone.material = ShaderMaterial.new()
+	tone.material.shader = preload("filter.gdshader")
+	tone.mouse_filter = MOUSE_FILTER_IGNORE
+	tone.show_behind_parent = true
+	tone.visible = false
+	add_child(tone)
+	tone.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	light = State.new()
 	light.board = board
 	light.clock = SceneScript.clock(str(scene.get("clock","")),board.start_time)
@@ -177,8 +189,8 @@ func run() -> void:
 		resize_view()
 	var beats: Array = scene.get("beats",[])
 	var start := 0
-	# Opening camera cuts happen behind the fade.
-	while start<beats.size() and beats[start].get("do")=="camera" and float(beats[start].get("time",1.0))<=0.0:
+	# Opening camera cuts and filters happen behind the fade.
+	while start<beats.size() and beats[start].get("do") in ["camera","filter"] and float(beats[start].get("time",1.0))<=0.0:
 		perform(beats[start])
 		start += 1
 	# A script that opens on black keeps the field hidden from the first frame.
@@ -204,6 +216,8 @@ func perform(beat: Dictionary) -> void:
 			await fade(1.0 if beat.get("to","black")=="black" else 0.0,float(beat.get("time",0.6)))
 		"camera":
 			await camera(beat)
+		"filter":
+			await filter(beat)
 		"enter":
 			await enter(beat)
 		"walk","leave":
@@ -256,6 +270,28 @@ func pause(time: float) -> void:
 	var tween := clip()
 	tween.tween_interval(time)
 	await tween.finished
+
+# Tones the field gray or sepia, with an optional vignette, until the next
+# filter or the end of the scene. "none" brings the colors back.
+func filter(beat: Dictionary) -> void:
+	var to := str(beat.get("to","none"))
+	var strength := float(beat.get("strength",1.0)) if to!="none" else 0.0
+	var goal := {"gray":strength if to=="gray" else 0.0,"sepia":strength if to=="sepia" else 0.0,
+		"vignette":float(beat.get("vignette",0.0)) if to!="none" else 0.0}
+	var start := tone_values.duplicate()
+	var blend := func(f: float) -> void:
+		for key: String in goal:
+			tone_values[key] = lerpf(start[key],goal[key],f)
+			tone.material.set_shader_parameter(key,tone_values[key])
+	tone.visible = true
+	var time := float(beat.get("time",0.6))
+	if instant or time<=0.0:
+		blend.call(1.0)
+	else:
+		var tween := clip()
+		tween.tween_method(blend,0.0,1.0,time)
+		await tween.finished
+	tone.visible = tone_values.values().any(func(v: float) -> bool: return v>0.0)
 
 func fade(to: float, time: float) -> void:
 	var tween := clip()

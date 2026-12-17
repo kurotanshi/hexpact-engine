@@ -45,6 +45,19 @@ class DialogueCheckTest(unittest.TestCase):
         entry = {"id": "x", "when": {"type": "death", "target": "ghost"}, "lines": line}
         self.assertTrue(scenes.check_battle([entry], self.board))
 
+    def test_flashback_filter(self):
+        beats = [{"do": "filter", "to": "sepia", "time": 0, "vignette": 0.5},
+                 {"do": "filter", "to": "gray", "strength": 0.6, "nowait": True},
+                 {"do": "filter", "to": "none"}]
+        self.assertEqual(scenes.check({"beats": beats}, [], self.board), [])
+        self.assertEqual(scenes.direction(beats[0], self.board), "畫面轉為泛黃，四周變暗。")
+        self.assertEqual(scenes.direction(beats[2], self.board), "畫面恢復原色。")
+        for beat in ({"do": "filter"}, {"do": "filter", "to": "blue"}, {"do": "filter", "to": "gray", "time": -1},
+                     {"do": "filter", "to": "gray", "time": "slow"}, {"do": "filter", "to": "gray", "strength": 2},
+                     {"do": "filter", "to": "sepia", "vignette": True}):
+            with self.subTest(beat=beat):
+                self.assertTrue(scenes.check({"beats": [beat]}, [], self.board))
+
     def test_named_third_party_characters(self):
         data = scenes.theme_pack.read(scenes.theme_pack.resolve(scenes.PACK, "maps/ford.json"))
         member = {"creature": "earth_1", "x": 1, "y": 1, "as": "master_05"}

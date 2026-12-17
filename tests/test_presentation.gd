@@ -160,3 +160,32 @@ func test_cutscene_wither_crystal() -> bool:
 	var quiet := scene.clips.is_empty()
 	scene.free()
 	return running and faded and kept and quiet
+
+# Flashback tones (#67): gray, sepia and a vignette over the field, mixed in
+# over the given time and back to the plain colors with "none".
+func test_cutscene_flashback_filter() -> bool:
+	const SceneScript = preload("../game/cutscene/scene_script.gd")
+	var scene := Cutscene.new()
+	scene.board = battle().board
+	scene.size = Vector2(1280,720)
+	(Engine.get_main_loop() as SceneTree).root.add_child(scene)
+	assert(not scene.tone.visible and scene.tone.show_behind_parent and scene.tone.get_index()>0)
+	scene.filter({"do":"filter","to":"sepia","time":0,"vignette":0.5})
+	var material: ShaderMaterial = scene.tone.material
+	var sepia: bool = scene.tone.visible and is_equal_approx(material.get_shader_parameter("sepia"),1.0) and is_equal_approx(material.get_shader_parameter("vignette"),0.5)
+	scene.filter({"do":"filter","to":"gray","time":1.0,"strength":0.6})
+	var running := scene.clips.size()==1
+	for tween: Tween in scene.clips.duplicate():
+		tween.custom_step(0.5)
+	var halfway: bool = is_equal_approx(scene.tone_values.gray,0.3) and is_equal_approx(scene.tone_values.sepia,0.5)
+	for tween: Tween in scene.clips.duplicate():
+		tween.custom_step(0.6)
+	var gray: bool = is_equal_approx(material.get_shader_parameter("gray"),0.6) and is_equal_approx(material.get_shader_parameter("sepia"),0.0) and is_equal_approx(material.get_shader_parameter("vignette"),0.0)
+	scene.filter({"do":"filter","to":"none","time":0})
+	var cleared: bool = not scene.tone.visible and scene.tone_values.values().all(func(v: float) -> bool: return v==0.0)
+	var lines: Array = []
+	var problems := SceneScript.check({"beats":[{"do":"filter","to":"sepia","time":0},{"do":"filter","to":"none"}]},lines,scene.board,{})
+	var refused := SceneScript.check({"beats":[{"do":"filter","to":"blue"},{"do":"filter","to":"gray","time":-1},{"do":"filter","to":"gray","vignette":2}]},lines,scene.board,{})
+	scene.free()
+	return sepia and running and halfway and gray and cleared and problems.is_empty() and refused.size()==3
+

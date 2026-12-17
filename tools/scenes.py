@@ -41,8 +41,9 @@ COMMANDS = {
     "fade": [], "camera": [], "enter": ["who", "at"], "walk": ["who", "to"], "leave": ["who", "to"],
     "face": ["who", "to"], "act": ["who", "motion"], "emote": ["who", "icon"],
     "summon": ["who", "by", "at"], "dismiss": ["who"], "sparkle": ["at"], "shake": [],
-    "wait": ["time"], "say": ["line"], "tide": ["level"], "wither": ["at"],
+    "wait": ["time"], "say": ["line"], "tide": ["level"], "wither": ["at"], "filter": ["to"],
 }
+FILTERS = {"none": "原色", "gray": "灰階", "sepia": "泛黃"}
 PHASES = {"pre": "戰前", "post": "戰後", "defeat": "敗北"}
 STORY = theme_pack.content(PACK, "story.json") if theme_pack.resolve(PACK, "story.json").is_file() else {}
 OUTCOMES = ("won", "lost")
@@ -440,6 +441,14 @@ def check(scene, lines, board):
         elif kind == "fade":
             if beat.get("to", "black") not in ("black", "clear"):
                 errors.append(f"{tag}: fade goes to black or clear")
+        elif kind == "filter":
+            if beat["to"] not in FILTERS:
+                errors.append(f"{tag}: filter goes to none, gray or sepia")
+            if not amount(beat.get("time", 0.6), float("inf")):
+                errors.append(f"{tag}: time must be a number from 0")
+            for key in ("strength", "vignette"):
+                if not amount(beat.get(key, 0.0), 1.0):
+                    errors.append(f"{tag}: {key} must be from 0 to 1")
     if expected != len(lines):
         errors.append(f"uses {expected} of {len(lines)} lines")
     occupied = {}
@@ -479,6 +488,10 @@ def target(value, board):
     return f"格位 ({p[0]},{p[1]})"
 
 
+def amount(value, most):
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and 0 <= value <= most
+
+
 def direction(beat, board):
     kind = beat["do"]
     who = display(beat.get("who", ""))
@@ -513,6 +526,10 @@ def direction(beat, board):
         return f"{target(beat['at'], board)}的{CRYSTAL}褪成灰白。"
     if kind == "fade":
         return "畫面轉暗。" if beat.get("to", "black") == "black" else "畫面亮起。"
+    if kind == "filter":
+        if beat["to"] == "none":
+            return "畫面恢復原色。"
+        return f"畫面轉為{FILTERS.get(beat['to'], beat['to'])}{'，四周變暗' if beat.get('vignette') else ''}。"
     return ""
 
 
@@ -527,7 +544,7 @@ def render(scripts):
         f"腳本格式：每關一個 `themes/{PACK.name}/scenes/stage_XX.json`，內含 `pre`（戰前）與 `post`（戰後）。"
         "每段有 `clock`（光線時刻）、`cast`（開場站位與朝向）與依序執行的 `beats`。"
         "指令有 fade、camera、enter、walk、leave、face、act（attack／cast／hit）、emote、summon、dismiss、"
-        "sparkle、shake、wait、say、tide、wither；`say` 以 `line` 序號引用對話檔，每句恰好用一次且照順序；"
+        "sparkle、shake、wait、say、tide、wither、filter（none／gray／sepia）；`say` 以 `line` 序號引用對話檔，每句恰好用一次且照順序；"
         f"加上 `nowait` 的指令和下一步同時進行。畫面轉暗時台詞照樣顯示在黑幕上，可用來交代換場。{ADVISOR}{presence}座標是地圖格位 [x, y]。",
         "",
     ]
