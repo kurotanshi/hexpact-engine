@@ -274,6 +274,8 @@ def check_gauges(path, data):
     hud = data.get("hud")
     if hud is not None and (not isinstance(hud, dict) or not isinstance(hud.get("side_numbers", True), bool)):
         raise ValueError(f"{path}: hud must be an object and hud.side_numbers true or false")
+    if hud is not None and not finite(hud.get("meter_padding", 0), 0, 8):
+        raise ValueError(f"{path}: hud.meter_padding must be from 0 to 8")
 
 
 def content(pack, file):

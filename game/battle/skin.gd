@@ -175,6 +175,18 @@ static func gauge(kind: String) -> Dictionary:
 		return look
 	return gauges.get(kind,{})
 
+# Theme option "hud": {"meter_padding": 2} adds room under the status
+# panel's last gauge row, inside the panel's growth limit.
+const METER_PADDING_LIMIT := 8
+static var meter_padding: float = read_meter_padding(config.get("hud"))
+
+static func read_meter_padding(source: Variant) -> float:
+	var value: Variant = source.get("meter_padding",0) if source is Dictionary else 0
+	if Pack.number(value,0,METER_PADDING_LIMIT):
+		return float(value)
+	push_warning("theme.json hud.meter_padding must be from 0 to %d, using 0"%METER_PADDING_LIMIT)
+	return 0.0
+
 # Theme option "hud": {"side_numbers": false} hides the P1/P2 prefix.
 static var side_numbers: bool = read_side_numbers(config.get("hud"))
 

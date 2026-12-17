@@ -1,7 +1,8 @@
 extends "hud_status.gd"
 
-const VISIBLE_ROWS := 4
-const ROW_HEIGHT := 93
+# Three roomy summon cards with scrolling read better than four packed ones.
+const VISIBLE_ROWS := 3
+const ROW_HEIGHT := 124
 
 func target_type(e: Dictionary) -> int:
 	if e.mode==5:
@@ -175,37 +176,38 @@ func summons() -> void:
 		var reason := game.reason(id) if interactive else ""
 		var ok := reason==""
 		plate(Rect2(11,y,515,ROW_HEIGHT-2),"button")
-		portrait(id,false,17,y+5,44)
-		icon(["clock","day","night"][row.cycle],193,y+2,18)
-		icon("move_"+Style.MOVES[row.movement],213,y+2,18)
-		txt(game.names[id].name[game.lang],69,y+12,124,14,"paper")
+		portrait(id,false,17,y+8,44)
+		icon(["clock","day","night"][row.cycle],193,y+7,18)
+		icon("move_"+Style.MOVES[row.movement],213,y+7,18)
+		txt(game.names[id].name[game.lang],69,y+16,124,14,"paper")
 		for j: int in 6:
 			var value: int = row.move if j==5 else row.levels[0][STAT_KEYS[j]]
 			var column := j%3
 			var left: int = [69,220,320][column]
-			txt(w("stat_names",j)+" "+str(value),left,y+30+j/3*16,[150,98,106][column],11)
-		txt(Style.trajectory(B.basics[row.basic],game.lang),17,y+62,228,11,"mist")
+			txt(w("stat_names",j)+" "+str(value),left,y+40+j/3*20,[150,98,106][column],12)
+		# The reach and skill line keeps to the text column, clear of the portrait.
+		txt(Style.trajectory(B.basics[row.basic],game.lang),69,y+82,176,12,"mist")
 		if row.skill!=null:
 			var spell: Dictionary = B.spells[row.skill]
 			var skill: String = game.names[id].skill_name[game.lang]+" "+w("kinds",spell.kind)+" %d%s"%[spell.mp,t("mp")]
-			txt(skill,252,y+62,264,11,"mist")
-		txt("%d %s"%[row.summon_mp,t("mp")],422,y+15,96,15,"move",true)
-		txt(t("upkeep")+" %d"%row.upkeep,422,y+39,96,12,"upkeep",true)
+			txt(skill,252,y+82,264,12,"mist")
+		txt("%d %s"%[row.summon_mp,t("mp")],422,y+18,96,15,"move",true)
+		txt(t("upkeep")+" %d"%row.upkeep,422,y+44,96,12,"upkeep",true)
 		var element := Style.ELEMENTS.find(row.element)
-		icon(row.element,17,y+69,18)
-		txt(w("elements",element),40,y+78,64,12,"paper")
-		txt(matchup(element),106,y+78,240,12,"paper")
+		icon(row.element,17,y+96,18)
+		txt(w("elements",element),40,y+105,64,12,"paper")
+		txt(matchup(element),106,y+105,240,12,"paper")
 		var strong: int = enemies.get(Combat.beats(element),0)
 		var weak: int = enemies.get(Combat.beats(element,true),0)
 		if strong+weak>0:
-			txt(t("on_field"),353,y+78,66,11,"mist")
+			txt(t("on_field"),353,y+105,66,12,"mist")
 			if strong:
-				txt(BADGES.strong+str(strong),423,y+78,42,12,"move")
+				txt(BADGES.strong+str(strong),423,y+105,42,12,"move")
 			if weak:
-				txt(BADGES.weak+str(weak),469,y+78,42,12,"b")
+				txt(BADGES.weak+str(weak),469,y+105,42,12,"b")
 		if not ok:
 			rect(11,y,515,ROW_HEIGHT-2,Color(c("recess"),0.58))
-			txt(reason,264,y+12,142,11,"b",true)
+			txt(reason,264,y+16,142,11,"b",true)
 		zone(Rect2(11,y,515,ROW_HEIGHT-2),game.choose.bind("summon",id) if ok else Callable(),w("elements",element)+" · "+w("cycle",row.cycle)+" · "+w("movement",row.movement)+" · "+t("hourly_cost")+" %d"%row.upkeep+"\n"+(reason if not ok else game.tip("summon")),"summon",id)
 	if summon_list.size()>VISIBLE_ROWS:
 		var step := float(ROW_HEIGHT*VISIBLE_ROWS)/summon_list.size()

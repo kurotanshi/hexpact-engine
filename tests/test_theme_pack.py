@@ -196,14 +196,14 @@ class ThemeToolsTest(unittest.TestCase):
                                       "height": 10, "inset": True, "gap": 1},
                                "mp": {"fill": "gauge_fill", "tick": "gauge_tick", "crop": True},
                                "hp_timeline": {}, "income": {"fill": "thin"}, "upkeep": {"fill": "thin"}},
-                    "hud": {"side_numbers": False}}
+                    "hud": {"side_numbers": False, "meter_padding": 2}}
             theme.write_text(json.dumps(good))
             self.assertFalse(packs.content(pack, "theme.json")["hud"]["side_numbers"])
             bad = ({"gauges": []}, {"gauges": {"shield": {}}}, {"gauges": {"hp": "fill"}},
                    {"gauges": {"hp": {"fill": 3}}}, {"gauges": {"mp": {"tint": "yes"}}},
                    {"gauges": {"hp": {"margins": [1, 2]}}}, {"gauges": {"hp": {"margins": [0, 0, 0, 300]}}},
                    {"gauges": {"mp": {"height": 0}}}, {"gauges": {"mp": {"height": 40}}},
-                   {"gauges": {"mp": {"inset": 1}}}, {"gauges": {"hp": {"gap": 9}}}, {"hud": []}, {"hud": {"side_numbers": "no"}})
+                   {"gauges": {"mp": {"inset": 1}}}, {"gauges": {"hp": {"gap": 9}}}, {"hud": {"meter_padding": 9}}, {"hud": []}, {"hud": {"side_numbers": "no"}})
             for entry in bad:
                 theme.write_text(json.dumps(entry))
                 with self.subTest(bad=entry), self.assertRaises(ValueError):

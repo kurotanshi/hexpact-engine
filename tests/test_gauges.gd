@@ -8,9 +8,22 @@ const RECORDER := """extends "res://game/battle/hud.gd"
 var texts: Array[String] = []
 var pictures: Array = []
 var cells: Array[Rect2] = []
+var lines: Array = []
+var recording := false
+var fills: Array[Color] = []
+var edges := 0
 func txt(value: String, x: float, y: float, width: float, px: int = 13, color: String = "paper", center: bool = false, role: String = "body") -> void:
 	texts.append(value)
+	lines.append([value,x,y,px])
 	super(value,x,y,width,px,color,center,role)
+func rect(x: float, y: float, w: float, h: float, color: Color) -> void:
+	if recording:
+		fills.append(color)
+	super(x,y,w,h,color)
+func loss_edge(cell: Rect2) -> void:
+	if recording:
+		edges += 1
+	super(cell)
 func gauge_part(look: Dictionary, key: String, area: Rect2, from: float, to: float, tint: Color, plain: Color, force: bool = false) -> void:
 	if look.get(key) and to>from:
 		pictures.append([look[key],force])
@@ -211,4 +224,71 @@ func test_hidden_side_numbers() -> bool:
 	ok = ok and Style.numbered_wins(false).size()==2
 	ui.free()
 	Style.side_numbers = true
+	return ok
+
+# #59: summon cards get room, a red side's HP loss shows, and the status
+# panel can keep padding under its last gauge row.
+func test_summon_cards_have_room() -> bool:
+	var ui := drawn_battle()
+	for cell: Vector2i in ui.commands:
+		if cell!=ui.actor.pos and ui.commands[cell].any(func(cmd: Dictionary) -> bool: return cmd.kind=="summon"):
+			ui.select_cell(cell)
+			break
+	ui.change(Battle.Phase.SUMMON)
+	await frames()
+	var hud: Variant = ui.hud
+	if hud.summon_list.is_empty():
+		ui.free()
+		return false
+	var id: String = hud.summon_list[0]
+	var reach := Battle.Style.trajectory(Battle.B.basics[Battle.B.creatures[id].basic],ui.lang)
+	var found: Array = hud.lines.filter(func(entry: Array) -> bool: return entry[0]==reach)
+	var stats: Array = hud.lines.filter(func(entry: Array) -> bool: return entry[0].begins_with(ui.word("stat_names",0)+" "))
+	var line: Array = found[0] if not found.is_empty() else ["",0,0,0]
+	var ok: bool = hud.VISIBLE_ROWS*hud.ROW_HEIGHT<=372 and hud.ROW_HEIGHT>=120 and line[1]>=69 and line[3]>=12
+	# Rows in a card sit at least 18 px apart, and stats use 12 px text.
+	ok = ok and stats.size()>=1 and stats[0][3]>=12 and line[2]-stats[0][2]>=18*2
+	ui.free()
+	return ok
+
+func test_red_side_hp_loss_is_marked() -> bool:
+	var ui := drawn_battle()
+	var hud: Variant = ui.hud
+	var red: Variant = ui.state.units[1]
+	red.hp = 8
+	var draw := func() -> void:
+		hud.offset = Vector2.ZERO
+		hud.fills.clear()
+		hud.edges = 0
+		hud.recording = true
+		hud.hp_bar(0,0,100,red,5)
+		hud.recording = false
+	hud.draw.connect(draw)
+	await frames()
+	hud.draw.disconnect(draw)
+	var attack := Battle.Style.c("attack")
+	var side := Battle.Style.side(1)
+	# Three lost cells: light, not the attack colour, each with an edge.
+	var light: Array = hud.fills.filter(func(color: Color) -> bool: return color.v>0.9 and color.s<0.2)
+	var ok: bool = hud.edges==3 and light.size()==3 and not hud.fills.has(attack) and hud.fills.count(side)==5
+	ui.free()
+	return ok
+
+func test_meter_padding() -> bool:
+	var ui := Battle.new()
+	ui.size = Vector2(1280,720)
+	ui._ready()
+	var hud: Variant = ui.hud
+	var saved_pad: float = Style.meter_padding
+	var saved: Dictionary = Style.gauges
+	var ok: bool = Style.read_meter_padding({"meter_padding":2})==2 and Style.read_meter_padding(null)==0 and Style.read_meter_padding({"meter_padding":20})==0
+	# Today the last row clears the bottom by 3 px; 2 px of padding makes it 5.
+	ok = ok and 52+hud.meter_growth()-hud.meter_rows()[2].end.y==3
+	Style.meter_padding = 2
+	ok = ok and hud.meter_growth()==2 and 52+hud.meter_growth()-hud.meter_rows()[2].end.y==5
+	Style.gauges = Style.read_gauges(TARGET)
+	ok = ok and hud.meter_growth()==6 and 52+hud.meter_growth()-hud.meter_rows()[2].end.y==5
+	Style.gauges = saved
+	Style.meter_padding = saved_pad
+	ui.free()
 	return ok
