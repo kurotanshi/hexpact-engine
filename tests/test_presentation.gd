@@ -202,9 +202,25 @@ func test_cutscene_flashback_filter() -> bool:
 	var gray: bool = is_equal_approx(material.get_shader_parameter("gray"),0.6) and is_equal_approx(material.get_shader_parameter("sepia"),0.0) and is_equal_approx(material.get_shader_parameter("vignette"),0.0)
 	scene.filter({"do":"filter","to":"none","time":0})
 	var cleared: bool = not scene.tone.visible and scene.tone_values.values().all(func(v: float) -> bool: return v==0.0)
+	# "dialogue" moves the tone over the scene's own drawing, still under the controls.
+	scene.filter({"do":"filter","to":"gray","time":0,"dialogue":true})
+	var whole: bool = not scene.tone.show_behind_parent and scene.tone.get_index()<scene.controls.get_index()
+	scene.filter({"do":"filter","to":"sepia","time":0})
+	whole = whole and scene.tone.show_behind_parent
 	var lines: Array = []
 	var problems := SceneScript.check({"beats":[{"do":"filter","to":"sepia","time":0},{"do":"filter","to":"none"}]},lines,scene.board,{})
-	var refused := SceneScript.check({"beats":[{"do":"filter","to":"blue"},{"do":"filter","to":"gray","time":-1},{"do":"filter","to":"gray","vignette":2}]},lines,scene.board,{})
+	var refused := SceneScript.check({"beats":[{"do":"filter","to":"blue"},{"do":"filter","to":"gray","time":-1},{"do":"filter","to":"gray","vignette":2},{"do":"filter","to":"gray","dialogue":"yes"}]},lines,scene.board,{})
 	scene.free()
-	return sepia and running and halfway and gray and cleared and problems.is_empty() and refused.size()==3
+	return sepia and running and halfway and gray and cleared and whole and problems.is_empty() and refused.size()==4
 
+# The button row moved to its own node above the tone; clicks still reach it.
+func test_cutscene_controls_above_tone() -> bool:
+	var scene := Cutscene.new()
+	scene.board = battle().board
+	scene.size = Vector2(1280,720)
+	(Engine.get_main_loop() as SceneTree).root.add_child(scene)
+	var above: bool = scene.controls.get_index()>scene.tone.get_index() and not scene.controls.show_behind_parent and scene.controls.mouse_filter==Control.MOUSE_FILTER_IGNORE
+	scene.controls.zones.append({"rect":Rect2(1000,18,150,40),"callback":scene.skip})
+	var wired: bool = scene.hit(Vector2(1050,30)).callback==Callable(scene,"skip") and scene.hit(Vector2(640,400)).is_empty()
+	scene.free()
+	return above and wired

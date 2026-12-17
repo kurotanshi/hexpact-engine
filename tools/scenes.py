@@ -449,6 +449,8 @@ def check(scene, lines, board):
             for key in ("strength", "vignette"):
                 if not amount(beat.get(key, 0.0), 1.0):
                     errors.append(f"{tag}: {key} must be from 0 to 1")
+            if not isinstance(beat.get("dialogue", False), bool):
+                errors.append(f"{tag}: dialogue must be true or false")
     if expected != len(lines):
         errors.append(f"uses {expected} of {len(lines)} lines")
     occupied = {}
@@ -529,7 +531,8 @@ def direction(beat, board):
     if kind == "filter":
         if beat["to"] == "none":
             return "畫面恢復原色。"
-        return f"畫面轉為{FILTERS.get(beat['to'], beat['to'])}{'，四周變暗' if beat.get('vignette') else ''}。"
+        whole = "連同對話框" if beat.get("dialogue") else ""
+        return f"畫面{whole}轉為{FILTERS[beat['to']]}{'，四周變暗' if beat.get('vignette') else ''}。"
     return ""
 
 

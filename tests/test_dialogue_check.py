@@ -52,10 +52,13 @@ class DialogueCheckTest(unittest.TestCase):
         self.assertEqual(scenes.check({"beats": beats}, [], self.board), [])
         self.assertEqual(scenes.direction(beats[0], self.board), "畫面轉為泛黃，四周變暗。")
         self.assertEqual(scenes.direction(beats[2], self.board), "畫面恢復原色。")
+        whole = {"do": "filter", "to": "gray", "dialogue": True}
+        self.assertEqual(scenes.check({"beats": [whole]}, [], self.board), [])
+        self.assertEqual(scenes.direction(whole, self.board), "畫面連同對話框轉為灰階。")
         for beat in ({"do": "filter"}, {"do": "filter", "to": "blue"}, {"do": "filter", "to": ["sepia"]},
                      {"do": "filter", "to": "gray", "time": -1},
                      {"do": "filter", "to": "gray", "time": "slow"}, {"do": "filter", "to": "gray", "strength": 2},
-                     {"do": "filter", "to": "sepia", "vignette": True}):
+                     {"do": "filter", "to": "sepia", "vignette": True}, {"do": "filter", "to": "gray", "dialogue": 1}):
             with self.subTest(beat=beat):
                 self.assertTrue(scenes.check({"beats": [beat]}, [], self.board))
 
