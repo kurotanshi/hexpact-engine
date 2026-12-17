@@ -42,7 +42,7 @@ COMMANDS = {
     "face": ["who", "to"], "act": ["who", "motion"], "emote": ["who", "icon"],
     "summon": ["who", "by", "at"], "dismiss": ["who"], "sparkle": ["at"], "shake": [],
     "wait": ["time"], "say": ["line"], "tide": ["level"], "wither": ["at"], "filter": ["to"],
-    "weather": ["to"],
+    "weather": ["to"], "place": ["id", "image", "at"], "slide": ["id", "to"], "remove": ["id"],
 }
 FILTERS = {"none": "原色", "gray": "灰階", "sepia": "泛黃"}
 WEATHER = {"none": "放晴", "rain": "下起雨來", "snow": "飄起雪來", "fog": "起了霧"}
@@ -85,6 +85,12 @@ class Board:
             for member in team.get("units", []) if isinstance(team, dict) and isinstance(team.get("units"), list) else []:
                 if isinstance(member, dict) and isinstance(member.get("as"), str):
                     self.placed.append(member["as"])
+        # Objects standing on the map from the start (#73); the game warns about the rest.
+        self.objects = {}
+        for entry in data.get("objects", []) if isinstance(data.get("objects"), list) else []:
+            if isinstance(entry, dict) and not object_problem(self, entry, cell(entry.get("face")) if "face" in entry else None) \
+                    and entry["id"] not in self.objects and isinstance(entry.get("battle", False), bool):
+                self.objects[entry["id"]] = placed_object(entry, cell(entry.get("face")))
 
     def contains(self, p):
         return 0 <= p[0] < self.width and 0 <= p[1] < self.height
@@ -129,6 +135,62 @@ def route(board, actor, a, b):
                 return path[::-1]
             queue.append(n)
     return None
+
+
+OBJECT_FACING = 3
+MOST_CELLS = 8
+
+
+def hex_direction(a, b):
+    v = (2 * b[0] + (b[1] & 1) - 2 * a[0] - (a[1] & 1), b[1] - a[1])
+    best, result = -1, 0
+    for i, step in enumerate(STEPS):
+        score = v[0] * step[0] + 3 * v[1] * step[1]
+        if score > best:
+            best, result = score, i
+    return result
+
+
+def facing_to(a, goal):
+    return OBJECT_FACING if goal is None or goal == a else hex_direction(a, goal)
+
+
+def span(a, size, facing):
+    cells = [a]
+    while len(cells) < size:
+        cells.append(neighbor(cells[-1], facing))
+    return cells
+
+
+def object_size(value):
+    return value if type(value) is int and 1 <= value <= MOST_CELLS else 0
+
+
+def object_problem(board, entry, goal):
+    """Mirrors StageObject.problem in game/battle/stage_object.gd."""
+    if not isinstance(entry.get("id"), str) or not entry["id"]:
+        return "needs an id"
+    image = entry.get("image")
+    if not isinstance(image, str) or not image or not theme_pack.resolve(PACK, image).is_file():
+        return "image must be a picture in the pack"
+    a = cell(entry.get("at"))
+    if a is None or not board.contains(a):
+        return "at must be a cell on the board"
+    size = object_size(entry.get("cells", 1))
+    if not size:
+        return f"cells must be a whole number from 1 to {MOST_CELLS}"
+    if "face" in entry and (goal is None or not board.contains(goal)):
+        return "face must be a cell on the board or someone on stage"
+    if not all(board.contains(p) for p in span(a, size, facing_to(a, goal))):
+        return "the object does not fit on the board"
+    return ""
+
+
+def placed_object(entry, goal):
+    a = cell(entry["at"])
+    size = object_size(entry.get("cells", 1))
+    facing = facing_to(a, goal)
+    return {"cells": size, "facing": facing, "middle": span(a, size, facing)[size // 2]}
 
 
 def cell(value):
@@ -346,9 +408,11 @@ def check(scene, lines, board):
         else:
             here[actor] = p
 
+    things = {name: dict(entry) for name, entry in board.objects.items()}
+
     def place(tag, value):
         if isinstance(value, str):
-            if value not in here:
+            if value not in here and value not in things:
                 errors.append(f"{tag}: {value} is not on stage")
             return
         if cell(value) is None or not board.contains(cell(value)):
@@ -453,6 +517,36 @@ def check(scene, lines, board):
                     errors.append(f"{tag}: {key} must be from 0 to 1")
             if not isinstance(beat.get("dialogue", False), bool):
                 errors.append(f"{tag}: dialogue must be true or false")
+        elif kind == "place":
+            name = beat["id"]
+            goal = cell(beat.get("face"))
+            if isinstance(beat.get("face"), str):
+                goal = things[beat["face"]]["middle"] if beat["face"] in things else here.get(beat["face"])
+            if isinstance(name, str) and (name in things or name in here or cast_member(name) or name in CREATURES
+                                          or name in ("hero", "advisor", "narrator")):
+                errors.append(f"{tag}: {name} is already a name on stage")
+                continue
+            problem = object_problem(board, beat, goal)
+            if problem:
+                errors.append(f"{tag}: {problem}")
+                continue
+            things[name] = placed_object(beat, goal)
+        elif kind == "slide":
+            name = beat["id"]
+            if name not in things:
+                errors.append(f"{tag}: {name} is not placed")
+                continue
+            goal = cell(beat["to"])
+            thing = things[name]
+            if goal is None or not all(board.contains(p) for p in span(goal, thing["cells"], thing["facing"])):
+                errors.append(f"{tag}: {name} does not fit there")
+            else:
+                thing["middle"] = span(goal, thing["cells"], thing["facing"])[thing["cells"] // 2]
+            if not amount(beat.get("time", 1.0), float("inf")):
+                errors.append(f"{tag}: time must be a number from 0")
+        elif kind == "remove":
+            if things.pop(beat["id"], None) is None:
+                errors.append(f"{tag}: {beat['id']} is not placed")
         elif kind == "weather":
             if not isinstance(beat["to"], str) or beat["to"] not in WEATHER:
                 errors.append(f"{tag}: weather goes to none, rain, snow or fog")
@@ -542,6 +636,12 @@ def direction(beat, board):
             return "畫面恢復原色。"
         whole = "連同對話框" if beat.get("dialogue") else ""
         return f"畫面{whole}轉為{FILTERS[beat['to']]}{'，四周變暗' if beat.get('vignette') else ''}。"
+    if kind == "place":
+        return f"「{beat['id']}」出現在{target(beat['at'], board)}。"
+    if kind == "slide":
+        return f"「{beat['id']}」移向{target(beat['to'], board)}。"
+    if kind == "remove":
+        return f"「{beat['id']}」被移走。"
     if kind == "weather":
         return f"{'天氣' if beat['to'] == 'none' else ''}{WEATHER[beat['to']]}。"
     return ""
@@ -558,7 +658,7 @@ def render(scripts):
         f"腳本格式：每關一個 `themes/{PACK.name}/scenes/stage_XX.json`，內含 `pre`（戰前）與 `post`（戰後）。"
         "每段有 `clock`（光線時刻）、`cast`（開場站位與朝向）與依序執行的 `beats`。"
         "指令有 fade、camera、enter、walk、leave、face、act（attack／cast／hit）、emote、summon、dismiss、"
-        "sparkle、shake、wait、say、tide、wither、filter（none／gray／sepia）、weather（none／rain／snow／fog）；`say` 以 `line` 序號引用對話檔，每句恰好用一次且照順序；"
+        "sparkle、shake、wait、say、tide、wither、filter（none／gray／sepia）、weather（none／rain／snow／fog）、place／slide／remove（場上物件）；`say` 以 `line` 序號引用對話檔，每句恰好用一次且照順序；"
         f"加上 `nowait` 的指令和下一步同時進行。畫面轉暗時台詞照樣顯示在黑幕上，可用來交代換場。{ADVISOR}{presence}座標是地圖格位 [x, y]。",
         "",
     ]

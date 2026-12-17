@@ -11,6 +11,7 @@ const Piece = preload("piece.gd")
 const Style = preload("skin.gd")
 const Scenery = preload("scenery.gd")
 const Weather = preload("weather.gd")
+const StageObject = preload("stage_object.gd")
 # The theme's scenery sets. A board names its set in board.scenery.
 static var SETS: Dictionary = Style.Pack.scenery()
 static var INK := Style.c("ink")
@@ -174,6 +175,12 @@ func load_board(s: State, names: Dictionary, showcase: bool) -> void:
 	land.instant = instant
 	view.add_child(land)
 	land.build(s.board,tiles,look)
+	# Map objects marked for the battle stand as decoration and block nothing.
+	for entry: Dictionary in StageObject.read(s.board):
+		if entry.get("battle",false):
+			var thing := StageObject.new()
+			thing.setup(s.board,entry,StageObject.facing_to(StageObject.cell(entry.at),StageObject.cell(entry.get("face"))))
+			land.add_child(thing)
 	backdrop = Scenery.new()
 	backdrop.decor = decor
 	view.add_child(backdrop)

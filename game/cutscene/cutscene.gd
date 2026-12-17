@@ -17,6 +17,7 @@ const Piece = preload("../battle/piece.gd")
 const Scenery = preload("../battle/scenery.gd")
 const Field = preload("../battle/field.gd")
 const Weather = preload("../battle/weather.gd")
+const StageObject = preload("../battle/stage_object.gd")
 # Height of the button row (log, auto, fast, skip) across the top.
 const CONTROLS := 64.0
 
@@ -53,6 +54,8 @@ var last_camera := Transform3D()
 var last_view := Vector2i.ZERO
 var close: float
 var actors: Dictionary = {}
+# Placed objects by id: the map's own and any a "place" beat added.
+var things: Dictionary = {}
 var ghosts: Array[Piece] = []
 var emotes: Array[Dictionary] = []
 var line: Dictionary = {}
@@ -170,6 +173,8 @@ func _ready() -> void:
 	resized.connect(resize_view)
 	resize_view()
 	make_advisor_sprite()
+	for entry: Dictionary in StageObject.read(board):
+		add_thing(entry,StageObject.facing_to(StageObject.cell(entry.at),StageObject.cell(entry.get("face"))))
 	var cast: Dictionary = scene.get("cast",{})
 	for id: String in cast:
 		var entry: Dictionary = cast[id]
@@ -236,6 +241,12 @@ func perform(beat: Dictionary) -> void:
 			await filter(beat)
 		"weather":
 			await change_weather(beat)
+		"place":
+			await place_thing(beat)
+		"slide":
+			await slide_thing(beat)
+		"remove":
+			await remove_thing(str(beat.id))
 		"enter":
 			await enter(beat)
 		"walk","leave":
@@ -442,6 +453,8 @@ func present(id: String) -> bool:
 
 func cell_of(value: Variant) -> Vector2i:
 	if value is String:
+		if things.has(value):
+			return things[value].middle()
 		return actors[value].cell if actors.has(value) else SceneScript.NONE
 	return SceneScript.cell(value)
 
@@ -449,6 +462,8 @@ func spot(value: Variant) -> Vector3:
 	if value is String and actors.has(value):
 		var piece: Piece = actors[value].piece
 		return piece.position
+	if value is String and things.has(value):
+		return things[value].position
 	return Grid.center(board,SceneScript.cell(value))
 
 func turn(id: String, toward: Variant) -> void:
@@ -459,6 +474,52 @@ func turn(id: String, toward: Variant) -> void:
 	actor.facing = Hex.direction(actor.cell,goal)
 	var piece: Piece = actor.piece
 	piece.face(actor.facing,lens.sign_x)
+
+# --- Objects (#73) -----------------------------------------------------------
+
+func add_thing(entry: Dictionary, toward: int) -> StageObject:
+	if things.has(entry.id):
+		var old: StageObject = things[entry.id]
+		old.queue_free()
+	var thing := StageObject.new()
+	thing.setup(board,entry,toward)
+	land.add_child(thing)
+	things[entry.id] = thing
+	return thing
+
+func place_thing(beat: Dictionary) -> void:
+	var from := SceneScript.cell(beat.at)
+	var thing := add_thing(beat,StageObject.facing_to(from,cell_of(beat.face)) if beat.has("face") else StageObject.FACING)
+	thing.modulate.a = 0.0
+	var tween := clip()
+	tween.tween_method(func(a: float) -> void: if is_instance_valid(thing): thing.modulate.a = a,0.0,1.0,0.35)
+	await tween.finished
+
+# A straight move of the whole object, for an arrival, a departure or a crash.
+func slide_thing(beat: Dictionary) -> void:
+	var thing: StageObject = things[str(beat.id)]
+	var from := thing.position
+	var goal := SceneScript.cell(beat.to)
+	thing.at = goal
+	var end := thing.spot(board,goal)
+	var time := float(beat.get("time",1.0))
+	if instant or time<=0.0:
+		thing.position = end
+		return
+	var tween := clip()
+	tween.tween_method(func(t: float) -> void: if is_instance_valid(thing): thing.position = from.lerp(end,t),0.0,1.0,time)
+	await tween.finished
+
+func remove_thing(id: String) -> void:
+	if not things.has(id):
+		return
+	var thing: StageObject = things[id]
+	things.erase(id)
+	var tween := clip()
+	tween.tween_method(func(a: float) -> void: if is_instance_valid(thing): thing.modulate.a = a,1.0,0.0,0.4)
+	await tween.finished
+	if is_instance_valid(thing):
+		thing.queue_free()
 
 func enter(beat: Dictionary) -> void:
 	var actor := spawn(str(beat.who),SceneScript.cell(beat.at))
