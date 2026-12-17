@@ -45,6 +45,18 @@ class DialogueCheckTest(unittest.TestCase):
         entry = {"id": "x", "when": {"type": "death", "target": "ghost"}, "lines": line}
         self.assertTrue(scenes.check_battle([entry], self.board))
 
+    def test_named_third_party_characters(self):
+        data = scenes.theme_pack.read(scenes.theme_pack.resolve(scenes.PACK, "maps/ford.json"))
+        member = {"creature": "earth_1", "x": 1, "y": 1, "as": "master_05"}
+        data = dict(data, third_parties=[{"allied_with": 0, "units": [member]}])
+        with patch.object(scenes.theme_pack, "read", return_value=data):
+            board = scenes.Board("ford")
+        self.assertIn("master_05", board.placed)
+        for when in ({"type": "death", "target": "master_05"},
+                     {"type": "master_hp", "target": "master_05", "at_most": 3}):
+            self.assertEqual(scenes.check_battle([dict(self.hp, when=when)], board), [], when)
+        self.assertTrue(scenes.check_battle([dict(self.hp, when={"type": "death", "target": "master_05"})], self.board))
+
     def test_hp_and_death_targets(self):
         hp = {"type": "master_hp", "target": "master_01", "at_most": 3}
         death = {"type": "death", "target": "hero"}
@@ -151,3 +163,33 @@ class DialogueCheckTest(unittest.TestCase):
             self.assertEqual(scenes.check(walks, [], self.board), [])
             self.assertEqual(scenes.check({"cast": {"advisor": {"at": [1, 1]}}}, [], self.board), [])
             self.assertFalse(scenes.floats({"hero": (0, 1)}, "advisor"))
+
+
+class StoryCheckTest(unittest.TestCase):
+    FLAGS = {"xuzhou_lost": False, "turns": 0, "alliance": "none"}
+    STAGES = {"ford", "pass"}
+
+    def errors(self, condition):
+        return scenes.condition_errors(condition, "t", self.FLAGS, self.STAGES)
+
+    def test_conditions(self):
+        for good in ({"flag": "xuzhou_lost", "is": True}, {"flag": "turns", "is": 3},
+                     {"flag": "alliance", "is": "sun_liu"}, {"outcome": "ford", "is": "lost"},
+                     {"all": [{"flag": "turns", "is": 1}, {"not": {"outcome": "pass", "is": "won"}}]},
+                     {"any": [{"flag": "alliance", "is": "none"}]}):
+            with self.subTest(good=good):
+                self.assertEqual(self.errors(good), [])
+        for bad in ([], {}, {"flag": "missing", "is": True}, {"flag": "xuzhou_lost", "is": 1},
+                    {"flag": "turns", "is": "3"}, {"flag": "turns", "is": True}, {"flag": "turns"},
+                    {"outcome": "nowhere", "is": "won"}, {"outcome": "ford", "is": "draw"},
+                    {"all": []}, {"any": {"flag": "turns", "is": 1}}, {"not": {"flag": "x", "is": 1}},
+                    {"flag": "turns", "is": 1, "extra": 2}, {"when": 1}):
+            with self.subTest(bad=bad):
+                self.assertTrue(self.errors(bad))
+
+    def test_sets(self):
+        self.assertEqual(scenes.sets_errors([{"flag": "turns", "to": 2}, {"flag": "alliance", "to": "x"}], "t", self.FLAGS), [])
+        for bad in ({"flag": "turns", "to": 2}, [{"flag": "turns"}], [{"flag": "missing", "to": 1}],
+                    [{"flag": "xuzhou_lost", "to": "yes"}], [{"flag": "turns", "to": 1, "x": 0}]):
+            with self.subTest(bad=bad):
+                self.assertTrue(scenes.sets_errors(bad, "t", self.FLAGS))

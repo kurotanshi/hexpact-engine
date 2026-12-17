@@ -25,6 +25,8 @@ var phase: String
 var index: int
 var unlocked: Array
 var acquired: Array = []
+# The sets of battle dialogue from the last win, applied when the stage completes.
+var battle_effects: Array = []
 var slots: Dictionary
 var slot_errors: Dictionary
 var overwrite := ""
@@ -195,7 +197,8 @@ func next_phase() -> void:
 		"post":
 			var stage: Dictionary = Campaign.stages[story.selected]
 			acquired = stage.get("collectibles",[]) if stage.id==story.progress.next_id else []
-			unlocked = story.complete(story.selected)
+			unlocked = story.complete(story.selected,battle_effects)
+			battle_effects = []
 			stages()
 			autosave()
 		"ending": stages()
@@ -207,7 +210,7 @@ func autosave() -> void:
 		audio.play("ui_error")
 
 func choose_ending(choice: Dictionary) -> void:
-	if story.progress.next_id!="" or story.progress.get("ending",choice.id)!=choice.id:
+	if story.progress.next_id!="" or story.progress.get("ending",choice.id)!=choice.id or not story.allows(choice):
 		return
 	story.progress.ending = choice.id
 	phase = "ending"
@@ -217,6 +220,9 @@ func choose_ending(choice: Dictionary) -> void:
 	autosave()
 
 func fight(data: Dictionary = {}) -> void:
+	battle_effects = []
+	if story:
+		story.outlook = {}
 	battle = Battle.new()
 	battle.campaign = story
 	battle.cpu = [false,true]
@@ -246,6 +252,11 @@ func battle_music() -> void:
 func result(won: bool) -> void:
 	var post := Audio.Cues.resolve(audio.table,Campaign.stages[story.selected].id,"post") if won else ""
 	audio.music("victory" if won else "defeat",post)
+	# A retry starts the battle over, so only the lines of this win count; a
+	# battle save keeps the lines already played. The post dialogue sees them.
+	battle_effects = story.battle_sets(story.selected,battle.fired) if won else []
+	if won:
+		story.foresee(story.selected,battle_effects)
 	close_battle()
 	dialogue("post" if won else "defeat")
 

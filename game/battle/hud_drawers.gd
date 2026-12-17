@@ -21,8 +21,9 @@ func glyphs(e: Dictionary,x: float,y: float) -> void:
 	image(Style.art("glyph_target_"+["single","self","self","area","all"][target_type(e)]),x+198,y,20)
 	txt(w("target",target_type(e)),x+223,y+10,102,13)
 
-func spell_info(e: Dictionary) -> String:
-	return "%d%s\u2009%s\u2009%s"%[e.mp,t("mp"),w("kinds",e.kind),w("target",target_type(e))]
+# The MP shown is what this side pays: third-party units cast for free.
+func spell_info(e: Dictionary,side: int = 0) -> String:
+	return "%d%s\u2009%s\u2009%s"%[game.state.price(side,e),t("mp"),w("kinds",e.kind),w("target",target_type(e))]
 
 const SPELL_STEP := 76
 
@@ -48,10 +49,10 @@ func drawer_panel(kind: int) -> void:
 			plate(row,"button" if ok else "inner")
 			icon(id,18,y+11,32)
 			txt(game.spells[id].name[game.lang],56,y+12,124,13,"paper" if ok else "muted")
-			txt(spell_info(B.spells[id]),180,y+12,144,11,"paper" if ok else "muted")
+			txt(spell_info(B.spells[id],game.actor.side),180,y+12,144,11,"paper" if ok else "muted")
 			var description: String = game.spells[id].description[game.lang]
 			paragraph(game.spells[id].summary[game.lang],55,y+22,267,2,11,"mist" if ok else "muted")
-			zone(row,game.choose.bind("cast",id) if ok else Callable(),(t("picker_spell") if ok else t("unavailable"))+"\n"+Style.trajectory(B.spells[id],game.lang)+"   "+spell_info(B.spells[id])+"\n"+description,"spell",id,Style.terms.hotkeys.numbers[i])
+			zone(row,game.choose.bind("cast",id) if ok else Callable(),(t("picker_spell") if ok else t("unavailable"))+"\n"+Style.trajectory(B.spells[id],game.lang)+"   "+spell_info(B.spells[id],game.actor.side)+"\n"+description,"spell",id,Style.terms.hotkeys.numbers[i])
 	else:
 		panel(right-540,size.y-624,540,536,"drawer")
 		summons()
@@ -118,17 +119,17 @@ func detail(u: Unit) -> void:
 	txt(t("cast"),46,295,290,15,"paper")
 	if u.skills.is_empty():
 		txt(game.tip("none"),20,333,320,14,"mist")
-	elif u.master():
+	elif u.master() or u.skills.size()>1:
 		for i: int in u.skills.size():
 			var id: String = u.skills[i]
 			icon(id,16,308+i*26,24)
 			zone(Rect2(16,308+i*26,328,24),Callable(),game.spells[id].description[game.lang])
 			txt(game.spells[id].name[game.lang],46,320+i*26,126,13)
-			txt(spell_info(B.spells[id]),173,320+i*26,173,12,"mist")
+			txt(spell_info(B.spells[id],u.side),173,320+i*26,173,12,"mist")
 	else:
 		var e: Dictionary = B.spells[u.skills[0]]
 		txt(game.names[u.id].skill_name[game.lang],18,328,170,15)
-		txt(spell_info(e),191,328,155,13,"move")
+		txt(spell_info(e,u.side),191,328,155,13,"move")
 		glyphs(e,18,347)
 		var desc: String = w("effects",e.kind) if e.kind<4 else game.spells[e.id].description[game.lang]
 		if e.kind==2:
@@ -187,8 +188,8 @@ func summons() -> void:
 			txt(w("stat_names",j)+" "+str(value),left,y+40+j/3*20,[150,98,106][column],12)
 		# The reach and skill line keeps to the text column, clear of the portrait.
 		txt(Style.trajectory(B.basics[row.basic],game.lang),69,y+82,176,12,"mist")
-		if row.skill!=null:
-			var spell: Dictionary = B.spells[row.skill]
+		if not B.creature_skills(row).is_empty():
+			var spell: Dictionary = B.spells[B.creature_skills(row)[0]]
 			var skill: String = game.names[id].skill_name[game.lang]+" "+w("kinds",spell.kind)+" %d%s"%[spell.mp,t("mp")]
 			txt(skill,252,y+82,264,12,"mist")
 		txt("%d %s"%[row.summon_mp,t("mp")],422,y+18,96,15,"move",true)

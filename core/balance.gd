@@ -174,25 +174,51 @@ static func creature_error(row: Dictionary, tables: Dictionary) -> String:
 		return "invalid summon_mp or upkeep"
 	if not tables.basics.has(row.basic):
 		return "unknown basic"
-	if not row.has("skill") or (row.skill!=null and not row.skill is String):
+	# A creature has one optional skill, or with "skills" (#62) one to three.
+	if row.has("skills"):
+		if row.get("skill")!=null:
+			return "use skill or skills, not both"
+		if not row.skills is Array or row.skills.size() not in [1,2,3]:
+			return "skills must list one to three creature skills"
+	elif not row.has("skill") or (row.skill!=null and not row.skill is String):
 		return "invalid skill"
+	if not row.get("named",false) is bool:
+		return "named must be true or false"
 	if not row.get("levels") is Array or row.levels.size()!=3:
 		return "expected three levels"
-	var skill: Dictionary = tables.spells.get(row.skill,{})
-	if row.skill!=null and (skill.is_empty() or master_spell(skill)):
-		return "unknown creature skill"
+	var owned := creature_skills(row)
+	for id: Variant in owned:
+		var known: Dictionary = tables.spells.get(id,{}) if id is String else {}
+		if known.is_empty() or master_spell(known) or owned.count(id)>1:
+			return "unknown or repeated creature skill"
 	for level: Variant in row.levels:
 		for key: String in ["attack","defense","magic","resistance","speed"]:
 			if not level is Dictionary or not level.get(key) is int or level[key]<0:
 				return "invalid level "+key
 		if level.speed==0:
 			return "speed must be positive"
-		if skill.get("kind")==2:
-			for bonus: int in cycle[row.cycle]:
-				var duration: int = level.magic + bonus + skill.correction
-				if duration<0 or duration>=minutes.size():
-					return "status correction outside duration table"
+		for id: String in owned:
+			var skill: Dictionary = tables.spells[id]
+			if skill.get("kind")==2:
+				for bonus: int in cycle[row.cycle]:
+					var duration: int = level.magic + bonus + skill.correction
+					if duration<0 or duration>=minutes.size():
+						return "status correction outside duration table"
 	return ""
+
+# The skills a creature's units start with.
+static func creature_skills(row: Dictionary) -> Array:
+	if row.has("skills"):
+		return row.skills
+	return [] if row.get("skill")==null else [row.skill]
+
+# A named creature is one person: never on a summon roster (#62).
+static func named(id: String) -> bool:
+	return bool(creatures.get(id,{}).get("named",false))
+
+# Every creature a master may summon in a free battle.
+static func recruitable() -> Array:
+	return creatures.keys().filter(func(id: String) -> bool: return not named(id))
 
 static func roster_error(values: Variant, available: Dictionary = creatures) -> String:
 	if not values is Array:
@@ -203,6 +229,8 @@ static func roster_error(values: Variant, available: Dictionary = creatures) -> 
 			return "contains unknown creature %s" % [id]
 		if seen.has(id):
 			return "contains duplicate creature %s" % [id]
+		if available[id].get("named",false):
+			return "contains named creature %s" % [id]
 		seen[id] = true
 	return ""
 

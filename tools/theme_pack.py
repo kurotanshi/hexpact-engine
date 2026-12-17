@@ -335,6 +335,15 @@ def balance(pack, table):
             skill = creature.get("skill")
             if skill is not None and (not isinstance(skill, str) or skill not in spells or skill in master_skills):
                 raise ValueError(f"{pack}/balance/creatures.json {key}: invalid creature skill {skill!r}")
+            if "skills" in creature:
+                # #62: one to three unique creature skills instead of skill.
+                owned = creature["skills"]
+                if (skill is not None or not isinstance(owned, list) or not 1 <= len(owned) <= 3
+                        or len(set(map(str, owned))) != len(owned)
+                        or any(not isinstance(s, str) or s not in spells or s in master_skills for s in owned)):
+                    raise ValueError(f"{pack}/balance/creatures.json {key}: skills must list one to three unique creature skills")
+            if not isinstance(creature.get("named", False), bool):
+                raise ValueError(f"{pack}/balance/creatures.json {key}: named must be true or false")
     return rows
 
 

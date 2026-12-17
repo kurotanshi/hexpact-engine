@@ -86,7 +86,7 @@ func setup(map: Board, seed_value: int, players: Array, reinforcements: Array = 
 		u.adjustment = indices[side]
 		u.wait = B.tuning.master_wait
 		u.skills = player.get("skills", B.default_master_skills()).duplicate()
-		u.species = player.get("species", B.creatures.keys()).duplicate()
+		u.species = player.get("species", B.recruitable()).duplicate()
 		mp.append(u.stat("max_mp") * B.tuning.start_mp_pct / 100) # D-5
 		if board.crystal(u.pos):
 			board.owners[u.pos] = side
@@ -169,8 +169,7 @@ func create(side: int, id: String, pos: Vector2i) -> Unit:
 		u.level = B.tuning.start_level
 		u.sat = B.tuning.start_sat
 		var row: Dictionary = B.creatures[id]
-		if row.skill != null:
-			u.skills.append(row.skill)
+		u.skills.append_array(B.creature_skills(row))
 		var speed: int = u.stat("speed")
 		u.wait = (row.timing + speed - 1) / speed # D-4
 	# D-8
@@ -221,8 +220,15 @@ static func parse_teams(parties: Variant, start_time: int, size: Vector2i) -> Va
 		var delay: Variant = entry.get("arrive_after", 0)
 		if not delay is int or delay < 0:
 			return name + " arrive_after must be a non-negative integer"
-		if not entry.get("captures", false) is bool or not entry.get("color", "") is String:
+		var controlled: Variant = entry.get("controlled", false)
+		if not controlled is bool:
+			return name + " controlled must be a boolean"
+		if controlled and allied != 0:
+			return name + " controlled needs allied_with 0"
+		if not entry.get("captures", controlled) is bool or not entry.get("color", "") is String:
 			return name + " captures must be a boolean and color a string"
+		if entry.get("color", "") == "side" and allied == null:
+			return name + " color side needs allied_with 0 or 1"
 		var members: Variant = entry.get("units")
 		if not members is Array or members.is_empty():
 			return name + " needs at least one unit"
@@ -234,8 +240,14 @@ static func parse_teams(parties: Variant, start_time: int, size: Vector2i) -> Va
 			var facing: Variant = member.get("facing", 0)
 			if not facing is int or facing < 0 or facing >= 6:
 				return name + " has an invalid facing %s" % str(member)
-		result.append({"allied":-1 if allied == null else allied, "ai":ai, "arrival":start_time + delay,
-			"captures":entry.get("captures", false), "units":members})
+			if member.has("as") and not (member.as is String and B.masters.has(member.as)):
+				return name + " has an unknown character %s" % str(member)
+		var team := {"allied":-1 if allied == null else allied, "ai":ai, "arrival":start_time + delay,
+			"captures":entry.get("captures", controlled), "units":members}
+		# Player-controlled teams are a game-layer matter; the key appears only when declared.
+		if controlled:
+			team.controlled = true
+		result.append(team)
 	return result
 
 # The master side a side fights for, or -1 for a team hostile to both.

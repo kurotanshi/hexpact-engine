@@ -384,6 +384,15 @@ class ThemeToolsTest(unittest.TestCase):
             creatures.write_text('[{"id":"water_2","skill":"spell_bind"}]')
             with self.assertRaisesRegex(ValueError, "water_2.*spell_bind"):
                 packs.balance(pack, "creatures.json")
+            # #62: named creatures with one to three creature skills.
+            spells.write_text('[{"id":"skill_water_2","action":20},{"id":"skill_sky_2","action":33}]')
+            creatures.write_text('[{"id":"officer","skills":["skill_water_2","skill_sky_2"],"named":true}]')
+            self.assertTrue(packs.balance(pack, "creatures.json")["officer"]["named"])
+            for row in ({"skills": []}, {"skills": ["skill_water_2"] * 2}, {"skills": ["spell_bind"]},
+                        {"skills": ["skill_sky_2"], "skill": "skill_water_2"}, {"named": 1}):
+                creatures.write_text(json.dumps([dict({"id": "officer"}, **row)]))
+                with self.subTest(row=row), self.assertRaisesRegex(ValueError, "officer"):
+                    packs.balance(pack, "creatures.json")
 
     def test_integral_basic_id(self):
         with tempfile.TemporaryDirectory() as tmp:

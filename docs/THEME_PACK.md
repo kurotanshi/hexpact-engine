@@ -83,7 +83,7 @@ godot --path . -- --theme=extended
 
 在所選主題的 `balance/` 下放入下列任一 JSON 陣列。先讀引擎預設，再按 ID 合併所選主題，不繼承其他主題的數值。既有 ID 只替換列出的欄位，包含 `levels` 在內的陣列整組替換。新 ID 要提供完整資料，按檔案順序附加。同一檔案的 ID 不得重複。陣獸與技能的 ID 必須符合 `[A-Za-z_][A-Za-z0-9_]*`，且不可與現有職業 ID 重複。
 
-- `creatures.json` 的 `element` 是 earth、water、fire、sky 之一。每系數量可不同。`basic` 必須指向既有基本攻擊，`skill` 為 null 或已定義的陣獸技能 ID。維持費須符合 `upkeep == (summon_mp + 7) >> 3`。例如 `[{"id":"earth_1","summon_mp":17,"upkeep":3}]`。
+- `creatures.json` 的 `element` 是 earth、water、fire、sky 之一。每系數量可不同。`basic` 必須指向既有基本攻擊，`skill` 為 null 或已定義的陣獸技能 ID。也可以改用 `skills` 列出 1 到 3 個不重複的陣獸技能，兩個欄位不能同時使用；技能超過一個時，戰鬥中用清單選擇。`"named": true` 表示這是一位具名將領，不能放進任何召喚名單，也不會升級，用法見 [戰役文件](CAMPAIGN.md#具名援軍)。維持費須符合 `upkeep == (summon_mp + 7) >> 3`。例如 `[{"id":"earth_1","summon_mp":17,"upkeep":3}]`。
 - `basics.json` 使用正整數 ID。`spells.json` 的 `action` 須唯一，10–15 保留給陣師法術，新增技能從 20 以上未使用的編號選取。沿用現有結算方式，指定位置的範圍攻擊半徑為 1，自身中心半徑可為 1 或 2。
 - 啟動時一次驗證合併後的四張表。錯誤訊息會列出檔案與原因。存檔與重播應搭配相同的主題及數值版本使用。
 - 範例見 [tests/extended](../tests/extended)。複製到 `themes/extended` 後用 `godot --path . -- --theme=extended` 試玩。主題根目錄的同名檔只提供顯示文字，缺少名稱時顯示 ID。`roster_check.py` 用合併後的召喚費用估算階級，每 16 MP 一階，無條件進位。這只用於陣容報告。

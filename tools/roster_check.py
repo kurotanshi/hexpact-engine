@@ -32,6 +32,8 @@ def checked(ids, field, warnings, creatures):
         if isinstance(key, str) and key in creatures:
             if key in valid:
                 warnings.append(f"{field} duplicate creature {key!r}")
+            if creatures[key].get("named"):
+                warnings.append(f"{field} named creature {key!r} cannot be summoned")
             valid.add(key)
         else:
             warnings.append(f"{field} unknown creature {key!r}")

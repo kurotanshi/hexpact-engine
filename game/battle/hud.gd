@@ -330,7 +330,8 @@ func modifiers(hit_data: Dictionary,include_neutral: bool) -> PackedStringArray:
 func forecast_panel() -> void:
 	var cmd: Dictionary = game.options.values()[0]
 	var e := game.effect
-	var cost: int = e.mp if not e.is_empty() else B.creatures[cmd.id].summon_mp
+	# Third-party units cast for free, so the cost comes from the rules' price.
+	var cost: int = game.state.price(game.actor.side,e) if not e.is_empty() else B.creatures[cmd.id].summon_mp
 	var meta := game.title_for(cmd)+"  ·  %d %s  ·  "%[cost,t("mp")]+target_range(e)
 	txt(game.title_for(cmd)+"  ·  %d %s"%[cost,t("mp")],264,15,240,14,"frost")
 	if game.forecast.is_empty():

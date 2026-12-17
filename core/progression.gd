@@ -23,7 +23,8 @@ static func hp_score(u: Unit, target: Unit, change: int, friendly: Variant = nul
 	return score(u, target, absi(change) * B.tuning.minutes_per_hp)
 
 static func award(u: Unit, total: int, events: Array) -> void:
-	if u.master() or total == 0:
+	# Named creatures (#62) never level up; a later chapter uses a stronger kind.
+	if u.master() or total == 0 or B.named(u.id):
 		return
 	u.sat += total
 	while u.level < 3 and u.sat >= 100:
