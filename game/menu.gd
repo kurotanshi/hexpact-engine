@@ -150,7 +150,7 @@ func _draw() -> void:
 # The page's theme picture, whether the rings show and how strong the dim layer is.
 func backdrop() -> Dictionary:
 	var own: Variant = null
-	if game.page=="dialogue" and game.story:
+	if game.page in ["dialogue","log"] and game.story:
 		own = Campaign.stages[dialogue_stage()].get("dialogue_background")
 	var tex: Texture2D = Style.menu_background(game.page,own)
 	return {"texture":tex,"rings":Style.menu_rings(tex!=null),"dim":Style.menu.dim if tex else 0.0}

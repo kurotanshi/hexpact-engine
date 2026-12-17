@@ -136,6 +136,10 @@ func test_stage_dialogue_background() -> bool:
 	assert(layers.texture==Style.art("frame_drawer") and not layers.rings)
 	Style.menu = Style.read_menu({"background":"frame_panel","dim":0.5})
 	assert(game.menu.backdrop().dim==0.5)
+	# The log opens from the dialogue page and keeps the stage's picture.
+	game.page = "log"
+	assert(game.menu.backdrop().texture==Style.art("frame_drawer"))
+	assert(Style.menu_background("log")==Style.art("frame_panel"))
 	game.page = "settings"
 	assert(game.menu.backdrop().texture==Style.art("frame_panel"))
 	stage.dialogue_background = 3

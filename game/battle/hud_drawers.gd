@@ -207,7 +207,7 @@ func summons() -> void:
 				txt(BADGES.weak+str(weak),469,y+105,42,12,"b")
 		if not ok:
 			rect(11,y,515,ROW_HEIGHT-2,Color(c("recess"),0.58))
-			txt(reason,264,y+16,142,11,"b",true)
+			txt(reason,264,y+16,142,12,"b",true)
 		zone(Rect2(11,y,515,ROW_HEIGHT-2),game.choose.bind("summon",id) if ok else Callable(),w("elements",element)+" · "+w("cycle",row.cycle)+" · "+w("movement",row.movement)+" · "+t("hourly_cost")+" %d"%row.upkeep+"\n"+(reason if not ok else game.tip("summon")),"summon",id)
 	if summon_list.size()>VISIBLE_ROWS:
 		var step := float(ROW_HEIGHT*VISIBLE_ROWS)/summon_list.size()

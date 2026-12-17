@@ -258,9 +258,10 @@ static func stage_picture(value: Variant) -> Texture2D:
 	return tex
 
 # The picture behind a menu page: the stage's own dialogue picture, the
-# page's entry in menu.backgrounds, then menu.background.
+# page's entry in menu.backgrounds, then menu.background. The log opens from
+# the dialogue page, so it keeps the stage's picture instead of jumping.
 static func menu_background(page: String, stage_picture_name: Variant = null) -> Texture2D:
-	if page=="dialogue":
+	if page in ["dialogue","log"]:
 		var tex := stage_picture(stage_picture_name)
 		if tex:
 			return tex
