@@ -65,6 +65,8 @@ var done := false
 var veil := 1.0
 # The flashback tone over the field ("filter"), hidden until a script asks for it.
 var tone: ColorRect
+# The button row and the log, above the tone so they always keep their colors.
+var controls: Controls
 var tone_values := {"gray":0.0,"sepia":0.0,"vignette":0.0}
 var shaking := 0.0
 var spotlight := ""
@@ -130,6 +132,11 @@ func _ready() -> void:
 	tone.visible = false
 	add_child(tone)
 	tone.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	controls = Controls.new()
+	controls.scene = self
+	controls.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(controls)
+	controls.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	light = State.new()
 	light.board = board
 	light.clock = SceneScript.clock(str(scene.get("clock","")),board.start_time)
@@ -272,9 +279,12 @@ func pause(time: float) -> void:
 	await tween.finished
 
 # Tones the field gray or sepia, with an optional vignette, until the next
-# filter or the end of the scene. "none" brings the colors back.
+# filter or the end of the scene. "none" brings the colors back. With
+# "dialogue" the tone also covers the lines, portraits, emotes and title.
 func filter(beat: Dictionary) -> void:
 	var to := str(beat.get("to","none"))
+	if to!="none":
+		tone.show_behind_parent = not beat.get("dialogue",false)
 	var strength := float(beat.get("strength",1.0)) if to!="none" else 0.0
 	var goal := {"gray":strength if to=="gray" else 0.0,"sepia":strength if to=="sepia" else 0.0,
 		"vignette":float(beat.get("vignette",0.0)) if to!="none" else 0.0}
@@ -670,6 +680,10 @@ func apply_speed() -> void:
 func _has_point(_point: Vector2) -> bool:
 	return true
 
+# The only clickable spots are the controls' buttons.
+func hit(point: Vector2) -> Dictionary:
+	return controls.hit(point)
+
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT:
 		var item := hit(event.position)
@@ -815,9 +829,7 @@ func top_of(id: String) -> Vector2:
 	return head(actors[id].piece)
 
 func _draw() -> void:
-	cursor = get_local_mouse_position()
 	offset = Vector2.ZERO
-	zones.clear()
 	for entry: Dictionary in emotes:
 		draw_emote(entry)
 	if not line.is_empty() and present(line.speaker) and not emotes.any(func(e: Dictionary) -> bool: return e.who==line.speaker):
@@ -831,13 +843,7 @@ func _draw() -> void:
 	if not line.is_empty():
 		dialogue_box(story,lang,line,int(shown),waiting)
 	offset = Vector2.ZERO
-	var right := size.x-24
-	button(t("skip"),right-150,18,150,40,skip,false,true,"","",Style.terms.hotkeys.back)
-	button(t("fast_forward"),right-262,18,104,40,toggle_fast,fast,true,"","",Style.terms.hotkeys.fast_forward)
-	button(t("auto_play"),right-374,18,104,40,toggle_auto,auto,true,"","",Style.terms.hotkeys.auto_play)
-	button(t("log"),right-506,18,124,40,toggle_log,reading,not history.is_empty(),"","",Style.terms.hotkeys.log)
-	if reading:
-		draw_log()
+	controls.queue_redraw()
 
 func t(key: String) -> String:
 	return Style.terms[key][lang]
@@ -903,29 +909,50 @@ func draw_emote(entry: Dictionary) -> void:
 				var dir := Vector2.from_angle(i*TAU/8)
 				draw_line(center+dir*2.5,center+dir*(9.0 if i%2==0 else 5.5),accent,2)
 
-# Lines heard so far, newest at the bottom. The scene holds still while it is open.
-func draw_log() -> void:
-	offset = Vector2.ZERO
-	draw_rect(Rect2(Vector2.ZERO,size),Color(c("ink"),0.72))
-	var width := minf(980.0,size.x-80)
-	var height := size.y-150
-	offset = Vector2((size.x-width)/2,84)
-	plate(Rect2(0,0,width,height),"drawer")
-	txt(t("log"),28,26,width-56,22,"accent",false,"display")
-	var row := 92.0
-	var rows := maxi(1,int((height-70)/row))
-	scroll = clampi(scroll,0,maxi(0,history.size()-rows))
-	var last := history.size()-scroll
-	var first := maxi(0,last-rows)
-	var y := 58.0
-	for i: int in range(first,last):
-		var entry: Dictionary = history[i]
-		var id: String = entry.speaker
-		var current := i==history.size()-1
-		if id!="narrator":
-			txt(story.speaker_name(id,lang,entry.get("speaker_alias")),28,y+12,width-56,17,"accent" if current else "brass",false,"display")
-		paragraph(entry.text,28,y+28,width-56,2,18,"mist" if id=="narrator" else "paper")
-		if i<last-1:
-			rect(28,y+row-8,width-56,1,Color(c("brass"),0.35))
-		y += row
-	offset = Vector2.ZERO
+# Drawn after the scene and the tone, so a filter over the lines never reaches
+# the buttons or the log. Input stays with the scene, which asks hit() here.
+class Controls extends "../battle/painter.gd":
+	var scene: Object
+
+	func _draw() -> void:
+		cursor = get_local_mouse_position()
+		offset = Vector2.ZERO
+		zones.clear()
+		elapsed = scene.elapsed
+		instant = scene.instant
+		pressed = scene.pressed
+		var right := size.x-24
+		var keys: Dictionary = Style.terms.hotkeys
+		button(scene.t("skip"),right-150,18,150,40,scene.skip,false,true,"","",keys.back)
+		button(scene.t("fast_forward"),right-262,18,104,40,scene.toggle_fast,scene.fast,true,"","",keys.fast_forward)
+		button(scene.t("auto_play"),right-374,18,104,40,scene.toggle_auto,scene.auto,true,"","",keys.auto_play)
+		button(scene.t("log"),right-506,18,124,40,scene.toggle_log,scene.reading,not scene.history.is_empty(),"","",keys.log)
+		if scene.reading:
+			draw_log()
+
+	# Lines heard so far, newest at the bottom. The scene holds still while it is open.
+	func draw_log() -> void:
+		offset = Vector2.ZERO
+		draw_rect(Rect2(Vector2.ZERO,size),Color(c("ink"),0.72))
+		var width := minf(980.0,size.x-80)
+		var height := size.y-150
+		offset = Vector2((size.x-width)/2,84)
+		plate(Rect2(0,0,width,height),"drawer")
+		txt(scene.t("log"),28,26,width-56,22,"accent",false,"display")
+		var row := 92.0
+		var rows := maxi(1,int((height-70)/row))
+		scene.scroll = clampi(scene.scroll,0,maxi(0,scene.history.size()-rows))
+		var last: int = scene.history.size()-scene.scroll
+		var first := maxi(0,last-rows)
+		var y := 58.0
+		for i: int in range(first,last):
+			var entry: Dictionary = scene.history[i]
+			var id: String = entry.speaker
+			var current: bool = i==scene.history.size()-1
+			if id!="narrator":
+				txt(scene.story.speaker_name(id,scene.lang,entry.get("speaker_alias")),28,y+12,width-56,17,"accent" if current else "brass",false,"display")
+			paragraph(entry.text,28,y+28,width-56,2,18,"mist" if id=="narrator" else "paper")
+			if i<last-1:
+				rect(28,y+row-8,width-56,1,Color(c("brass"),0.35))
+			y += row
+		offset = Vector2.ZERO

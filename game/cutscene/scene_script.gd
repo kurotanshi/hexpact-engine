@@ -167,6 +167,8 @@ static func check(scene: Dictionary, lines: Array, board: Board, characters: Dic
 				for key: String in ["strength","vignette"]:
 					if not amount(beat.get(key,0.0),1.0):
 						errors.append(tag+": %s must be from 0 to 1" % key)
+				if not beat.get("dialogue",false) is bool:
+					errors.append(tag+": dialogue must be true or false")
 	if expected!=lines.size():
 		errors.append("uses %d of %d lines" % [expected,lines.size()])
 	return errors
