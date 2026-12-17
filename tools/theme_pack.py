@@ -128,6 +128,7 @@ VISTA_LIMITS = {"parallax": (0, 1), "distance": (20, 200), "height": (2, 100), "
 PROP_LIMITS = {"density": (0, 1), "height": (0.1, 4)}
 CORNERS = ("top_left", "top_right", "bottom_left", "bottom_right")
 GAUGES = ("hp", "hp_timeline", "mp", "income", "upkeep")
+MENU_PAGES = ("title", "new", "stages", "defeat", "dialogue", "album", "log", "settings", "save", "continue", "pause")
 COLOR = re.compile(r"#?([0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})")
 
 
@@ -278,6 +279,31 @@ def check_gauges(path, data):
         raise ValueError(f"{path}: hud.meter_padding must be from 0 to 8")
 
 
+def check_menu(path, data):
+    menu = data.get("menu")
+    if menu is None:
+        return
+    if not isinstance(menu, dict):
+        raise ValueError(f"{path}: menu must be an object")
+    for key in ("background", "title_logo"):
+        if key in menu and (not isinstance(menu[key], str) or not menu[key]):
+            raise ValueError(f"{path}: menu.{key} must name a UI picture")
+    pages = menu.get("backgrounds", {})
+    if not isinstance(pages, dict):
+        raise ValueError(f"{path}: menu.backgrounds must be an object")
+    for page, name in pages.items():
+        if page not in MENU_PAGES or not isinstance(name, str) or not name:
+            raise ValueError(f"{path}: menu.backgrounds.{page} must be one of {', '.join(MENU_PAGES)} with a UI picture name")
+    for key in ("rings", "title_subtitle"):
+        if key in menu and not isinstance(menu[key], bool):
+            raise ValueError(f"{path}: menu.{key} must be true or false")
+    if "dim" in menu and not finite(menu["dim"], 0, 1):
+        raise ValueError(f"{path}: menu.dim must be from 0 to 1")
+    art = menu.get("title_art")
+    if "title_art" in menu and art is not False and (not isinstance(art, str) or not art):
+        raise ValueError(f"{path}: menu.title_art must name a UI picture or be false")
+
+
 def content(pack, file):
     """Merge dictionaries by key. Lists such as campaigns are replaced."""
     path = resolve(pack, file)
@@ -294,6 +320,7 @@ def content(pack, file):
         check_scenery(path, value)
         check_ornaments(path, value)
         check_gauges(path, value)
+        check_menu(path, value)
     return value
 
 

@@ -209,6 +209,28 @@ class ThemeToolsTest(unittest.TestCase):
                 with self.subTest(bad=entry), self.assertRaises(ValueError):
                     packs.content(pack, "theme.json")
 
+    def test_menu(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            pack = Path(tmp)
+            theme = pack / "theme.json"
+            good = {"menu": {"background": "menu_bg", "backgrounds": {"dialogue": "menu_scroll", "defeat": "menu_ash"},
+                             "rings": False, "dim": 0.4, "title_logo": "title_logo", "title_subtitle": False,
+                             "title_art": False}}
+            theme.write_text(json.dumps(good))
+            self.assertEqual(packs.content(pack, "theme.json")["menu"]["dim"], 0.4)
+            good["menu"]["title_art"] = "title_hero"
+            theme.write_text(json.dumps(good))
+            packs.content(pack, "theme.json")
+            bad = ({"menu": []}, {"menu": {"background": 3}}, {"menu": {"background": ""}},
+                   {"menu": {"backgrounds": []}}, {"menu": {"backgrounds": {"battle": "bg"}}},
+                   {"menu": {"backgrounds": {"title": 1}}}, {"menu": {"rings": "no"}},
+                   {"menu": {"dim": 1.5}}, {"menu": {"dim": "half"}}, {"menu": {"title_logo": None}},
+                   {"menu": {"title_subtitle": 0}}, {"menu": {"title_art": True}}, {"menu": {"title_art": ""}})
+            for entry in bad:
+                theme.write_text(json.dumps(entry))
+                with self.subTest(bad=entry), self.assertRaises(ValueError):
+                    packs.content(pack, "theme.json")
+
     def test_balance_ids(self):
         cases = packs.read(packs.ROOT / "tests/balance_ids.json")
         with tempfile.TemporaryDirectory() as tmp:
