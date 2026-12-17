@@ -158,13 +158,28 @@ static func gauge(kind: String) -> Dictionary:
 static var side_numbers: bool = read_side_numbers(config.get("hud"))
 
 static func read_side_numbers(source: Variant) -> bool:
-	if source==null:
-		return true
-	var value: Variant = source.get("side_numbers",true) if source is Dictionary else null
-	if value is bool:
-		return value
-	push_warning("theme.json hud must be an object and hud.side_numbers true or false, showing side numbers")
-	return true
+	var value: Variant = true if source==null else (source.get("side_numbers",true) if source is Dictionary else null)
+	if not value is bool:
+		push_warning("theme.json hud must be an object and hud.side_numbers true or false, showing side numbers")
+		value = true
+	for lang: String in numbered_wins(value):
+		push_warning("terms.json wins.%s shows the winner's number while side numbers are hidden; use %%s for the name"%lang)
+	return value
+
+# Languages whose end banner would still show "P1": side numbers hidden (by the
+# hud option or an empty player_number) but wins takes %d and no %s.
+static func numbered_wins(shown: bool) -> PackedStringArray:
+	var found := PackedStringArray()
+	var wins: Variant = terms.get("wins")
+	var numbers: Variant = terms.get("player_number")
+	if not wins is Dictionary:
+		return found
+	for lang: Variant in wins:
+		var line := str(wins[lang])
+		var number := str(numbers.get(lang,"%d")) if numbers is Dictionary else "%d"
+		if (not shown or number.is_empty()) and line.contains("%d") and not line.contains("%s"):
+			found.append(str(lang))
+	return found
 
 # Where trim may sit on a panel: the frame's border band, at least 8 pixels.
 static func trim_margins(kind: String) -> Vector4:

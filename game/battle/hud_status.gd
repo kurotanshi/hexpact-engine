@@ -461,8 +461,8 @@ func quick(y: float) -> void:
 	var hint := title+"   "+damage
 	if s.board.crystal(p):
 		var owner: int = s.board.owners.get(p,-1)
-		var number := t("player_number")
-		var tag := (t("neutral") if owner<0 else (number%(owner+1) if owner>=2 and number.contains("%d") else game.side_label(owner)))+" "+t("tile_healing")
+		# Owners are only ever sides 0 and 1: third parties claim for their ally.
+		var tag := (t("neutral") if owner<0 else game.side_label(owner))+" "+t("tile_healing")
 		if owner>=0 and game.side_label(owner).is_empty():
 			# No side numbers: a swatch in the owner's colour, and the owner's name in the tooltip.
 			rect(188,15,10,10,Style.side(owner))

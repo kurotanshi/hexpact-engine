@@ -84,10 +84,12 @@ func test_side_numbers_shown_by_default() -> bool:
 	var master := ui.unit_name(ui.state.units[1])
 	var ok: bool = ui.with_side(0,"x")==ui.term("player_number")%1+"  x" and ui.side_name(1)==ui.term("player_number")%2
 	ok = ok and ui.winner_text()==ui.term("wins")%(ui.state.winner+1) and ui.side_label(2)==ui.term("third_party")
+	ok = ok and ui.winner_key()=="paper" and Style.numbered_wins(true).is_empty()
 	var saved: Dictionary = Style.terms.player_number
 	Style.terms.player_number = {"zh":"","en":""}
 	# An empty term means no prefix, and a term without %d is used as it is.
 	ok = ok and ui.with_side(0,"x")=="x" and ui.side_name(1)==master
+	ok = ok and Style.numbered_wins(true).size()==2
 	Style.terms.player_number = {"zh":"軍","en":"Army"}
 	ok = ok and ui.side_label(0)==ui.term("player_number")
 	Style.terms.player_number = saved
@@ -152,7 +154,14 @@ func test_hidden_side_numbers() -> bool:
 	Style.terms.wins = {"zh":"%s 勝利","en":"%s wins"}
 	s.winner = 1
 	ok = ok and ui.winner_text()==ui.term("wins")%ui.unit_name(s.units[1])
+	# Both masters may share a name, so the banner takes the winner's colour.
+	ok = ok and ui.winner_key()=="b" and Style.numbered_wins(false).is_empty()
+	# A wins line with neither %s nor %d is shown as written.
+	Style.terms.wins = {"zh":"勝負已分","en":"Battle over"}
+	ok = ok and ui.winner_text()==ui.term("wins")
+	# The default "P%d wins" would still show the number, so it is reported.
 	Style.terms.wins = wins
+	ok = ok and Style.numbered_wins(false).size()==2
 	ui.free()
 	Style.side_numbers = true
 	return ok

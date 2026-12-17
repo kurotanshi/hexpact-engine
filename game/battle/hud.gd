@@ -521,7 +521,7 @@ func dialog() -> void:
 		return
 	if game.phase==Phase.END:
 		panel(size.x/2-220,size.y/2-130,440,260,"drawer")
-		txt(game.winner_text(),15,56,410,28,"paper",true,"display")
+		txt(game.winner_text(),15,56,410,28,game.winner_key(),true,"display")
 		button(t("rematch"),34,112,372,44,game.restart,true)
 		button(t("setup"),34,171,372,44,game.setup)
 	else:

@@ -1020,10 +1020,17 @@ func side_label(side: int) -> String:
 	return number%(side+1) if number.contains("%d") else number
 
 # The end banner. The wins term takes the winner's number (%d) or, for themes
-# without side numbers, the winner's name (%s).
+# without side numbers, the winner's name (%s); with neither it is shown as written.
 func winner_text() -> String:
 	var line := term("wins")
-	return line%side_name(state.winner) if line.contains("%s") else line%(state.winner+1)
+	if line.contains("%s"):
+		return line%side_name(state.winner)
+	return line%(state.winner+1) if line.contains("%d") else line
+
+# Without side numbers both masters may share a name, so the banner takes the
+# winner's colour; with numbers it stays as before.
+func winner_key() -> String:
+	return "paper" if side_label(state.winner) else Style.side_key(state.winner)
 
 # Text with the side label in front, or alone when side numbers are hidden.
 func with_side(side: int, text: String, gap: String = "  ") -> String:
