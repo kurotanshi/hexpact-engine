@@ -128,7 +128,19 @@ func panel_name() -> String:
 	return term("advisor") if who=="advisor" or who==null else campaign.speaker_name(who,lang)
 
 func unit_name(u: Unit) -> String:
-	return names[u.side if u.master() else u.id].name[lang]
+	return record(u).name[lang]
+
+# The name and portrait record of a unit: its master, the character a named
+# third-party unit stands for ("as"), or its species.
+func record(u: Unit) -> Dictionary:
+	if u.master():
+		return names[u.side]
+	var who := character(u)
+	return Campaign.masters[who] if not who.is_empty() else names[u.id]
+
+func character(u: Unit) -> String:
+	var who := Triggers.character(state,u) if state else ""
+	return who if Campaign.masters.has(who) else ""
 
 func term(key: String) -> String:
 	return Style.terms[key][lang]
@@ -230,7 +242,7 @@ func setup() -> bool:
 			if not state.teams.is_empty():
 				return setup_failed(term("invalid_save"))
 			for side: int in 2:
-				state.units[side].species = B.creatures.keys()
+				state.units[side].species = B.recruitable()
 		first_summon = state.units.size()==2
 	else:
 		var valid := state.setup(board,1,players,reinforcements) if campaign else \
@@ -973,7 +985,7 @@ func add_fx(p: Vector2i, value: String, color: Color, unit: int = -1) -> void:
 func title_for(cmd: Dictionary) -> String:
 	match cmd.kind:
 		"attack": return classes[actor.id].weapon[lang] if actor.master() else names[actor.id].attack_name[lang]
-		"cast": return spells[cmd.id].name[lang] if actor.master() else names[actor.id].skill_name[lang]
+		"cast": return spells[cmd.id].name[lang] if actor.master() or actor.skills.size()>1 else names[actor.id].skill_name[lang]
 		"summon": return names[cmd.id].name[lang]
 		_: return term("wait")
 
@@ -994,7 +1006,8 @@ func action(number: int) -> void:
 		2:
 			if actor.skills.is_empty():
 				return
-			if actor.master():
+			# Masters and creatures with several skills pick from the spell list.
+			if actor.master() or actor.skills.size()>1:
 				change(Phase.SPELL)
 			else:
 				choose("cast",actor.skills[0])
@@ -1005,9 +1018,13 @@ func action(number: int) -> void:
 				change(Phase.SUMMON)
 		4: choose("wait" if actor.pos==field.destination else "move","")
 
-# Third parties always play by the CPU.
+# Third parties play by the CPU unless the map hands them to the allied
+# player ("controlled": true); then they follow that player's setting.
 func by_cpu(side: int) -> bool:
-	return side>=2 or cpu[side]
+	if side<2:
+		return cpu[side]
+	var team: Dictionary = state.teams[side-2]
+	return not team.get("controlled",false) or cpu[team.allied]
 
 # "P1", "P2" or the third-party word. Empty when the theme hides side
 # numbers ("hud": {"side_numbers": false}) or leaves player_number empty.

@@ -41,13 +41,35 @@ func load_entries(stage: String, source: Variant, board: Board, campaign: Campai
 			continue
 		entries.append(entry)
 
-# Masters on stage, hero for master_00, then the IDs of placed units.
+# Masters on stage, hero for master_00, the IDs of placed units, then the
+# characters that named third-party units stand for ("as").
 func present(board: Board) -> Array:
 	var ids := [names[0].id,names[1].id]
 	if "master_00" in ids:
 		ids.append("hero")
 	ids.append_array(board.placed_ids())
+	ids.append_array(characters(board.parties))
 	return ids
+
+# The master record IDs that third-party units stand for, in map order.
+static func characters(parties: Variant) -> Array:
+	var ids := []
+	if parties is Array:
+		for party: Variant in parties:
+			for member: Variant in party.get("units",[]) if party is Dictionary and party.get("units") is Array else []:
+				if member is Dictionary and member.get("as") is String:
+					ids.append(member.as)
+	return ids
+
+# The character a third-party unit stands for, or "". A named creature
+# appears once in its team, so the team and species tell the member apart.
+static func character(state: PactBattle, u: Unit) -> String:
+	if u.side<2 or u.side-2>=state.teams.size():
+		return ""
+	for member: Dictionary in state.teams[u.side-2].units:
+		if member.creature==u.id and member.get("as") is String:
+			return member.as
+	return ""
 
 func valid_condition(condition: Dictionary, board: Board) -> bool:
 	var ids := present(board)
@@ -79,6 +101,9 @@ func master_for(state: PactBattle, id: Variant, include_dead: bool = false) -> U
 	if serial>=2 and serial<state.units.size():
 		var placed: Unit = state.units[serial]
 		return placed if include_dead or placed.alive() else null
+	for unit: Unit in state.units:
+		if unit.side>=2 and character(state,unit)==id and (include_dead or unit.alive()):
+			return unit
 	if names[0].id==names[1].id:
 		return null
 	if id=="hero":

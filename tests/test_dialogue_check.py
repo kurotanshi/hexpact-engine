@@ -45,6 +45,18 @@ class DialogueCheckTest(unittest.TestCase):
         entry = {"id": "x", "when": {"type": "death", "target": "ghost"}, "lines": line}
         self.assertTrue(scenes.check_battle([entry], self.board))
 
+    def test_named_third_party_characters(self):
+        data = scenes.theme_pack.read(scenes.theme_pack.resolve(scenes.PACK, "maps/ford.json"))
+        member = {"creature": "earth_1", "x": 1, "y": 1, "as": "master_05"}
+        data = dict(data, third_parties=[{"allied_with": 0, "units": [member]}])
+        with patch.object(scenes.theme_pack, "read", return_value=data):
+            board = scenes.Board("ford")
+        self.assertIn("master_05", board.placed)
+        for when in ({"type": "death", "target": "master_05"},
+                     {"type": "master_hp", "target": "master_05", "at_most": 3}):
+            self.assertEqual(scenes.check_battle([dict(self.hp, when=when)], board), [], when)
+        self.assertTrue(scenes.check_battle([dict(self.hp, when={"type": "death", "target": "master_05"})], self.board))
+
     def test_hp_and_death_targets(self):
         hp = {"type": "master_hp", "target": "master_01", "at_most": 3}
         death = {"type": "death", "target": "hero"}

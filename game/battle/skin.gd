@@ -30,18 +30,29 @@ static func c(key: String) -> Color:
 
 # Optional per-team colors for third parties (side 2 and later), from map third_parties.
 static var party_colors: Array[Color] = []
+# The master side whose color a third party wears ("color": "side"), or -1.
+static var party_sides: Array[int] = []
 
 static func use_parties(parties: Array) -> void:
 	party_colors.clear()
+	party_sides.clear()
 	for party: Variant in parties:
 		var custom: Variant = party.get("color","") if party is Dictionary else ""
+		var allied: Variant = party.get("allied_with") if party is Dictionary else null
+		party_sides.append(allied if custom=="side" and allied is int and allied in [0,1] else -1)
 		party_colors.append(Color.from_string(custom if custom is String else "",c("third")))
+
+# The side whose colors a side shows: a master side, or the third party itself.
+static func shown_side(i: int) -> int:
+	return party_sides[i-2] if i>=2 and i-2<party_sides.size() and party_sides[i-2]>=0 else i
 
 # Text color key for a side.
 static func side_key(i: int) -> String:
+	i = shown_side(i)
 	return "third" if i>=2 else ("a" if i==0 else "b")
 
 static func side(i: int, bright: bool = true) -> Color:
+	i = shown_side(i)
 	if i>=2:
 		var color: Color = party_colors[i-2] if i-2<party_colors.size() else c("third")
 		return color if bright else color.darkened(0.35)

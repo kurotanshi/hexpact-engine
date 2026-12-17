@@ -133,7 +133,7 @@ static func valid_unit(row: Dictionary, serial: int, size: Vector2i, sides: int 
 	if not (row.flags & Unit.CREATURE) or not B.creatures.has(row.id) or not row.species.is_empty():
 		return false
 	var creature: Dictionary = B.creatures[row.id]
-	return between(row.level,1,creature.levels.size()) and row.skills == ([] if creature.skill == null else [creature.skill])
+	return between(row.level,1,creature.levels.size()) and row.skills == B.creature_skills(creature)
 
 static func decode(snapshot: Dictionary) -> State:
 	var data: Dictionary = B.integers(snapshot.duplicate(true))

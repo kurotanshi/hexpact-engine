@@ -67,8 +67,10 @@ func hour(side: int, before: int, after: int) -> void:
 	ledger[side] = [before,after,elapsed]
 
 func unit_icon(u: Unit,x: float,y: float,d: float,active: bool = false) -> void:
-	var record: Dictionary = game.names[u.side if u.master() else u.id]
-	portrait(record.get("art_id",record.id),u.master(),x,y,d,active)
+	var record: Dictionary = game.record(u)
+	# A named unit shows the avatar of the character it stands for.
+	var avatar := u.master() or not game.character(u).is_empty()
+	portrait(record.get("art_id",record.id),avatar,x,y,d,active)
 
 func pulse(seconds: float) -> float:
 	return 1.0 if instant else 0.72+0.28*sin(elapsed*TAU/seconds)

@@ -77,6 +77,11 @@ class Board:
         self.start_time = data.get("start_time", "")
         # Placed units that dialogue conditions and cameras can name.
         self.placed = [u["id"] for u in data.get("units", []) if isinstance(u, dict) and isinstance(u.get("id"), str)]
+        # Named third-party units stand for a character ("as"), which triggers can name too.
+        for team in data.get("third_parties", []) if isinstance(data.get("third_parties"), list) else []:
+            for member in team.get("units", []) if isinstance(team, dict) and isinstance(team.get("units"), list) else []:
+                if isinstance(member, dict) and isinstance(member.get("as"), str):
+                    self.placed.append(member["as"])
 
     def contains(self, p):
         return 0 <= p[0] < self.width and 0 <= p[1] < self.height

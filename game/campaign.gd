@@ -2,6 +2,7 @@ extends RefCounted
 
 const B = preload("../core/balance.gd")
 const Board = preload("../core/battle_map.gd")
+const State = preload("../core/battle_state.gd")
 const Style = preload("battle/skin.gd")
 static var maps: Array = Style.Pack.array("skirmish.json")
 static var stages: Array = read_stages()
@@ -134,6 +135,50 @@ static func stage_story_error(stage: Dictionary) -> String:
 			var problem := gate_error(team)
 			if not problem.is_empty():
 				return "maps/%s.json third_parties requires%s" % [stage.id,problem]
+	return named_error(stage)
+
+# Named third-party units per side, counting late arrivals. Fixed for now.
+const NAMED_LIMIT := 5
+
+# Named reinforcements (#62) in a stage map: valid teams, each character at
+# most once, never a master of this stage, and at most NAMED_LIMIT a side.
+static func named_error(stage: Dictionary) -> String:
+	var path := Style.Pack.resolve("maps/%s.json" % stage.id)
+	if not FileAccess.file_exists(path):
+		return ""
+	var board := Board.new()
+	board.read(path)
+	var problem := named_teams_error(stage,board.parties,board.size)
+	return "" if problem.is_empty() else "maps/%s.json third_parties %s" % [stage.id,problem]
+
+static func named_teams_error(stage: Dictionary, parties: Array, size: Vector2i) -> String:
+	if parties.is_empty():
+		return ""
+	var teams: Variant = State.parse_teams(parties,0,size)
+	if teams is String:
+		return teams
+	var player: String = stage.get("player_master","hero")
+	var leaders := ["master_00" if player=="hero" else player,stage.get("opponent_id")]
+	var characters := {}
+	var species := {}
+	var counts := {}
+	for team: Dictionary in teams:
+		for member: Dictionary in team.units:
+			var named := B.named(member.creature)
+			if member.has("as") and not named:
+				return "%s: as needs a named creature" % member.creature
+			if not named:
+				continue
+			var who: String = member.get("as",member.creature)
+			if who in leaders:
+				return "%s is a master in this stage" % who
+			if characters.has(who) or species.has(member.creature):
+				return "%s appears more than once" % who
+			characters[who] = true
+			species[member.creature] = true
+			counts[team.allied] = counts.get(team.allied,0)+1
+			if counts[team.allied]>NAMED_LIMIT:
+				return "has more than %d named units on one side" % NAMED_LIMIT
 	return ""
 
 static func adjustment_error(stage: Dictionary) -> String:
