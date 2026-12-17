@@ -32,10 +32,13 @@ func load_entries(stage: String, source: Variant, board: Board, campaign: Campai
 		if entry.has("camera") and entry.camera not in present(board):
 			push_warning(path+" camera must name a master, hero or placed unit")
 			continue
-		if not entry.get("lines") is Array or entry.lines.is_empty() or campaign.localized(entry.lines,lang).size()!=entry.lines.size():
+		if not entry.get("lines") is Array or entry.lines.is_empty() or campaign.localized(entry.lines,lang,false).size()!=entry.lines.size():
 			push_warning(path+" invalid dialogue lines")
 			continue
 		seen[entry.id] = true
+		# Entries whose requires fail for this story never play in this battle.
+		if not campaign.allows(entry):
+			continue
 		entries.append(entry)
 
 # Masters on stage, hero for master_00, then the IDs of placed units.

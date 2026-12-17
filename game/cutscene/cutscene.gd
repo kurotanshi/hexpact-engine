@@ -569,6 +569,9 @@ func wither(p: Vector2i) -> void:
 
 func say(beat: Dictionary) -> void:
 	var entry: Dictionary = lines[int(beat.line)]
+	# A line whose requires fail is not said; the staging around it still plays.
+	if not story.allows(Campaign.B.integers(entry)):
+		return
 	var words: Dictionary = entry.text
 	var speaker := str(entry.speaker)
 	line = {"speaker":speaker,"text":story.substitute(str(words.get(lang,words.get("zh",""))))}

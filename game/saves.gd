@@ -68,17 +68,55 @@ static func restore_stage(payload: Dictionary) -> bool:
 		progress.cleared_ids = []
 		for i: int in progress.cleared:
 			progress.cleared_ids.append(Campaign.stages[i].id)
-		progress.next_id = Campaign.next_id(progress.cleared_ids)
-		return true
+		progress.next_id = Campaign.next_id(progress)
+		return clean_story(progress)
 	if not payload.stage_id is String or not progress.get("cleared_ids") is Array or not progress.get("next_id") is String:
 		return false
 	# A completed campaign may have acquired more stages since the last save.
-	if progress.next_id=="" and progress.cleared_ids.size()<Campaign.stages.size():
-		progress.next_id = Campaign.next_id(progress.cleared_ids)
+	if not clean_story(progress):
+		return false
+	if progress.next_id=="" and progress.cleared_ids.size()+progress.get("skipped_ids",[]).size()<Campaign.stages.size():
+		progress.next_id = Campaign.next_id(progress)
 		if payload.stage_id=="" and not payload.has("battle"):
 			payload.stage_id = progress.next_id
 	payload.stage = Campaign.stage_index(payload.stage_id)
 	payload.erase("stage_id")
+	return true
+
+# A flag the theme no longer declares, or whose type changed, is dropped with a
+# warning: flags come and go between releases more often than stages.
+static func clean_story(progress: Dictionary) -> bool:
+	var stored: Variant = progress.get("flags",{})
+	if not stored is Dictionary:
+		return false
+	for key: Variant in stored.keys():
+		if not Campaign.flags.has(key) or typeof(stored[key])!=typeof(Campaign.flags[key]):
+			push_warning("Save flag %s is not declared in story.json with that type, ignoring it" % str(key))
+			stored.erase(key)
+		elif stored[key]==Campaign.flags[key]:
+			stored.erase(key)
+	return true
+
+static func valid_story(progress: Dictionary, seen: Dictionary) -> bool:
+	var stored: Variant = progress.get("flags",{})
+	if not stored is Dictionary:
+		return false
+	for key: Variant in stored:
+		if not Campaign.flags.has(key) or typeof(stored[key])!=typeof(Campaign.flags[key]):
+			return false
+	var outcomes: Variant = progress.get("outcomes",{})
+	if not outcomes is Dictionary:
+		return false
+	for id: Variant in outcomes:
+		if not id is String or id=="" or Campaign.stage_index(id)<0 or outcomes[id] not in Campaign.OUTCOMES:
+			return false
+	var skipped: Variant = progress.get("skipped_ids",[])
+	if not skipped is Array:
+		return false
+	for id: Variant in skipped:
+		if not id is String or id=="" or seen.has(id) or Campaign.stage_index(id)<0:
+			return false
+		seen[id] = false
 	return true
 
 static func valid_stage(payload: Dictionary) -> bool:
@@ -90,9 +128,12 @@ static func valid_stage(payload: Dictionary) -> bool:
 		if not id is String or id=="" or seen.has(id) or Campaign.stage_index(id)<0:
 			return false
 		seen[id] = true
+	var cleared := seen.duplicate()
+	if not valid_story(progress,seen):
+		return false
 	if not progress.get("next_id") is String or seen.has(progress.next_id) or Campaign.stage_index(progress.next_id)<0:
 		return false
-	var done: bool = progress.cleared==Campaign.stages.size()
+	var done: bool = seen.size()==Campaign.stages.size()
 	if done!=(progress.next_id=="") or not Snapshot.between(payload.get("stage"),0,Campaign.stages.size()):
 		return false
 	if progress.has("ending") and not Campaign.endings().any(func(choice: Dictionary) -> bool: return choice.id==progress.ending):
@@ -100,7 +141,7 @@ static func valid_stage(payload: Dictionary) -> bool:
 	if payload.stage==Campaign.stages.size():
 		return done and not payload.has("battle")
 	var selected: String = Campaign.stages[payload.stage].id
-	return selected==progress.next_id or seen.has(selected)
+	return selected==progress.next_id or cleared.has(selected)
 
 static func valid_settings(payload: Dictionary) -> bool:
 	for key: String in payload:

@@ -151,3 +151,33 @@ class DialogueCheckTest(unittest.TestCase):
             self.assertEqual(scenes.check(walks, [], self.board), [])
             self.assertEqual(scenes.check({"cast": {"advisor": {"at": [1, 1]}}}, [], self.board), [])
             self.assertFalse(scenes.floats({"hero": (0, 1)}, "advisor"))
+
+
+class StoryCheckTest(unittest.TestCase):
+    FLAGS = {"xuzhou_lost": False, "turns": 0, "alliance": "none"}
+    STAGES = {"ford", "pass"}
+
+    def errors(self, condition):
+        return scenes.condition_errors(condition, "t", self.FLAGS, self.STAGES)
+
+    def test_conditions(self):
+        for good in ({"flag": "xuzhou_lost", "is": True}, {"flag": "turns", "is": 3},
+                     {"flag": "alliance", "is": "sun_liu"}, {"outcome": "ford", "is": "lost"},
+                     {"all": [{"flag": "turns", "is": 1}, {"not": {"outcome": "pass", "is": "won"}}]},
+                     {"any": [{"flag": "alliance", "is": "none"}]}):
+            with self.subTest(good=good):
+                self.assertEqual(self.errors(good), [])
+        for bad in ([], {}, {"flag": "missing", "is": True}, {"flag": "xuzhou_lost", "is": 1},
+                    {"flag": "turns", "is": "3"}, {"flag": "turns", "is": True}, {"flag": "turns"},
+                    {"outcome": "nowhere", "is": "won"}, {"outcome": "ford", "is": "draw"},
+                    {"all": []}, {"any": {"flag": "turns", "is": 1}}, {"not": {"flag": "x", "is": 1}},
+                    {"flag": "turns", "is": 1, "extra": 2}, {"when": 1}):
+            with self.subTest(bad=bad):
+                self.assertTrue(self.errors(bad))
+
+    def test_sets(self):
+        self.assertEqual(scenes.sets_errors([{"flag": "turns", "to": 2}, {"flag": "alliance", "to": "x"}], "t", self.FLAGS), [])
+        for bad in ({"flag": "turns", "to": 2}, [{"flag": "turns"}], [{"flag": "missing", "to": 1}],
+                    [{"flag": "xuzhou_lost", "to": "yes"}], [{"flag": "turns", "to": 1, "x": 0}]):
+            with self.subTest(bad=bad):
+                self.assertTrue(scenes.sets_errors(bad, "t", self.FLAGS))

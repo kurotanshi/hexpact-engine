@@ -365,7 +365,7 @@ func stages() -> void:
 			txt("%02d"%(i+1),x,y+21,94,17,"accent" if i==game.story.selected else "muted",true,"digits")
 	if done:
 		txt(t("cleared"),44,300,1000,40,"accent",true,"display")
-		var choices := Campaign.endings()
+		var choices := game.story.open_endings()
 		if game.story.progress.has("ending"):
 			choices = choices.filter(func(row: Dictionary) -> bool: return row.id==game.story.progress.ending)
 		if choices.size()>3:
@@ -387,7 +387,7 @@ func stages() -> void:
 		txt(player.name[lang]+"    ×    "+opponent.name[lang],192,311,704,20,"paper",true)
 		txt(stage.victory_condition[lang],192,356,704,17,"mist",true)
 		button(t("retry" if defeat else "start"),376,489,336,60,game.dialogue.bind("pre"),true)
-		if not defeat and game.story.progress.next_id=="" and not Campaign.endings().is_empty():
+		if not defeat and game.story.progress.next_id=="" and not game.story.open_endings().is_empty():
 			button(t("cleared"),732,489,240,60,game.stages)
 		if defeat:
 			button(t("back"),200,489,156,60,game.stages,false,true,"","",Style.terms.hotkeys.back)
@@ -404,7 +404,7 @@ func stages() -> void:
 		txt(t("album")+"   ·   "+t("unlocked")+"   ·   "+"   /   ".join(labels),46,455,996,20,"move",true)
 
 func turn_ending(step: int) -> void:
-	ending_index = clampi(ending_index+step,0,(Campaign.endings().size()-1)/3*3)
+	ending_index = clampi(ending_index+step,0,(game.story.open_endings().size()-1)/3*3)
 
 func turn_album(step: int) -> void:
 	album_index = clampi(album_index+step,0,items.size()-1)
@@ -502,7 +502,7 @@ func slots() -> void:
 		elif data.progress.is_empty():
 			label += "    ·    "+t("skirmish")
 		else:
-			label += "    ·    %s    %02d / %02d"%[data.progress.name,data.progress.cleared,Campaign.stages.size()]
+			label += "    ·    %s    %02d / %02d"%[data.progress.name,data.progress.cleared,Campaign.stages.size()-data.progress.get("skipped_ids",[]).size()]
 		if data.has("battle"):
 			label += "    ·    "+t("battle")
 		var enabled := i!=0 if game.page=="save" else not data.is_empty()

@@ -44,6 +44,8 @@ COMMANDS = {
     "wait": ["time"], "say": ["line"], "tide": ["level"], "wither": ["at"],
 }
 PHASES = {"pre": "戰前", "post": "戰後", "defeat": "敗北"}
+STORY = theme_pack.content(PACK, "story.json") if theme_pack.resolve(PACK, "story.json").is_file() else {}
+OUTCOMES = ("won", "lost")
 
 
 def cost(tile, profile, landing):
@@ -215,6 +217,97 @@ def check_battle(entries, board):
             for lang in ("zh", "en"):
                 if not isinstance(text, dict) or not isinstance(text.get(lang), str) or not text[lang].strip():
                     errors.append(f"{label}: missing text.{lang}")
+    return errors
+
+
+# Story state (#61). Mirrors Campaign.condition_error and Campaign.sets_error.
+def story_flags():
+    flags = STORY.get("flags", {}) if isinstance(STORY, dict) else None
+    return flags if isinstance(flags, dict) else None
+
+
+def same_type(value, default):
+    return type(value) is type(default)
+
+
+def condition_errors(condition, tag, flags, stage_ids):
+    if not isinstance(condition, dict) or len(condition) not in (1, 2):
+        return [f"{tag}: must be one condition object"]
+    if "flag" in condition and len(condition) == 2:
+        name = condition["flag"]
+        if not isinstance(name, str) or name not in flags:
+            return [f"{tag}: undeclared flag {name!r}"]
+        if "is" not in condition or not same_type(condition["is"], flags[name]):
+            return [f"{tag}: flag {name} needs is of the same type as its default"]
+        return []
+    if "outcome" in condition and len(condition) == 2:
+        if condition["outcome"] not in stage_ids:
+            return [f"{tag}: unknown stage {condition['outcome']!r}"]
+        if condition.get("is") not in OUTCOMES:
+            return [f"{tag}: outcome is must be won or lost"]
+        return []
+    if len(condition) == 1 and ("all" in condition or "any" in condition):
+        parts = next(iter(condition.values()))
+        if not isinstance(parts, list) or not parts:
+            return [f"{tag}: all and any need a nonempty array"]
+        return [error for part in parts for error in condition_errors(part, tag, flags, stage_ids)]
+    if len(condition) == 1 and "not" in condition:
+        return condition_errors(condition["not"], tag, flags, stage_ids)
+    return [f"{tag}: must use flag, outcome, all, any or not"]
+
+
+def sets_errors(effects, tag, flags):
+    if not isinstance(effects, list):
+        return [f"{tag}: sets must be an array"]
+    errors = []
+    for effect in effects:
+        if (not isinstance(effect, dict) or len(effect) != 2 or effect.get("flag") not in flags
+                or "to" not in effect):
+            errors.append(f"{tag}: sets needs declared flags as {{\"flag\", \"to\"}}")
+        elif not same_type(effect["to"], flags[effect["flag"]]):
+            errors.append(f"{tag}: flag {effect['flag']} needs a value of the same type as its default")
+    return errors
+
+
+def gate_errors(entry, tag, flags, stage_ids):
+    if isinstance(entry, dict) and "requires" in entry:
+        return condition_errors(entry["requires"], f"{tag}.requires", flags, stage_ids)
+    return []
+
+
+def story_errors(flags, stage_ids):
+    """Requires and sets in campaign.json, dialogue files and stage maps."""
+    errors = []
+    for index, stage in enumerate(STAGES):
+        tag = f"campaign.json {stage['id']}"
+        errors.extend(gate_errors(stage, tag, flags, stage_ids))
+        on_win = stage.get("on_win", {})
+        if not isinstance(on_win, dict):
+            errors.append(f"{tag}.on_win: expected an object")
+        elif "sets" in on_win:
+            errors.extend(sets_errors(on_win["sets"], f"{tag}.on_win", flags))
+        for ending in stage.get("endings", []) if isinstance(stage.get("endings", []), list) else []:
+            errors.extend(gate_errors(ending, f"{tag}.endings {ending.get('id') if isinstance(ending, dict) else ending}", flags, stage_ids))
+        file = f"dialogue/{stage['id']}.json"
+        talk = theme_pack.content(PACK, file) if theme_pack.resolve(PACK, file).is_file() else {}
+        if isinstance(talk, dict):
+            for phase in PHASES:
+                for j, line in enumerate(talk.get(phase, []) if isinstance(talk.get(phase, []), list) else []):
+                    errors.extend(gate_errors(line, f"{file} {phase}[{j}]", flags, stage_ids))
+            battle = talk.get("battle", [])
+            for i, entry in enumerate(battle if isinstance(battle, list) else []):
+                label = f"{file} battle[{i}]"
+                errors.extend(gate_errors(entry, label, flags, stage_ids))
+                if isinstance(entry, dict) and "sets" in entry:
+                    errors.extend(sets_errors(entry["sets"], label, flags))
+                lines = entry.get("lines", []) if isinstance(entry, dict) else []
+                for j, line in enumerate(lines if isinstance(lines, list) else []):
+                    errors.extend(gate_errors(line, f"{label}.lines[{j}]", flags, stage_ids))
+        board = theme_pack.resolve(PACK, f"maps/{stage['id']}.json")
+        if board.is_file():
+            teams = json.loads(board.read_text(encoding="utf-8")).get("third_parties", [])
+            for i, team in enumerate(teams if isinstance(teams, list) else []):
+                errors.extend(gate_errors(team, f"maps/{stage['id']}.json third_parties[{i}]", flags, stage_ids))
     return errors
 
 
@@ -480,6 +573,12 @@ def main():
     problems = []
     scripts = []
     ids = {stage["id"] for stage in STAGES}
+    flags = story_flags()
+    if flags is None or not all(isinstance(key, str) and key.strip() and type(value) in (bool, int, str)
+                                for key, value in flags.items()):
+        problems.append("story.json: flags must map names to true/false, integer or string defaults")
+    else:
+        problems.extend(story_errors(flags, ids))
     for local in (PACK / "scenes").glob("*.json"):
         if local.stem not in ids:
             problems.append(f"{local.name}: unknown stage")

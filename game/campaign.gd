@@ -8,6 +8,10 @@ static var stages: Array = read_stages()
 static var masters: Dictionary = Style.Pack.records("masters")
 static var defaults: Dictionary = Style.Pack.dictionary("protagonist.json").get("default_name",{})
 
+# Story state (#61): flags declared in story.json with their defaults.
+static var flags: Dictionary = read_flags()
+const OUTCOMES := ["won","lost"]
+
 var progress: Dictionary = {}
 var selected: int = 0
 
@@ -15,6 +19,122 @@ static func read_stages() -> Array:
 	var data: Variant = Style.Pack.json_at(Style.Pack.resolve("campaign.json"))
 	Style.Pack.fill_languages(data)
 	return B.integers(data) if data is Array else []
+
+static func read_flags() -> Dictionary:
+	var data: Variant = B.integers(Style.Pack.dictionary("story.json"))
+	return data.get("flags",{}) if data is Dictionary and data.get("flags") is Dictionary else {}
+
+static func story_error() -> String:
+	var data: Variant = B.integers(Style.Pack.dictionary("story.json"))
+	if not data is Dictionary or not data.get("flags",{}) is Dictionary:
+		return "story.json flags must be an object"
+	for key: Variant in data.get("flags",{}):
+		var value: Variant = data.flags[key]
+		if not key is String or key.strip_edges().is_empty() or not (value is bool or value is int or value is String):
+			return "story.json flags.%s must default to true/false, an integer or a string" % str(key)
+	return ""
+
+# A condition is {"flag","is"}, {"outcome","is"}, {"all":[...]}, {"any":[...]}
+# or {"not":{...}}. Returns why it is invalid, or an empty string.
+static func condition_error(condition: Variant) -> String:
+	if not condition is Dictionary or condition.size() not in [1,2]:
+		return " must be one condition object"
+	if condition.has("flag") and condition.size()==2:
+		if not flags.has(condition.flag):
+			return " uses undeclared flag %s" % str(condition.flag)
+		if not condition.has("is") or typeof(condition.is)!=typeof(flags[condition.flag]):
+			return " flag %s needs is of the same type as its default" % condition.flag
+		return ""
+	if condition.has("outcome") and condition.size()==2:
+		if not condition.outcome is String or stage_index(condition.outcome)<0 or condition.outcome=="":
+			return " uses unknown stage %s" % str(condition.outcome)
+		if condition.get("is") not in OUTCOMES:
+			return " outcome is must be won or lost"
+		return ""
+	if condition.size()==1 and (condition.has("all") or condition.has("any")):
+		var parts: Variant = condition.values()[0]
+		if not parts is Array or parts.is_empty():
+			return " all and any need a nonempty array"
+		for part: Variant in parts:
+			var problem := condition_error(part)
+			if not problem.is_empty():
+				return problem
+		return ""
+	if condition.size()==1 and condition.has("not"):
+		return condition_error(condition["not"])
+	return " must use flag, outcome, all, any or not"
+
+static func holds(condition: Dictionary, state: Dictionary) -> bool:
+	if condition.has("flag"):
+		return state.get("flags",{}).get(condition.flag,flags.get(condition.flag))==condition.is
+	if condition.has("outcome"):
+		return state.get("outcomes",{}).get(condition.outcome,"")==condition.is
+	if condition.has("all"):
+		return condition.all.all(func(part: Dictionary) -> bool: return holds(part,state))
+	if condition.has("any"):
+		return condition.any.any(func(part: Dictionary) -> bool: return holds(part,state))
+	return not holds(condition["not"],state)
+
+# Effects are [{"flag","to"}, ...] with a value of the flag's declared type.
+static func sets_error(effects: Variant) -> String:
+	if not effects is Array:
+		return " must be an array"
+	for effect: Variant in effects:
+		if not effect is Dictionary or effect.size()!=2 or not flags.has(effect.get("flag")) or not effect.has("to"):
+			return " needs declared flags as {\"flag\", \"to\"}"
+		if typeof(effect.to)!=typeof(flags[effect.flag]):
+			return " flag %s needs a value of the same type as its default" % effect.flag
+	return ""
+
+# Saves keep only the flags that differ from their defaults.
+static func apply(state: Dictionary, effects: Array) -> void:
+	for effect: Dictionary in effects:
+		var changed: Dictionary = state.get_or_add("flags",{})
+		if effect.to==flags[effect.flag]:
+			changed.erase(effect.flag)
+		else:
+			changed[effect.flag] = effect.to
+
+# Where a stage, line, dialogue entry, team or ending may name its own requires.
+static func gate_error(entry: Variant) -> String:
+	if entry is Dictionary and entry.has("requires"):
+		return condition_error(entry.requires)
+	return ""
+
+func allows(entry: Variant) -> bool:
+	return not entry is Dictionary or not entry.has("requires") or holds(entry.requires,progress)
+
+# Requires and sets in a stage's dialogue file and map, checked at startup.
+static func stage_story_error(stage: Dictionary) -> String:
+	var talk: Dictionary = Style.Pack.dictionary("dialogue/%s.json" % stage.id)
+	for phase: String in ["pre","post","defeat"]:
+		for line: Variant in talk.get(phase,[]):
+			var problem := gate_error(B.integers(line))
+			if not problem.is_empty():
+				return "dialogue/%s.json %s requires%s" % [stage.id,phase,problem]
+	var battle: Variant = talk.get("battle",[])
+	for entry: Variant in (battle if battle is Array else []):
+		entry = B.integers(entry)
+		if not entry is Dictionary:
+			continue
+		var problem := gate_error(entry)
+		if not problem.is_empty():
+			return "dialogue/%s.json battle %s requires%s" % [stage.id,str(entry.get("id")),problem]
+		if entry.has("sets"):
+			problem = sets_error(entry.sets)
+			if not problem.is_empty():
+				return "dialogue/%s.json battle %s sets%s" % [stage.id,str(entry.get("id")),problem]
+		for line: Variant in entry.get("lines",[]) if entry.get("lines") is Array else []:
+			problem = gate_error(line)
+			if not problem.is_empty():
+				return "dialogue/%s.json battle %s requires%s" % [stage.id,str(entry.get("id")),problem]
+	var board: Variant = B.integers(Style.Pack.json_at(Style.Pack.resolve("maps/%s.json" % stage.id)))
+	if board is Dictionary and board.get("third_parties") is Array:
+		for team: Variant in board.third_parties:
+			var problem := gate_error(team)
+			if not problem.is_empty():
+				return "maps/%s.json third_parties requires%s" % [stage.id,problem]
+	return ""
 
 static func adjustment_error(stage: Dictionary) -> String:
 	for key: String in ["player_adjustment","opponent_adjustment"]:
@@ -33,6 +153,9 @@ static func translated(value: Variant) -> bool:
 static func validation_error() -> String:
 	if stages.is_empty():
 		return "campaign.json must be a nonempty array of stages"
+	var story_problem := story_error()
+	if not story_problem.is_empty():
+		return story_problem
 	var seen := {}
 	var items := {}
 	for i: int in stages.size():
@@ -62,6 +185,12 @@ static func validation_error() -> String:
 		var problem := adjustment_error(stage)
 		if not problem.is_empty():
 			return "campaign.json "+problem
+		var gate := gate_error(stage)
+		if not gate.is_empty():
+			return path+"requires"+gate
+		var on_win: Variant = stage.get("on_win",{})
+		if not on_win is Dictionary or (on_win.has("sets") and not sets_error(on_win.sets).is_empty()):
+			return path+"on_win.sets"+(sets_error(on_win.sets) if on_win is Dictionary else " must be in an object")
 		if not stage.get("dialogue_background","") is String:
 			return path+"dialogue_background must name a UI picture"
 		for key: String in ["reinforcements","collectibles","endings"]:
@@ -92,9 +221,17 @@ static func validation_error() -> String:
 			choices[ending.id] = true
 			if not translated(ending.get("name")) or not ending.get("lines") is Array or ending.lines.is_empty():
 				return path+"endings requires a translated name and dialogue lines"
+			var ending_gate := gate_error(ending)
+			if not ending_gate.is_empty():
+				return path+"endings "+ending.id+" requires"+ending_gate
 			for entry: Variant in ending.lines:
 				if not entry is Dictionary or not translated(entry.get("text")) or (entry.get("speaker") not in ["hero","advisor","narrator"] and not masters.has(entry.get("speaker"))):
 					return path+"endings has an invalid speaker or text"
+	# Story checks run after every stage ID is known, for outcome conditions.
+	for stage: Dictionary in stages:
+		var problem := stage_story_error(stage)
+		if not problem.is_empty():
+			return problem
 	return ""
 
 static func stage_index(id: String) -> int:
@@ -105,10 +242,16 @@ static func stage_index(id: String) -> int:
 			return i
 	return -1
 
-static func next_id(cleared_ids: Array) -> String:
+# The first stage that is neither cleared nor skipped and whose requires hold.
+# A stage whose requires fail when its turn comes is skipped for good, so the
+# story never runs backwards.
+static func next_id(state: Dictionary) -> String:
 	for stage: Dictionary in stages:
-		if stage.id not in cleared_ids:
+		if stage.id in state.cleared_ids or stage.id in state.get("skipped_ids",[]):
+			continue
+		if not stage.has("requires") or holds(stage.requires,state):
 			return stage.id
+		state.get_or_add("skipped_ids",[]).append(stage.id)
 	return ""
 
 static func default_name(gender: String, lang: String) -> String:
@@ -118,7 +261,9 @@ static func default_name(gender: String, lang: String) -> String:
 func start(gender: String, hero_name: String, job: String) -> void:
 	selected = 0
 	progress = {"gender":gender,"name":hero_name,"class_id":job,"cleared":0,
-		"cleared_ids":[],"next_id":stages[0].id,"unlocked":masters.master_00.creatures.duplicate()}
+		"cleared_ids":[],"next_id":"","unlocked":masters.master_00.creatures.duplicate()}
+	progress.next_id = next_id(progress)
+	selected = stage_index(progress.next_id)
 
 func art_id() -> String:
 	return Style.hero_id(progress.gender,progress.class_id)
@@ -141,7 +286,9 @@ func select(index: int) -> bool:
 	selected = index
 	return true
 
-func complete(index: int) -> Array:
+# Only the first clear counts: a replay changes no flags or outcomes.
+# battle_effects are the sets of the battle dialogue that played in this win.
+func complete(index: int, battle_effects: Array = []) -> Array:
 	var added: Array = []
 	if index<0 or index>=stages.size() or stages[index].id!=progress.next_id:
 		return added
@@ -149,9 +296,12 @@ func complete(index: int) -> Array:
 		if id not in progress.unlocked:
 			progress.unlocked.append(id)
 			added.append(id)
+	progress.get_or_add("outcomes",{})[stages[index].id] = "won"
+	apply(progress,stages[index].get("on_win",{}).get("sets",[]))
+	apply(progress,battle_effects)
 	progress.cleared_ids.append(stages[index].id)
 	progress.cleared = progress.cleared_ids.size()
-	progress.next_id = next_id(progress.cleared_ids)
+	progress.next_id = next_id(progress)
 	selected = stage_index(progress.next_id)
 	return added
 
@@ -165,6 +315,20 @@ func collection() -> Array[Dictionary]:
 
 static func endings() -> Array:
 	return stages[-1].get("endings",[])
+
+# The endings whose requires hold for this story.
+func open_endings() -> Array:
+	return endings().filter(allows)
+
+# The sets of the battle dialogue entries that played, applied after a win.
+func battle_sets(index: int, fired: Array) -> Array:
+	var result: Array = []
+	var entries: Variant = dialogue(index).get("battle",[])
+	for entry: Variant in (entries if entries is Array else []):
+		entry = B.integers(entry)
+		if entry is Dictionary and entry.get("id") in fired and entry.get("sets") is Array and sets_error(entry.sets).is_empty():
+			result.append_array(entry.sets)
+	return result
 
 func speaker_name(id: String, lang: String, alias: Variant = {}) -> String:
 	if alias is Dictionary and alias.get(lang) is String and not alias[lang].is_empty():
@@ -272,10 +436,13 @@ static func panel_speaker(value: Variant) -> bool:
 func dialogue(index: int) -> Dictionary:
 	return Style.Pack.dictionary("dialogue/%s.json" % stages[index].id)
 
-func localized(entries: Array, lang: String) -> Array[Dictionary]:
+# Lines whose requires fail are left out unless gated is false.
+func localized(entries: Array, lang: String, gated: bool = true) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	for entry: Variant in entries:
 		if not entry is Dictionary or not entry.get("speaker") is String or not entry.get("text") is Dictionary:
+			continue
+		if gated and not allows(B.integers(entry)):
 			continue
 		var line: Variant = entry.text.get(lang,entry.text.get("en"))
 		if line is String and not line.is_empty():
@@ -303,7 +470,11 @@ func player(stage: Dictionary) -> Dictionary:
 # The board a stage plays on, in its battle and its scenes alike: its own map,
 # or the skirmish map at its index when it has none.
 func stage_board(index: int) -> Board:
-	return board_for(stages[index],maps[index%maps.size()])
+	var board := board_for(stages[index],maps[index%maps.size()])
+	# Third-party teams whose requires fail stay home, decided before core sees them.
+	if board.parties is Array:
+		board.parties = board.parties.filter(func(team: Variant) -> bool: return allows(B.integers(team)))
+	return board
 
 func board_for(stage: Dictionary, fallback: String) -> Board:
 	var board := Board.new()
