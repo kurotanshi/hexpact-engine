@@ -127,6 +127,7 @@ PICTURE_TYPES = (".png", ".svg", ".webp", ".jpg", ".jpeg")
 VISTA_LIMITS = {"parallax": (0, 1), "distance": (20, 200), "height": (2, 100), "lift": (-20, 20)}
 PROP_LIMITS = {"density": (0, 1), "height": (0.1, 4)}
 CORNERS = ("top_left", "top_right", "bottom_left", "bottom_right")
+GAUGES = ("hp", "hp_timeline", "mp", "income", "upkeep")
 COLOR = re.compile(r"#?([0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})")
 
 
@@ -248,6 +249,29 @@ def check_ornaments(path, data):
             raise ValueError(f"{path}: ornaments.{key} must name a UI picture")
 
 
+def check_gauges(path, data):
+    gauges = data.get("gauges")
+    if gauges is not None:
+        if not isinstance(gauges, dict):
+            raise ValueError(f"{path}: gauges must be an object")
+        for kind, entry in gauges.items():
+            if kind not in GAUGES or not isinstance(entry, dict):
+                raise ValueError(f"{path}: gauges.{kind} must be one of {', '.join(GAUGES)} with an object")
+            for key in ("frame", "fill", "empty", "tick"):
+                if key in entry and not isinstance(entry[key], str):
+                    raise ValueError(f"{path}: gauges.{kind}.{key} must name a UI picture")
+            for key in ("tint", "segments", "crop"):
+                if key in entry and not isinstance(entry[key], bool):
+                    raise ValueError(f"{path}: gauges.{kind}.{key} must be true or false")
+            margins = entry.get("margins", [0, 0, 0, 0])
+            if (not isinstance(margins, list) or len(margins) != 4
+                    or not all(finite(n, 0, 256) for n in margins)):
+                raise ValueError(f"{path}: gauges.{kind}.margins must be [left, top, right, bottom] from 0 to 256")
+    hud = data.get("hud")
+    if hud is not None and (not isinstance(hud, dict) or not isinstance(hud.get("side_numbers", True), bool)):
+        raise ValueError(f"{path}: hud must be an object and hud.side_numbers true or false")
+
+
 def content(pack, file):
     """Merge dictionaries by key. Lists such as campaigns are replaced."""
     path = resolve(pack, file)
@@ -263,6 +287,7 @@ def content(pack, file):
         check_presentation(path, value)
         check_scenery(path, value)
         check_ornaments(path, value)
+        check_gauges(path, value)
     return value
 
 

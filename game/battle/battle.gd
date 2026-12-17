@@ -937,7 +937,7 @@ func play_events(old: State, events: Array, spell_area: Array[Vector2i] = []) ->
 					sound.emit("mp_upkeep")
 					hud.hour(side,old.mp[side],e.mp)
 				if old.mp[side] != e.mp:
-					messages.append("%s %s %+d" % [side_label(side),term("mp"),e.mp-old.mp[side]])
+					messages.append("%s %s %+d" % [side_name(side),term("mp"),e.mp-old.mp[side]])
 					old.mp[side] = e.mp
 			"clock":
 				messages.append("%02d:%02d" % [e.clock/60%24,e.clock%60])
@@ -1009,8 +1009,31 @@ func action(number: int) -> void:
 func by_cpu(side: int) -> bool:
 	return side>=2 or cpu[side]
 
+# "P1", "P2" or the third-party word. Empty when the theme hides side
+# numbers ("hud": {"side_numbers": false}) or leaves player_number empty.
 func side_label(side: int) -> String:
-	return term("third_party") if side>=2 else term("player_number")%(side+1)
+	if side>=2:
+		return term("third_party")
+	var number := term("player_number")
+	if not Style.side_numbers or number.is_empty():
+		return ""
+	return number%(side+1) if number.contains("%d") else number
+
+# The end banner. The wins term takes the winner's number (%d) or, for themes
+# without side numbers, the winner's name (%s).
+func winner_text() -> String:
+	var line := term("wins")
+	return line%side_name(state.winner) if line.contains("%s") else line%(state.winner+1)
+
+# Text with the side label in front, or alone when side numbers are hidden.
+func with_side(side: int, text: String, gap: String = "  ") -> String:
+	var label := side_label(side)
+	return text if label.is_empty() else label+gap+text
+
+# The side label, or the side's master's name when side numbers are hidden.
+func side_name(side: int) -> String:
+	var label := side_label(side)
+	return unit_name(state.units[side]) if label.is_empty() else label
 
 func center_actor() -> void:
 	var now := Time.get_ticks_msec()

@@ -223,6 +223,33 @@ godot --script res://tools/capture_lighting.gd -- "$PWD/baseline.png" "$PWD/comp
 
 框飾在面板之後、文字和按鈕之前繪製，不會蓋住文字，也不改變點選範圍。
 
+### 量表外觀
+
+`gauges` 讓戰鬥介面的量表改用圖片，省略時維持原本的平色長條。圖片名稱和 `ornaments` 一樣是 UI 目錄裡的檔名，不含副檔名。
+
+```json
+"gauges": {
+  "hp":     {"frame": "gauge_hp_frame", "fill": "gauge_hp_fill", "empty": "gauge_hp_empty", "margins": [6, 3, 6, 3], "tint": true, "segments": true},
+  "mp":     {"frame": "gauge_mp_frame", "fill": "gauge_mp_fill", "margins": [6, 3, 6, 3], "tint": true, "tick": "gauge_tick"},
+  "income": {"fill": "gauge_thin_fill"},
+  "upkeep": {"fill": "gauge_thin_fill"}
+}
+```
+
+- 可設定的量表：`hp` 是單位資訊卡的 HP，`hp_timeline` 是行動順序頭像下的 HP 細條（省略時沿用 `hp`），`mp`、`income`、`upkeep` 是兩側狀態面板的 MP、收入和維持費。
+- `fill` 畫在目前數值的長度上，`empty` 鋪滿整條量表當底。預設把圖片拉伸到該長度；`"crop": true` 時改為裁切，只顯示圖片對應的那一段。
+- `tint: true` 時 `fill` 和 `empty` 會乘上原本的顏色：陣營色，或收入、維持費的顏色。HP 預覽的增減段一律套用原本的顏色，MP 變化的動畫和 MP 不足時維持費條的閃爍也照常顯示。
+- `segments: true` 時 HP 每一點畫一張 `fill` 或 `empty`。
+- `frame` 是九宮格外框，蓋在整條量表上，中央不繪製。`margins` 是 `[左, 上, 右, 下]`（0 到 256），省略時讀 `nine_slice.json` 裡同名圖片的邊距。量表比外框邊距還細時，外框會等比縮小。
+- `tick`（只用於 `mp`）取代每 10 MP 的刻度線，高度與三條量表相同。
+- 缺少的欄位或找不到的圖片會改畫原本的長條，其他部分照常使用圖片。
+
+### 隱藏陣營編號
+
+`"hud": {"side_numbers": false}` 讓戰鬥介面不顯示 P1、P2：狀態面板、單位資訊卡和開戰設定只顯示名稱，晶石格的歸屬改成陣營色的小方塊，滑鼠提示和戰鬥紀錄改用主角名稱。第三方的稱呼不變。`player_number` 設成空字串也有同樣效果。
+
+隱藏編號時，請把 `wins` 改成含 `%s` 的文字，例如 `"%s 勝利"`，結算畫面就會填入勝方主角的名稱；含 `%d` 時仍填入編號。
+
 ### 嚮導、特殊格與介面版面
 
 以下欄位都可省略，省略時畫面與舊版相同。
@@ -243,7 +270,7 @@ godot --script res://tools/capture_lighting.gd -- "$PWD/baseline.png" "$PWD/comp
 
 `terms.json` 的 `title` 語言鍵決定設定與戰鬥介面的切換順序。保留 `zh`、`en`，另外加入如 `"fr": "Le gué"`，再補上同一語言的名詞、角色與劇情。缺少額外語言的雙語欄位會沿用英文。請同步調整 `language` 和 `switch_lang` 以顯示下一個語言。
 
-`player_number` 需含一個 `%d`，`tile_healing` 顯示地形回復量，`balance_mismatch` 是數值版本不符時的存檔提示。
+`player_number` 通常含一個 `%d`；不含 `%d` 時照原文顯示，空字串表示不加陣營編號。`tile_healing` 顯示地形回復量，`balance_mismatch` 是數值版本不符時的存檔提示。
 
 ## 工具與匯出
 

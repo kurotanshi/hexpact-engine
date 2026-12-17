@@ -151,6 +151,55 @@ func panel(x: float, y: float, width: float, height: float, kind: String = "pane
 func rect(x: float, y: float, w: float, h: float, color: Color) -> void:
 	draw_rect(Rect2(offset+Vector2(x,y),Vector2(w,h)),faded(color))
 
+# One stretch of a gauge, from and to as parts of its width: the theme's
+# picture, multiplied by tint when the gauge asks for it, or a plain
+# rectangle in plain. force tints even an untinted picture, for previews.
+func gauge_part(look: Dictionary, key: String, area: Rect2, from: float, to: float, tint: Color, plain: Color, force: bool = false) -> void:
+	from = clampf(from,0,1)
+	to = clampf(to,0,1)
+	if to<=from:
+		return
+	var part := Rect2(area.position.x+area.size.x*from,area.position.y,area.size.x*(to-from),area.size.y)
+	var tex: Texture2D = look.get(key)
+	if not tex:
+		rect(part.position.x,part.position.y,part.size.x,part.size.y,plain)
+		return
+	var color := faded(tint if look.tint or force else Color(Color.WHITE,tint.a))
+	part.position += offset
+	if look.crop:
+		var dim := tex.get_size()
+		draw_texture_rect_region(tex,part,Rect2(dim.x*from,0,dim.x*(to-from),dim.y),color)
+	else:
+		draw_texture_rect(tex,part,false,color)
+
+# The gauge's nine-slice frame over area, shrunk to fit a thin gauge.
+func gauge_frame(look: Dictionary, area: Rect2) -> void:
+	var box: StyleBoxTexture = look.get("frame")
+	if not box:
+		return
+	if alpha<1.0:
+		box = box.duplicate()
+		box.modulate_color = faded(box.modulate_color)
+	area.position += offset
+	var need := box.get_minimum_size()
+	var ratio := minf(1,minf(area.size.x/maxf(need.x,1),area.size.y/maxf(need.y,1)))
+	if ratio<1:
+		draw_set_transform(area.position,0,Vector2.ONE*ratio)
+		draw_style_box(box,Rect2(Vector2.ZERO,area.size/ratio))
+		draw_set_transform(Vector2.ZERO)
+	else:
+		draw_style_box(box,area)
+
+# A 10-MP mark across the gauges: the theme's tick picture centred on x,
+# or a thin brass line.
+func gauge_mark(look: Dictionary, x: float, y: float, height: float) -> void:
+	var tick: Texture2D = look.get("tick")
+	if not tick:
+		rect(x,y,1,height,Color(c("brass"),0.55))
+		return
+	var width := maxf(1,tick.get_width()*height/maxf(tick.get_height(),1))
+	draw_texture_rect(tick,Rect2(offset+Vector2(x-width/2,y),Vector2(width,height)),false,faded(Color.WHITE))
+
 func txt(value: String, x: float, y: float, width: float, px: int = 13, color: String = "paper", center: bool = false, role: String = "body") -> void:
 	var font := Style.font(role)
 	px = maxi(px,minimum_text_size)

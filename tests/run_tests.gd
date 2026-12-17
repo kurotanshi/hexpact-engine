@@ -26,7 +26,7 @@ func start() -> void:
 	if theme.is_empty():
 		quit(run_all())
 	else:
-		quit(run_suites(ROOT if folder.is_empty() else folder))
+		quit(await run_suites(ROOT if folder.is_empty() else folder))
 
 static func has_tests(folder: String) -> bool:
 	for file: String in DirAccess.get_files_at(folder):
@@ -101,7 +101,11 @@ func run_suites(folder: String) -> int:
 			if not method.name.begins_with("test_"):
 				continue
 			count += 1
-			if suite.call(method.name) != true:
+			# A test that awaits frames hands back its state; wait for its result.
+			var result: Variant = suite.call(method.name)
+			if result is Object and result.has_signal("completed"):
+				result = await result.completed
+			if result != true:
 				printerr("FAIL ", file, " ", method.name)
 				failed += 1
 	print(count, " tests, ", failed, " failures")

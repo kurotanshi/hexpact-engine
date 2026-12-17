@@ -98,6 +98,74 @@ static func read_ornaments(source: Variant) -> Dictionary:
 				push_warning("theme.json ornaments.%s must name a UI picture, ignoring it"%key)
 	return result
 
+# Optional gauge pictures from theme.json "gauges". A missing block, entry or
+# picture keeps that part of the gauge a plain rectangle.
+const GAUGES := ["hp","hp_timeline","mp","income","upkeep"]
+static var gauges: Dictionary = read_gauges(config.get("gauges"))
+
+static func read_gauges(source: Variant) -> Dictionary:
+	var result := {}
+	if source==null:
+		return result
+	if not source is Dictionary:
+		push_warning("theme.json gauges must be an object, ignoring it")
+		return result
+	for kind: Variant in source:
+		var entry: Variant = source[kind]
+		if not kind in GAUGES or not entry is Dictionary:
+			push_warning("theme.json gauges.%s must be one of %s with an object, ignoring it"%[str(kind),", ".join(GAUGES)])
+			continue
+		var look := {"tint":false,"segments":false,"crop":false}
+		for key: String in ["tint","segments","crop"]:
+			if entry.has(key):
+				if entry[key] is bool:
+					look[key] = entry[key]
+				else:
+					push_warning("theme.json gauges.%s.%s must be true or false, using false"%[kind,key])
+		for key: String in ["fill","empty","tick","frame"]:
+			if not entry.has(key):
+				continue
+			var tex: Texture2D = art(entry[key]) if entry[key] is String else null
+			if tex:
+				look[key] = tex
+			else:
+				push_warning("theme.json gauges.%s.%s must name a UI picture, drawing a plain bar"%[kind,key])
+		if look.has("frame"):
+			# Without margins, the frame picture's own row in nine_slice.json.
+			var known: Variant = margins.get(entry.frame)
+			if not known is Dictionary:
+				known = {}
+			var sides: Variant = entry.get("margins",[known.get("left",0),known.get("top",0),known.get("right",0),known.get("bottom",0)])
+			if not (sides is Array and sides.size()==4 and sides.all(func(n: Variant) -> bool: return Pack.number(n,0,256))):
+				push_warning("theme.json gauges.%s.margins must be [left, top, right, bottom] from 0 to 256, using 0"%kind)
+				sides = [0,0,0,0]
+			var box := StyleBoxTexture.new()
+			box.texture = look.frame
+			box.draw_center = false
+			for i: int in 4:
+				box.set_texture_margin(i,sides[i])
+			look.frame = box
+		result[kind] = look
+	return result
+
+# The look of one gauge. The timeline sliver uses the HP look unless it has its own.
+static func gauge(kind: String) -> Dictionary:
+	if kind=="hp_timeline" and not gauges.has(kind):
+		kind = "hp"
+	return gauges.get(kind,{})
+
+# Theme option "hud": {"side_numbers": false} hides the P1/P2 prefix.
+static var side_numbers: bool = read_side_numbers(config.get("hud"))
+
+static func read_side_numbers(source: Variant) -> bool:
+	if source==null:
+		return true
+	var value: Variant = source.get("side_numbers",true) if source is Dictionary else null
+	if value is bool:
+		return value
+	push_warning("theme.json hud must be an object and hud.side_numbers true or false, showing side numbers")
+	return true
+
 # Where trim may sit on a panel: the frame's border band, at least 8 pixels.
 static func trim_margins(kind: String) -> Vector4:
 	var key := "frame_"+kind
