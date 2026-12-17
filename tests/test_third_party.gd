@@ -280,7 +280,9 @@ func test_battle_screen_hands_third_parties_to_the_cpu() -> bool:
 	assert(ui.by_cpu(2) and ui.by_cpu(3) and not ui.by_cpu(0))
 	assert(ui.side_label(3) == ui.term("third_party") and ui.side_label(1) == ui.term("player_number") % 2)
 	var Style = Battle.Style
-	assert(Style.side(2) == Color("#e8c547") and Style.side(3) == Style.c("third") and Style.side_key(2) == "third")
+	assert(Style.side(2) == Color("#e8c547") and Style.side(3) == Style.c("third") and Style.side_key(3) == "third")
+	# A team's own map color reaches its text too (#64).
+	assert(Style.side_key(2) == "party_0" and Style.c(Style.side_key(2)) == Color("#e8c547"))
 	assert(Style.side(2) != Style.side(0) and Style.side(2) != Style.side(1) and Style.side(-1) == Style.c("neutral"))
 	ui.free()
 	return true

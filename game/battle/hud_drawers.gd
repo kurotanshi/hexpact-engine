@@ -70,7 +70,7 @@ func detail(u: Unit) -> void:
 	right_text(w("direction",u.facing),344,20,12,"mist")
 	zone(Rect2(248,8,96,24),Callable(),t("direction_label")+w("direction",u.facing))
 	txt(game.classes[u.id].name[game.lang] if u.master() else level_text(u),72,40,184,12,"mist")
-	if not u.master():
+	if not u.master() and not B.named(u.id):
 		rect(264,38,80,5,c("recess"))
 		rect(264,38,u.sat*0.8,5,c("gain"))
 	hp_bar(72,52,192,u,u.hp)
@@ -104,7 +104,7 @@ func detail(u: Unit) -> void:
 		for other: Unit in s.units:
 			if other.side==u.side and not other.master() and other.serial<=u.serial:
 				order += 1
-		txt(t("summon")+" %d %s    "%[row.summon_mp,t("mp")]+t("hourly_cost")+" %d   "%u.upkeep()+t("summon_order")+" %d"%order,16,139,328,14,"move")
+		txt(t("summon")+" %d %s    "%[0 if u.side>=2 else row.summon_mp,t("mp")]+t("hourly_cost")+" %d   "%upkeep_of(u)+t("summon_order")+" %d"%order,16,139,328,14,"move")
 		zone(Rect2(15,125,328,30),Callable(),game.tip("order"))
 		txt(matchup(u.element()),18,443,324,14,"frost")
 	detail_stats(u,18,161)

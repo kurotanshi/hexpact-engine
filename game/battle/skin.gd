@@ -24,6 +24,10 @@ static func trajectory(e: Dictionary,lang: String) -> String:
 	return label
 
 static func c(key: String) -> Color:
+	# "party_<i>": the map color of third-party team i, set per battle.
+	if key.begins_with("party_"):
+		var index := key.trim_prefix("party_").to_int()
+		return party_colors[index] if index<party_colors.size() else c("third")
 	if not colors.has(key):
 		colors[key] = Color(config.colors[key])
 	return colors[key]
@@ -32,15 +36,19 @@ static func c(key: String) -> Color:
 static var party_colors: Array[Color] = []
 # The master side whose color a third party wears ("color": "side"), or -1.
 static var party_sides: Array[int] = []
+# Teams with their own map color, whose text takes that color too.
+static var party_custom: Array[bool] = []
 
 static func use_parties(parties: Array) -> void:
 	party_colors.clear()
 	party_sides.clear()
+	party_custom.clear()
 	for party: Variant in parties:
 		var custom: Variant = party.get("color","") if party is Dictionary else ""
 		var allied: Variant = party.get("allied_with") if party is Dictionary else null
 		party_sides.append(allied if custom=="side" and allied is int and allied in [0,1] else -1)
 		party_colors.append(Color.from_string(custom if custom is String else "",c("third")))
+		party_custom.append(party_colors.back()!=c("third"))
 
 # The side whose colors a side shows: a master side, or the third party itself.
 static func shown_side(i: int) -> int:
@@ -49,7 +57,9 @@ static func shown_side(i: int) -> int:
 # Text color key for a side.
 static func side_key(i: int) -> String:
 	i = shown_side(i)
-	return "third" if i>=2 else ("a" if i==0 else "b")
+	if i>=2:
+		return "party_%d"%(i-2) if i-2<party_custom.size() and party_custom[i-2] else "third"
+	return "a" if i==0 else "b"
 
 static func side(i: int, bright: bool = true) -> Color:
 	i = shown_side(i)
