@@ -17,8 +17,9 @@ const COMMANDS := {
 	"fade":[], "camera":[], "enter":["who","at"], "walk":["who","to"], "leave":["who","to"],
 	"face":["who","to"], "act":["who","motion"], "emote":["who","icon"],
 	"summon":["who","by","at"], "dismiss":["who"], "sparkle":["at"], "shake":[],
-	"wait":["time"], "say":["line"], "tide":["level"], "wither":["at"],
+	"wait":["time"], "say":["line"], "tide":["level"], "wither":["at"], "filter":["to"],
 }
+const FILTERS: Array[String] = ["none","gray","sepia"]
 const ON_STAGE: Array[String] = ["walk","leave","face","act","emote","dismiss"]
 const NONE := Vector2i(-1,-1)
 
@@ -81,6 +82,9 @@ static func floats(here: Dictionary, who: String) -> bool:
 
 static func cast_member(who: String, characters: Dictionary) -> bool:
 	return who=="hero" or characters.has(who) or who=="advisor" and Pack.advisor_acts()
+
+static func amount(value: Variant, most: float) -> bool:
+	return (value is float or value is int) and value>=0 and value<=most
 
 # Readable problems. An empty result means the scene can play.
 static func check(scene: Dictionary, lines: Array, board: Board, characters: Dictionary) -> PackedStringArray:
@@ -155,6 +159,14 @@ static func check(scene: Dictionary, lines: Array, board: Board, characters: Dic
 				var p := cell(beat.at)
 				if not board.contains(p) or not board.crystal(p):
 					errors.append(tag+": not a crystal")
+			"filter":
+				if str(beat.to) not in FILTERS:
+					errors.append(tag+": filter goes to none, gray or sepia")
+				if not amount(beat.get("time",0.6),INF):
+					errors.append(tag+": time must be a number from 0")
+				for key: String in ["strength","vignette"]:
+					if not amount(beat.get(key,0.0),1.0):
+						errors.append(tag+": %s must be from 0 to 1" % key)
 	if expected!=lines.size():
 		errors.append("uses %d of %d lines" % [expected,lines.size()])
 	return errors
