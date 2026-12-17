@@ -98,6 +98,110 @@ static func read_ornaments(source: Variant) -> Dictionary:
 				push_warning("theme.json ornaments.%s must name a UI picture, ignoring it"%key)
 	return result
 
+# Optional gauge pictures from theme.json "gauges". A missing block, entry or
+# picture keeps that part of the gauge a plain rectangle.
+const GAUGES := ["hp","hp_timeline","mp","income","upkeep"]
+const GAUGE_HEIGHTS := {"hp":8.0,"hp_timeline":3.0,"mp":10.0,"income":6.0,"upkeep":6.0}
+const GAUGE_HEIGHT_LIMIT := 16
+const GAUGE_GAP_LIMIT := 8
+static var gauges: Dictionary = read_gauges(config.get("gauges"))
+
+static func read_gauges(source: Variant) -> Dictionary:
+	var result := {}
+	if source==null:
+		return result
+	if not source is Dictionary:
+		push_warning("theme.json gauges must be an object, ignoring it")
+		return result
+	for kind: Variant in source:
+		var entry: Variant = source[kind]
+		if not kind in GAUGES or not entry is Dictionary:
+			push_warning("theme.json gauges.%s must be one of %s with an object, ignoring it"%[str(kind),", ".join(GAUGES)])
+			continue
+		var look := {"tint":false,"segments":false,"crop":false,"inset":true}
+		for key: String in ["tint","segments","crop","inset"]:
+			if entry.has(key):
+				if entry[key] is bool:
+					look[key] = entry[key]
+				else:
+					push_warning("theme.json gauges.%s.%s must be true or false, using %s"%[kind,key,look[key]])
+		for key: String in ["fill","empty","tick","frame"]:
+			if not entry.has(key):
+				continue
+			var tex: Texture2D = art(entry[key]) if entry[key] is String else null
+			if tex:
+				look[key] = tex
+			else:
+				push_warning("theme.json gauges.%s.%s must name a UI picture, drawing a plain bar"%[kind,key])
+		if look.has("frame"):
+			# Without margins, the frame picture's own row in nine_slice.json.
+			var known: Variant = margins.get(entry.frame)
+			if not known is Dictionary:
+				known = {}
+			var sides: Variant = entry.get("margins",[known.get("left",0),known.get("top",0),known.get("right",0),known.get("bottom",0)])
+			if not (sides is Array and sides.size()==4 and sides.all(func(n: Variant) -> bool: return Pack.number(n,0,256))):
+				push_warning("theme.json gauges.%s.margins must be [left, top, right, bottom] from 0 to 256, using 0"%kind)
+				sides = [0,0,0,0]
+			var box := StyleBoxTexture.new()
+			box.texture = look.frame
+			box.draw_center = false
+			for i: int in 4:
+				box.set_texture_margin(i,sides[i])
+			look.frame = box
+		if entry.has("gap"):
+			if Pack.number(entry.gap,0,GAUGE_GAP_LIMIT):
+				look.gap = float(entry.gap)
+			else:
+				push_warning("theme.json gauges.%s.gap must be from 0 to %d, using the default"%[kind,GAUGE_GAP_LIMIT])
+		if entry.has("height"):
+			if Pack.number(entry.height,1,GAUGE_HEIGHT_LIMIT):
+				look.height = float(entry.height)
+			else:
+				push_warning("theme.json gauges.%s.height must be from 1 to %d, using the default"%[kind,GAUGE_HEIGHT_LIMIT])
+		result[kind] = look
+	return result
+
+# Height of a gauge: the theme's height, or the bar's own height today.
+static func gauge_height(kind: String) -> float:
+	return gauge(kind).get("height",GAUGE_HEIGHTS[kind])
+
+# The look of one gauge. The timeline sliver uses the HP pictures unless it has its own.
+static func gauge(kind: String) -> Dictionary:
+	if kind=="hp_timeline" and not gauges.has(kind) and gauges.has("hp"):
+		# The sliver keeps its own height and spacing: the card's would not fit it.
+		var look: Dictionary = gauges.hp.duplicate()
+		look.erase("height")
+		look.erase("gap")
+		return look
+	return gauges.get(kind,{})
+
+# Theme option "hud": {"side_numbers": false} hides the P1/P2 prefix.
+static var side_numbers: bool = read_side_numbers(config.get("hud"))
+
+static func read_side_numbers(source: Variant) -> bool:
+	var value: Variant = true if source==null else (source.get("side_numbers",true) if source is Dictionary else null)
+	if not value is bool:
+		push_warning("theme.json hud must be an object and hud.side_numbers true or false, showing side numbers")
+		value = true
+	for lang: String in numbered_wins(value):
+		push_warning("terms.json wins.%s shows the winner's number while side numbers are hidden; use %%s for the name"%lang)
+	return value
+
+# Languages whose end banner would still show "P1": side numbers hidden (by the
+# hud option or an empty player_number) but wins takes %d and no %s.
+static func numbered_wins(shown: bool) -> PackedStringArray:
+	var found := PackedStringArray()
+	var wins: Variant = terms.get("wins")
+	var numbers: Variant = terms.get("player_number")
+	if not wins is Dictionary:
+		return found
+	for lang: Variant in wins:
+		var line := str(wins[lang])
+		var number := str(numbers.get(lang,"%d")) if numbers is Dictionary else "%d"
+		if (not shown or number.is_empty()) and line.contains("%d") and not line.contains("%s"):
+			found.append(str(lang))
+	return found
+
 # Where trim may sit on a panel: the frame's border band, at least 8 pixels.
 static func trim_margins(kind: String) -> Vector4:
 	var key := "frame_"+kind

@@ -84,7 +84,7 @@ func setup_screen() -> void:
 		var master: Dictionary = game.names[i]
 		var y := 174+i*207
 		portrait(master.id,true,20,y,54)
-		txt(t("player_number")%(i+1)+"    "+game.classes[master.class_id].name[game.lang],82,y+26,189,17,"a" if i==0 else "b")
+		txt(game.with_side(i,game.classes[master.class_id].name[game.lang],"    "),82,y+26,189,17,"a" if i==0 else "b")
 		zone(Rect2(20,y,54,54),Callable(),master.name[game.lang])
 		button(t("computer") if game.cpu[i] else t("human"),275,y+8,112,38,game.toggle_cpu.bind(i),game.cpu[i],true,"",t("controller"))
 		var count := game.state.units[i].species.size()
@@ -151,7 +151,7 @@ func _draw() -> void:
 	button(t("switch_lang"),0,0,54,25,game.toggle,false,true,"",t("switch_language"),keycap("language"))
 	button(t("options"),0,29,54,25,game.key.bind(KEY_F10),false,true,"",t("settings"),keycap("settings"))
 	timeline()
-	quick(334+column_gap())
+	quick(334+column_gap()+2*meter_growth())
 	if game.phase!=Phase.PLAY or collapsed:
 		commands(size.y-88)
 	minimap()
@@ -277,7 +277,7 @@ func commands(y: float) -> void:
 	var title := game.unit_name(target)
 	var title_width := 152.0 if game.analysis_menu else 108.0
 	txt(title.get_slice(",",0),8,20,title_width,14,Style.side_key(target.side))
-	zone(Rect2(8,8,title_width,24),Callable(),game.side_label(target.side)+"  "+title)
+	zone(Rect2(8,8,title_width,24),Callable(),game.with_side(target.side,title))
 	if not game.analysis_menu:
 		var threat_on := game.layer.y==A.THREAT
 		button("",124,8,36,24,toggle_threat,threat_on,true,"analysis_threat",w("layers",A.THREAT)+"\n"+game.tip_line("analyses",A.THREAT),Style.terms.hotkeys.layers[A.THREAT])
@@ -521,7 +521,7 @@ func dialog() -> void:
 		return
 	if game.phase==Phase.END:
 		panel(size.x/2-220,size.y/2-130,440,260,"drawer")
-		txt(t("wins")%(game.state.winner+1),15,56,410,28,"paper",true,"display")
+		txt(game.winner_text(),15,56,410,28,game.winner_key(),true,"display")
 		button(t("rematch"),34,112,372,44,game.restart,true)
 		button(t("setup"),34,171,372,44,game.setup)
 	else:

@@ -73,6 +73,35 @@ func unit_icon(u: Unit,x: float,y: float,d: float,active: bool = false) -> void:
 func pulse(seconds: float) -> float:
 	return 1.0 if instant else 0.72+0.28*sin(elapsed*TAU/seconds)
 
+const METER_GAUGES := ["mp","income","upkeep"]
+const METER_GROWTH := 8
+
+# The MP, income and upkeep bars in a status panel from y 23, each followed
+# by its gap (2 px unless the theme sets one). Taller rows grow the panel by
+# up to METER_GROWTH px and are squeezed to fit beyond that.
+func meter_rows() -> Array[Rect2]:
+	var heights: Array[float] = []
+	var gaps := 0.0
+	for j: int in 3:
+		heights.append(Style.gauge_height(METER_GAUGES[j]))
+		if j<2:
+			gaps += Style.gauge(METER_GAUGES[j]).get("gap",2.0)
+	var total: float = heights[0]+heights[1]+heights[2]
+	var fit := minf(1,maxf(0,26.0+meter_growth()-gaps)/maxf(total,1))
+	var rows: Array[Rect2] = []
+	var y := 23.0
+	for j: int in 3:
+		rows.append(Rect2(56,y,178,heights[j]*fit))
+		y += heights[j]*fit+Style.gauge(METER_GAUGES[j]).get("gap",2.0)
+	return rows
+
+# Extra panel height for taller themed rows; 0 with today's 26 px of bars.
+func meter_growth() -> int:
+	var total := 0.0
+	for j: int in 3:
+		total += Style.gauge_height(METER_GAUGES[j])+(Style.gauge(METER_GAUGES[j]).get("gap",2.0) if j<2 else 0.0)
+	return clampi(ceili(total-26),0,METER_GROWTH)
+
 func meter(i: int) -> void:
 	var s := game.state
 	var u: Unit = s.units[i]
@@ -81,12 +110,13 @@ func meter(i: int) -> void:
 	var gems: int = s.board.owners.values().count(i)
 	var deficit := s.mp[i]+net<0
 	var active := game.actor!=null and game.actor.side==i
-	panel(size.x-352,218+column_gap()+58*i,344,52)
+	var tall := 52+meter_growth()
+	panel(size.x-352,218+column_gap()+(tall+6)*i,344,tall)
 	unit_icon(u,6,4,44,game.actor==u)
 	var hint: String = game.tip("flow")%[u.stat("magic"),gems,flow.income,flow.upkeep,flow.living.size()]
 	if deficit:
 		var alert := game.tip("deficit")%game.unit_name(flow.living[0])
-		if active or Rect2(offset,Vector2(344,52)).has_point(cursor):
+		if active or Rect2(offset,Vector2(344,tall)).has_point(cursor):
 			warning = alert
 		hint += "\n"+alert
 		if pulse(1.2)>0.58:
@@ -95,13 +125,13 @@ func meter(i: int) -> void:
 			else:
 				txt("!",35,13,13,14,"b")
 	hint = t("gauge")+"\n"+hint+"\n"+t("net")+" %+d"%net
-	zone(Rect2(0,0,344,52),Callable(),hint)
+	zone(Rect2(0,0,344,tall),Callable(),hint)
 	zone(Rect2(4,4,46,46),game.focus.bind(i),t("focus")+" "+game.unit_name(u)+("\n"+hint if deficit else ""))
 	zone(Rect2(188,4,48,18),Callable(),t("crystal")+" "+str(gems)+"\n"+hint)
 	var title := game.unit_name(u)
-	if Style.font("body").get_string_size(t("player_number")%(i+1)+"  "+title,HORIZONTAL_ALIGNMENT_LEFT,-1,11).x>128:
+	if Style.font("body").get_string_size(game.with_side(i,title),HORIZONTAL_ALIGNMENT_LEFT,-1,11).x>128:
 		title = title.get_slice(",",0).split("・")[-1]
-	txt(t("player_number")%(i+1)+"  "+title,56,13,128,15,"a" if i==0 else "b")
+	txt(game.with_side(i,title),56,13,128,15,"a" if i==0 else "b")
 	icon("crystal",190,5,16)
 	txt(str(gems),210,13,26)
 	var net_label := t("hourly_net")%net
@@ -118,15 +148,21 @@ func meter(i: int) -> void:
 			net_label = "%+d"%(row[1]-row[0])
 			net_color = "frost"
 	txt(net_label,242,35,92,16,net_color,true)
+	var rows := meter_rows()
 	for j: int in 3:
-		var y: int = [23,35,43][j]
-		var height := 10 if j==0 else 6
 		var value: float = [current,flow.income,flow.upkeep][j]
 		var color: Color = [Style.side(i,false),c("gain"),c("upkeep") if net>=0 else Color(c("b"),pulse(1.2))][j]
-		rect(56,y,178,height,c("recess"))
-		rect(56,y,178*value/scale_max,height,color)
+		var look := Style.gauge(METER_GAUGES[j])
+		var area: Rect2 = rows[j]
+		var inner := gauge_inner(look,area)
+		gauge_part(look,"empty",inner,0,1,color,c("recess"))
+		gauge_part(look,"fill",inner,0,value/scale_max,color,color)
+		gauge_frame(look,area)
+	# Ticks follow the MP fill's inner width and span all three rows.
+	var mp_inner := gauge_inner(Style.gauge("mp"),rows[0])
+	var span: float = rows[2].end.y-rows[0].position.y
 	for n: int in range(10,scale_max,10):
-		rect(56+178.0*n/scale_max,23,1,26,Color(c("brass"),0.55))
+		gauge_mark(Style.gauge("mp"),mp_inner.position.x+mp_inner.size.x*n/scale_max,rows[0].position.y,span)
 	icon("mp",242,5,16)
 	txt("%d/%d"%[s.mp[i],maximum],262,13,72,14,"paper",true,"digits")
 
@@ -333,7 +369,10 @@ func timeline() -> void:
 			icon(Style.ELEMENTS[u.element()],x+d-19,25,14)
 		if u.remaining>0:
 			icon("status_"+Style.STATUS[u.flags&7],x+d-19,10,14)
-		rect(x+5,36,(d-10)*u.hp/10.0,3,Style.side(u.side))
+		if Style.gauge("hp_timeline").is_empty():
+			rect(x+5,36,(d-10)*u.hp/10.0,3,Style.side(u.side))
+		else:
+			hp_bar(x+5,36,d-10,u,u.hp,3,"hp_timeline")
 		txt(t("active") if active else t("wait_time")%wait,x+2,48,d-4,14,"gold" if active else "mist",true)
 		zone(Rect2(x,5,d,54),game.focus.bind(u.serial),t("focus")+" "+game.unit_name(u)+" · "+w("elements",u.element())+" · "+w("status",u.flags&7)+" · HP %d/10 · "%u.hp+t("wait_time")%wait,"unit",u.serial)
 		x += d+4
@@ -373,12 +412,34 @@ func quick_stats(u: Unit,top: float,row_height: float) -> void:
 		right_text(str(value),left+148,y,16,"gain" if value>base else ("b" if value<base else "paper"))
 		zone(Rect2(left,y-row_height/2,148,row_height),Callable(),"%s  %d %+d = %d   "%[label,base,value-base,value]+game.tip_line("stats",i))
 
-func hp_bar(x: float,y: float,width: float,u: Unit,after: int) -> void:
-	for i: int in 10:
-		var color := Style.side(u.side) if i<u.hp else c("recess")
-		if i>=mini(u.hp,after) and i<maxi(u.hp,after):
-			color = c("gain" if after>u.hp else "attack")
-		rect(x+i*width/10,y,width/10-1,8,color)
+# HP lamps centred where today's bar of height sits; a themed height keeps that centre.
+func hp_bar(x: float,y: float,width: float,u: Unit,after: int,height: float = 8,kind: String = "hp") -> void:
+	var look := Style.gauge(kind)
+	if look.has("height"):
+		y += (height-look.height)/2
+		height = look.height
+	var side := Style.side(u.side)
+	var change := c("gain" if after>u.hp else "attack")
+	var low := mini(u.hp,after)
+	var high := maxi(u.hp,after)
+	var inner := gauge_inner(look,Rect2(x,y,width,height))
+	# Ten cells across the inner width; themed cells end flush with it.
+	var gap: float = look.get("gap",1.0)
+	var pitch := inner.size.x/10 if look.is_empty() else (inner.size.x+gap)/10
+	if look.is_empty() or look.segments:
+		for i: int in 10:
+			var cell := Rect2(inner.position.x+i*pitch,inner.position.y,maxf(pitch-gap,1),inner.size.y)
+			if look.is_empty():
+				rect(cell.position.x,y,cell.size.x,height,change if i>=low and i<high else (side if i<u.hp else c("recess")))
+			elif i>=low and i<high:
+				gauge_part(look,"fill",cell,0,1,change,change,true)
+			else:
+				gauge_part(look,"fill" if i<u.hp else "empty",cell,0,1,side,side if i<u.hp else c("recess"))
+	else:
+		gauge_part(look,"empty",inner,0,1,side,c("recess"))
+		gauge_part(look,"fill",inner,0,low/10.0,side,side)
+		gauge_part(look,"fill",inner,low/10.0,high/10.0,change,change,true)
+	gauge_frame(look,Rect2(x,y,width,height))
 
 func quick_cell() -> Vector2i:
 	var f := game.field
@@ -440,8 +501,15 @@ func quick(y: float) -> void:
 	var hint := title+"   "+damage
 	if s.board.crystal(p):
 		var owner: int = s.board.owners.get(p,-1)
-		var tag := (t("neutral") if owner<0 else t("player_number")%(owner+1))+" "+t("tile_healing")
-		txt(tag,188,20,86,12,"gain")
+		# Owners are only ever sides 0 and 1: third parties claim for their ally.
+		var tag := (t("neutral") if owner<0 else game.side_label(owner))+" "+t("tile_healing")
+		if owner>=0 and game.side_label(owner).is_empty():
+			# No side numbers: a swatch in the owner's colour, and the owner's name in the tooltip.
+			rect(188,15,10,10,Style.side(owner))
+			txt(t("tile_healing"),202,20,72,12,"gain")
+			tag = game.side_name(owner)+" "+t("tile_healing")
+		else:
+			txt(tag,188,20,86,12,"gain")
 		hint += "\n"+tag+"   "+game.tip("crystal")
 	elif tile==5 or (u and A.stranded(s,u)):
 		icon("warning",186,10,20)
@@ -471,10 +539,9 @@ func quick(y: float) -> void:
 		zone(Rect2(12,36,320,170+8*gap),Callable(),game.tip("move_cost"))
 		return
 
-	var side := game.side_label(u.side)
 	unit_icon(u,12,12,72,u==f.active)
 	rect(10,12,3,72,Style.side(u.side))
-	var name_text := side+"  "+game.unit_name(u)
+	var name_text := game.with_side(u.side,game.unit_name(u))
 	txt(name_text,94,24,163,17,Style.side_key(u.side))
 	zone(Rect2(12,12,244,24),Callable(),name_text+" · "+Style.trajectory(u.basic(),game.lang))
 	analysis_button(A.INFO,264,12,68,24,u.serial)
