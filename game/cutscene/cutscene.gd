@@ -16,6 +16,7 @@ const Lens = preload("../battle/lens.gd")
 const Piece = preload("../battle/piece.gd")
 const Scenery = preload("../battle/scenery.gd")
 const Field = preload("../battle/field.gd")
+const Weather = preload("../battle/weather.gd")
 # Height of the button row (log, auto, fast, skip) across the top.
 const CONTROLS := 64.0
 
@@ -65,6 +66,8 @@ var done := false
 var veil := 1.0
 # The flashback tone over the field ("filter"), hidden until a script asks for it.
 var tone: ColorRect
+# Rain, snow or fog over the field, from the map or a "weather" beat.
+var weather: Weather
 # The button row and the log, above the tone so they always keep their colors.
 var controls: Controls
 var tone_values := {"gray":0.0,"sepia":0.0,"vignette":0.0}
@@ -123,6 +126,11 @@ func _ready() -> void:
 	screen.show_behind_parent = true
 	add_child(screen)
 	screen.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	# Weather belongs to the field, so a flashback tone covers it too.
+	weather = Weather.new()
+	weather.still = instant
+	add_child(weather)
+	weather.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	# Drawn after the field and before the words, so lines keep their colors.
 	tone = ColorRect.new()
 	tone.material = ShaderMaterial.new()
@@ -154,6 +162,7 @@ func _ready() -> void:
 	backdrop.decor = decor
 	view.add_child(backdrop)
 	backdrop.build(board,tiles,look)
+	weather.show_kind(Weather.kind_of(board.weather,"map"))
 	lens.night_light = look.get("night_light",[])
 	lens.light(light)
 	# Night lights in the vista as in the battle: full at night, partly lit at dawn and dusk.
@@ -196,8 +205,8 @@ func run() -> void:
 		resize_view()
 	var beats: Array = scene.get("beats",[])
 	var start := 0
-	# Opening camera cuts and filters happen behind the fade.
-	while start<beats.size() and beats[start].get("do") in ["camera","filter"] and float(beats[start].get("time",1.0))<=0.0:
+	# Opening camera cuts, filters and weather happen behind the fade.
+	while start<beats.size() and beats[start].get("do") in ["camera","filter","weather"] and float(beats[start].get("time",1.0))<=0.0:
 		perform(beats[start])
 		start += 1
 	# A script that opens on black keeps the field hidden from the first frame.
@@ -225,6 +234,8 @@ func perform(beat: Dictionary) -> void:
 			await camera(beat)
 		"filter":
 			await filter(beat)
+		"weather":
+			await change_weather(beat)
 		"enter":
 			await enter(beat)
 		"walk","leave":
@@ -302,6 +313,24 @@ func filter(beat: Dictionary) -> void:
 		tween.tween_method(blend,0.0,1.0,time)
 		await tween.finished
 	tone.visible = tone_values.values().any(func(v: float) -> bool: return v>0.0)
+
+# Rain, snow or fog fades in over the field, or "none" clears it. The new
+# weather replaces the old one; the next scene starts from the map's own.
+func change_weather(beat: Dictionary) -> void:
+	var goal := Weather.goal(str(beat.to),float(beat.get("strength",1.0)))
+	var start: Dictionary = weather.values.duplicate()
+	var blend := func(f: float) -> void:
+		var mixed := {}
+		for key: String in goal:
+			mixed[key] = lerpf(start[key],goal[key],f)
+		weather.apply(mixed)
+	var time := float(beat.get("time",1.0))
+	if instant or time<=0.0:
+		blend.call(1.0)
+		return
+	var tween := clip()
+	tween.tween_method(blend,0.0,1.0,time)
+	await tween.finished
 
 func fade(to: float, time: float) -> void:
 	var tween := clip()

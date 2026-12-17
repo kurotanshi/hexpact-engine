@@ -203,6 +203,16 @@ godot --script res://tools/capture_lighting.gd -- "$PWD/baseline.png" "$PWD/comp
 
 道具的數量跟著「場景裝飾」：完整全部顯示，減量保留所有發光道具與一半其他道具，關閉時不顯示。每種道具只用一個批次，所以設定降低時實例數變少，繪製呼叫數不會增加。道具不影響點選，擋住目前操作或選取的角色時會變淡。戰前、戰後過場使用這一關的場景組，道具數量同樣跟著「場景裝飾」設定，見 [CAMPAIGN.md](CAMPAIGN.md#戰場場景)。
 
+### 天氣圖片
+
+地圖的 `weather`（見 [CAMPAIGN.md](CAMPAIGN.md#天氣)）預設用引擎畫的雨絲、雪花和霧。主題可以在 `theme.json` 用自己的圖片取代其中幾種，省略的種類照舊用內建畫法：
+
+```json
+"weather": {"rain": "art/weather/rain.png", "snow": "art/weather/snow.png", "fog": "art/weather/fog.png"}
+```
+
+每張圖以原尺寸平鋪整個畫面並持續捲動：雨往下斜落，雪緩緩下降，霧往側邊飄。請用透明背景的無縫圖。鍵名只能是 `rain`、`snow`、`fog`，路徑相對於主題目錄；鍵名不對或找不到圖片時發出警告並改用內建畫法。
+
 ### 介面框飾
 
 `ornaments` 讓面板和抽屜加上框飾，省略時維持原本的細線與角點。圖片名稱和 `frame_*` 一樣是 UI 目錄裡的檔名，不含副檔名。

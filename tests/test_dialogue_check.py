@@ -62,6 +62,18 @@ class DialogueCheckTest(unittest.TestCase):
             with self.subTest(beat=beat):
                 self.assertTrue(scenes.check({"beats": [beat]}, [], self.board))
 
+    def test_weather_command(self):
+        beats = [{"do": "weather", "to": "rain", "time": 0},
+                 {"do": "weather", "to": "fog", "strength": 0.5, "nowait": True},
+                 {"do": "weather", "to": "none"}]
+        self.assertEqual(scenes.check({"beats": beats}, [], self.board), [])
+        self.assertEqual([scenes.direction(b, self.board) for b in beats], ["下起雨來。", "起了霧。", "天氣放晴。"])
+        for beat in ({"do": "weather"}, {"do": "weather", "to": "hail"}, {"do": "weather", "to": ["rain"]},
+                     {"do": "weather", "to": "rain", "time": -1}, {"do": "weather", "to": "snow", "strength": 2},
+                     {"do": "weather", "to": "snow", "strength": True}):
+            with self.subTest(beat=beat):
+                self.assertTrue(scenes.check({"beats": [beat]}, [], self.board))
+
     def test_named_third_party_characters(self):
         data = scenes.theme_pack.read(scenes.theme_pack.resolve(scenes.PACK, "maps/ford.json"))
         member = {"creature": "earth_1", "x": 1, "y": 1, "as": "master_05"}

@@ -18,8 +18,10 @@ const COMMANDS := {
 	"face":["who","to"], "act":["who","motion"], "emote":["who","icon"],
 	"summon":["who","by","at"], "dismiss":["who"], "sparkle":["at"], "shake":[],
 	"wait":["time"], "say":["line"], "tide":["level"], "wither":["at"], "filter":["to"],
+	"weather":["to"],
 }
 const FILTERS: Array[String] = ["none","gray","sepia"]
+const WEATHER: Array[String] = ["none","rain","snow","fog"]
 const ON_STAGE: Array[String] = ["walk","leave","face","act","emote","dismiss"]
 const NONE := Vector2i(-1,-1)
 
@@ -169,6 +171,13 @@ static func check(scene: Dictionary, lines: Array, board: Board, characters: Dic
 						errors.append(tag+": %s must be from 0 to 1" % key)
 				if not beat.get("dialogue",false) is bool:
 					errors.append(tag+": dialogue must be true or false")
+			"weather":
+				if not beat.to is String or beat.to not in WEATHER:
+					errors.append(tag+": weather goes to none, rain, snow or fog")
+				if not amount(beat.get("time",1.0),INF):
+					errors.append(tag+": time must be a number from 0")
+				if not amount(beat.get("strength",1.0),1.0):
+					errors.append(tag+": strength must be from 0 to 1")
 	if expected!=lines.size():
 		errors.append("uses %d of %d lines" % [expected,lines.size()])
 	return errors

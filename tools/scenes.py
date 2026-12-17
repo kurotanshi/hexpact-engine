@@ -42,8 +42,10 @@ COMMANDS = {
     "face": ["who", "to"], "act": ["who", "motion"], "emote": ["who", "icon"],
     "summon": ["who", "by", "at"], "dismiss": ["who"], "sparkle": ["at"], "shake": [],
     "wait": ["time"], "say": ["line"], "tide": ["level"], "wither": ["at"], "filter": ["to"],
+    "weather": ["to"],
 }
 FILTERS = {"none": "原色", "gray": "灰階", "sepia": "泛黃"}
+WEATHER = {"none": "放晴", "rain": "下起雨來", "snow": "飄起雪來", "fog": "起了霧"}
 PHASES = {"pre": "戰前", "post": "戰後", "defeat": "敗北"}
 STORY = theme_pack.content(PACK, "story.json") if theme_pack.resolve(PACK, "story.json").is_file() else {}
 OUTCOMES = ("won", "lost")
@@ -451,6 +453,13 @@ def check(scene, lines, board):
                     errors.append(f"{tag}: {key} must be from 0 to 1")
             if not isinstance(beat.get("dialogue", False), bool):
                 errors.append(f"{tag}: dialogue must be true or false")
+        elif kind == "weather":
+            if not isinstance(beat["to"], str) or beat["to"] not in WEATHER:
+                errors.append(f"{tag}: weather goes to none, rain, snow or fog")
+            if not amount(beat.get("time", 1.0), float("inf")):
+                errors.append(f"{tag}: time must be a number from 0")
+            if not amount(beat.get("strength", 1.0), 1.0):
+                errors.append(f"{tag}: strength must be from 0 to 1")
     if expected != len(lines):
         errors.append(f"uses {expected} of {len(lines)} lines")
     occupied = {}
@@ -533,6 +542,8 @@ def direction(beat, board):
             return "畫面恢復原色。"
         whole = "連同對話框" if beat.get("dialogue") else ""
         return f"畫面{whole}轉為{FILTERS[beat['to']]}{'，四周變暗' if beat.get('vignette') else ''}。"
+    if kind == "weather":
+        return f"{'天氣' if beat['to'] == 'none' else ''}{WEATHER[beat['to']]}。"
     return ""
 
 
@@ -547,7 +558,7 @@ def render(scripts):
         f"腳本格式：每關一個 `themes/{PACK.name}/scenes/stage_XX.json`，內含 `pre`（戰前）與 `post`（戰後）。"
         "每段有 `clock`（光線時刻）、`cast`（開場站位與朝向）與依序執行的 `beats`。"
         "指令有 fade、camera、enter、walk、leave、face、act（attack／cast／hit）、emote、summon、dismiss、"
-        "sparkle、shake、wait、say、tide、wither、filter（none／gray／sepia）；`say` 以 `line` 序號引用對話檔，每句恰好用一次且照順序；"
+        "sparkle、shake、wait、say、tide、wither、filter（none／gray／sepia）、weather（none／rain／snow／fog）；`say` 以 `line` 序號引用對話檔，每句恰好用一次且照順序；"
         f"加上 `nowait` 的指令和下一步同時進行。畫面轉暗時台詞照樣顯示在黑幕上，可用來交代換場。{ADVISOR}{presence}座標是地圖格位 [x, y]。",
         "",
     ]
