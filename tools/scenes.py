@@ -442,7 +442,7 @@ def check(scene, lines, board):
             if beat.get("to", "black") not in ("black", "clear"):
                 errors.append(f"{tag}: fade goes to black or clear")
         elif kind == "filter":
-            if beat["to"] not in FILTERS:
+            if not isinstance(beat["to"], str) or beat["to"] not in FILTERS:
                 errors.append(f"{tag}: filter goes to none, gray or sepia")
             if not amount(beat.get("time", 0.6), float("inf")):
                 errors.append(f"{tag}: time must be a number from 0")
