@@ -2,7 +2,7 @@ shader_type canvas_item;
 
 // A whole-screen tone over the cutscene field, for flashbacks: gray and
 // sepia mix in by their weights, and the vignette darkens the edges.
-uniform sampler2D screen : hint_screen_texture, filter_linear_mipmap;
+uniform sampler2D screen : hint_screen_texture, filter_nearest;
 uniform float gray = 0.0;
 uniform float sepia = 0.0;
 uniform float vignette = 0.0;
