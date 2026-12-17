@@ -76,29 +76,31 @@ func pulse(seconds: float) -> float:
 const METER_GAUGES := ["mp","income","upkeep"]
 const METER_GROWTH := 8
 
-# The MP, income and upkeep bars in a status panel, 2 px apart from y 23.
-# Taller themed gauges grow the panel by up to METER_GROWTH px and are
-# squeezed to fit beyond that.
+# The MP, income and upkeep bars in a status panel from y 23, each followed
+# by its gap (2 px unless the theme sets one). Taller rows grow the panel by
+# up to METER_GROWTH px and are squeezed to fit beyond that.
 func meter_rows() -> Array[Rect2]:
 	var heights: Array[float] = []
-	for kind: String in METER_GAUGES:
-		heights.append(Style.gauge_height(kind))
+	var gaps := 0.0
+	for j: int in 3:
+		heights.append(Style.gauge_height(METER_GAUGES[j]))
+		if j<2:
+			gaps += Style.gauge(METER_GAUGES[j]).get("gap",2.0)
 	var total: float = heights[0]+heights[1]+heights[2]
-	var room := 22.0+meter_growth()
-	var fit := minf(1,room/total)
+	var fit := minf(1,maxf(0,26.0+meter_growth()-gaps)/maxf(total,1))
 	var rows: Array[Rect2] = []
 	var y := 23.0
-	for h: float in heights:
-		rows.append(Rect2(56,y,178,h*fit))
-		y += h*fit+2
+	for j: int in 3:
+		rows.append(Rect2(56,y,178,heights[j]*fit))
+		y += heights[j]*fit+Style.gauge(METER_GAUGES[j]).get("gap",2.0)
 	return rows
 
-# Extra panel height for taller themed gauges; 0 with today's bars.
+# Extra panel height for taller themed rows; 0 with today's 26 px of bars.
 func meter_growth() -> int:
 	var total := 0.0
-	for kind: String in METER_GAUGES:
-		total += Style.gauge_height(kind)
-	return clampi(ceili(total-22),0,METER_GROWTH)
+	for j: int in 3:
+		total += Style.gauge_height(METER_GAUGES[j])+(Style.gauge(METER_GAUGES[j]).get("gap",2.0) if j<2 else 0.0)
+	return clampi(ceili(total-26),0,METER_GROWTH)
 
 func meter(i: int) -> void:
 	var s := game.state
@@ -114,7 +116,7 @@ func meter(i: int) -> void:
 	var hint: String = game.tip("flow")%[u.stat("magic"),gems,flow.income,flow.upkeep,flow.living.size()]
 	if deficit:
 		var alert := game.tip("deficit")%game.unit_name(flow.living[0])
-		if active or Rect2(offset,Vector2(344,52)).has_point(cursor):
+		if active or Rect2(offset,Vector2(344,tall)).has_point(cursor):
 			warning = alert
 		hint += "\n"+alert
 		if pulse(1.2)>0.58:
@@ -156,9 +158,11 @@ func meter(i: int) -> void:
 		gauge_part(look,"empty",inner,0,1,color,c("recess"))
 		gauge_part(look,"fill",inner,0,value/scale_max,color,color)
 		gauge_frame(look,area)
+	# Ticks follow the MP fill's inner width and span all three rows.
+	var mp_inner := gauge_inner(Style.gauge("mp"),rows[0])
 	var span: float = rows[2].end.y-rows[0].position.y
 	for n: int in range(10,scale_max,10):
-		gauge_mark(Style.gauge("mp"),56+178.0*n/scale_max,rows[0].position.y,span)
+		gauge_mark(Style.gauge("mp"),mp_inner.position.x+mp_inner.size.x*n/scale_max,rows[0].position.y,span)
 	icon("mp",242,5,16)
 	txt("%d/%d"%[s.mp[i],maximum],262,13,72,14,"paper",true,"digits")
 
@@ -419,9 +423,12 @@ func hp_bar(x: float,y: float,width: float,u: Unit,after: int,height: float = 8,
 	var low := mini(u.hp,after)
 	var high := maxi(u.hp,after)
 	var inner := gauge_inner(look,Rect2(x,y,width,height))
+	# Ten cells across the inner width; themed cells end flush with it.
+	var gap: float = look.get("gap",1.0)
+	var pitch := inner.size.x/10 if look.is_empty() else (inner.size.x+gap)/10
 	if look.is_empty() or look.segments:
 		for i: int in 10:
-			var cell := Rect2(inner.position.x+i*inner.size.x/10,inner.position.y,inner.size.x/10-1,inner.size.y)
+			var cell := Rect2(inner.position.x+i*pitch,inner.position.y,maxf(pitch-gap,1),inner.size.y)
 			if look.is_empty():
 				rect(cell.position.x,y,cell.size.x,height,change if i>=low and i<high else (side if i<u.hp else c("recess")))
 			elif i>=low and i<high:

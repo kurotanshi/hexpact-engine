@@ -7,12 +7,15 @@ const Style = preload("../game/battle/skin.gd")
 const RECORDER := """extends "res://game/battle/hud.gd"
 var texts: Array[String] = []
 var pictures: Array = []
+var cells: Array[Rect2] = []
 func txt(value: String, x: float, y: float, width: float, px: int = 13, color: String = "paper", center: bool = false, role: String = "body") -> void:
 	texts.append(value)
 	super(value,x,y,width,px,color,center,role)
 func gauge_part(look: Dictionary, key: String, area: Rect2, from: float, to: float, tint: Color, plain: Color, force: bool = false) -> void:
 	if look.get(key) and to>from:
 		pictures.append([look[key],force])
+		if area.size.y==8 and cells.size()<10:
+			cells.append(area)
 	super(look,key,area,from,to,tint,plain,force)
 func gauge_frame(look: Dictionary, area: Rect2) -> void:
 	if look.get("frame"):
@@ -76,8 +79,17 @@ func test_gauge_settings() -> bool:
 	assert(Style.read_side_numbers({"side_numbers":"no"}) and Style.read_side_numbers({}))
 	return true
 
-# A theme height keeps today's fill size inside a frame: the panel grows a
-# few pixels, the fill sits inside the frame margins, and HP keeps its centre.
+# The art targets from #56: MP 12 px with 1 px rails and 10 px caps,
+# income and upkeep 7 px with 8 px caps, HP 10 px with 9 px caps and 1 px gaps.
+const TARGET := {
+	"mp":{"frame":"frame_drawer","margins":[10,1,10,1],"height":12},
+	"income":{"frame":"frame_drawer","margins":[8,1,8,1],"height":7},
+	"upkeep":{"frame":"frame_drawer","margins":[8,1,8,1],"height":7},
+	"hp":{"frame":"frame_drawer","margins":[9,1,9,1],"height":10,"segments":true,"gap":1},
+	"hp_timeline":{"height":4},
+}
+
+# Heights lay the panel out, fill sits inside the frame, and HP keeps its centre.
 func test_gauge_height_and_inset() -> bool:
 	var saved: Dictionary = Style.gauges
 	var ui := Battle.new()
@@ -86,18 +98,23 @@ func test_gauge_height_and_inset() -> bool:
 	var hud: Variant = ui.hud
 	var plain: Array[Rect2] = hud.meter_rows()
 	var ok: bool = hud.meter_growth()==0 and plain==[Rect2(56,23,178,10),Rect2(56,35,178,6),Rect2(56,43,178,6)]
-	Style.gauges = Style.read_gauges({"mp":{"frame":"frame_drawer","margins":[2,1,2,1],"height":12,"inset":true},
-		"income":{"height":8},"upkeep":{"height":8,"frame":"frame_drawer","margins":[2,1,2,1]},"hp":{"height":10}})
+	Style.gauges = Style.read_gauges(TARGET)
 	var rows: Array[Rect2] = hud.meter_rows()
-	ok = ok and hud.meter_growth()==6 and rows[0]==Rect2(56,23,178,12) and rows[2]==Rect2(56,47,178,8)
-	ok = ok and hud.gauge_inner(Style.gauge("mp"),rows[0])==Rect2(58,24,174,10)
-	# Without inset the fill keeps the whole gauge under its frame.
-	ok = ok and hud.gauge_inner(Style.gauge("upkeep"),rows[2])==rows[2] and Style.gauge_height("hp")==10 and Style.gauge_height("hp_timeline")==3
-	# Very tall gauges are squeezed to the growth limit.
-	Style.gauges = Style.read_gauges({"mp":{"height":16},"income":{"height":16},"upkeep":{"height":16}})
+	ok = ok and hud.meter_growth()==4 and rows==[Rect2(56,23,178,12),Rect2(56,37,178,7),Rect2(56,46,178,7)]
+	# Visible fill 10, 5 and 5 px, between the caps: full reaches the caps' inner edge.
+	var inner: Array = [hud.gauge_inner(Style.gauge("mp"),rows[0]),hud.gauge_inner(Style.gauge("income"),rows[1]),hud.gauge_inner(Style.gauge("upkeep"),rows[2])]
+	ok = ok and inner[0]==Rect2(66,24,158,10) and inner[1]==Rect2(64,38,162,5) and inner[2].size.y==5
+	var hp: Rect2 = hud.gauge_inner(Style.gauge("hp"),Rect2(94,68,144,10))
+	ok = ok and hp==Rect2(103,69,126,8) and Style.gauge_height("hp_timeline")==4
+	# inset false keeps the whole gauge under its frame.
+	Style.gauges = Style.read_gauges({"mp":{"frame":"frame_drawer","margins":[10,1,10,1],"inset":false}})
+	ok = ok and hud.gauge_inner(Style.gauge("mp"),Rect2(56,23,178,10))==Rect2(56,23,178,10)
+	# Very tall rows are squeezed to the growth limit; row gaps come from the theme.
+	Style.gauges = Style.read_gauges({"mp":{"height":16,"gap":4},"income":{"height":16},"upkeep":{"height":16}})
 	rows = hud.meter_rows()
 	ok = ok and hud.meter_growth()==hud.METER_GROWTH and is_equal_approx(rows[2].end.y-rows[0].position.y,26+hud.METER_GROWTH)
-	ok = ok and Style.read_gauges({"mp":{"height":40}}).mp.get("height",-1)==-1
+	ok = ok and is_equal_approx(rows[1].position.y-rows[0].end.y,4)
+	ok = ok and Style.read_gauges({"mp":{"height":40,"gap":20}}).mp.keys().all(func(key: String) -> bool: return not key in ["height","gap"])
 	Style.gauges = saved
 	ui.free()
 	return ok
@@ -130,9 +147,12 @@ func test_gauge_skins_draw() -> bool:
 	var hud: Variant = ui.hud
 	var u: Variant = ui.state.units[0]
 	u.hp = 6
+	var edge := [0.0]
 	var preview := func() -> void:
 		hud.offset = Vector2.ZERO
+		hud.cells.clear()
 		hud.hp_bar(0,0,100,u,u.hp-3)
+		edge[0] = hud.gauge_inner(Style.gauge("hp"),Rect2(0,0,100,8)).end.x
 	hud.draw.connect(preview)
 	await frames()
 	var seen: Array = hud.pictures.map(func(entry: Array) -> Texture2D: return entry[0])
@@ -142,6 +162,7 @@ func test_gauge_skins_draw() -> bool:
 			printerr("gauge picture not drawn: ",name)
 			ok = false
 	ok = ok and hud.pictures.any(func(entry: Array) -> bool: return entry[0]==Style.art("icon_day") and entry[1])
+	ok = ok and hud.cells.size()>=10 and is_equal_approx(hud.cells[9].end.x,edge[0])
 	hud.draw.disconnect(preview)
 	ui.free()
 	Style.gauges = saved

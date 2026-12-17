@@ -103,6 +103,7 @@ static func read_ornaments(source: Variant) -> Dictionary:
 const GAUGES := ["hp","hp_timeline","mp","income","upkeep"]
 const GAUGE_HEIGHTS := {"hp":8.0,"hp_timeline":3.0,"mp":10.0,"income":6.0,"upkeep":6.0}
 const GAUGE_HEIGHT_LIMIT := 16
+const GAUGE_GAP_LIMIT := 8
 static var gauges: Dictionary = read_gauges(config.get("gauges"))
 
 static func read_gauges(source: Variant) -> Dictionary:
@@ -117,13 +118,13 @@ static func read_gauges(source: Variant) -> Dictionary:
 		if not kind in GAUGES or not entry is Dictionary:
 			push_warning("theme.json gauges.%s must be one of %s with an object, ignoring it"%[str(kind),", ".join(GAUGES)])
 			continue
-		var look := {"tint":false,"segments":false,"crop":false,"inset":false}
+		var look := {"tint":false,"segments":false,"crop":false,"inset":true}
 		for key: String in ["tint","segments","crop","inset"]:
 			if entry.has(key):
 				if entry[key] is bool:
 					look[key] = entry[key]
 				else:
-					push_warning("theme.json gauges.%s.%s must be true or false, using false"%[kind,key])
+					push_warning("theme.json gauges.%s.%s must be true or false, using %s"%[kind,key,look[key]])
 		for key: String in ["fill","empty","tick","frame"]:
 			if not entry.has(key):
 				continue
@@ -147,6 +148,11 @@ static func read_gauges(source: Variant) -> Dictionary:
 			for i: int in 4:
 				box.set_texture_margin(i,sides[i])
 			look.frame = box
+		if entry.has("gap"):
+			if Pack.number(entry.gap,0,GAUGE_GAP_LIMIT):
+				look.gap = float(entry.gap)
+			else:
+				push_warning("theme.json gauges.%s.gap must be from 0 to %d, using the default"%[kind,GAUGE_GAP_LIMIT])
 		if entry.has("height"):
 			if Pack.number(entry.height,1,GAUGE_HEIGHT_LIMIT):
 				look.height = float(entry.height)
@@ -162,9 +168,10 @@ static func gauge_height(kind: String) -> float:
 # The look of one gauge. The timeline sliver uses the HP pictures unless it has its own.
 static func gauge(kind: String) -> Dictionary:
 	if kind=="hp_timeline" and not gauges.has(kind) and gauges.has("hp"):
-		# The sliver keeps its own height: the card's HP height would not fit it.
+		# The sliver keeps its own height and spacing: the card's would not fit it.
 		var look: Dictionary = gauges.hp.duplicate()
 		look.erase("height")
+		look.erase("gap")
 		return look
 	return gauges.get(kind,{})
 

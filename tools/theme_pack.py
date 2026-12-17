@@ -263,6 +263,8 @@ def check_gauges(path, data):
             for key in ("tint", "segments", "crop", "inset"):
                 if key in entry and not isinstance(entry[key], bool):
                     raise ValueError(f"{path}: gauges.{kind}.{key} must be true or false")
+            if "gap" in entry and not finite(entry["gap"], 0, 8):
+                raise ValueError(f"{path}: gauges.{kind}.gap must be from 0 to 8")
             if "height" in entry and not finite(entry["height"], 1, 16):
                 raise ValueError(f"{path}: gauges.{kind}.height must be from 1 to 16")
             margins = entry.get("margins", [0, 0, 0, 0])
