@@ -101,6 +101,8 @@ static func read_ornaments(source: Variant) -> Dictionary:
 # Optional gauge pictures from theme.json "gauges". A missing block, entry or
 # picture keeps that part of the gauge a plain rectangle.
 const GAUGES := ["hp","hp_timeline","mp","income","upkeep"]
+const GAUGE_HEIGHTS := {"hp":8.0,"hp_timeline":3.0,"mp":10.0,"income":6.0,"upkeep":6.0}
+const GAUGE_HEIGHT_LIMIT := 16
 static var gauges: Dictionary = read_gauges(config.get("gauges"))
 
 static func read_gauges(source: Variant) -> Dictionary:
@@ -115,8 +117,8 @@ static func read_gauges(source: Variant) -> Dictionary:
 		if not kind in GAUGES or not entry is Dictionary:
 			push_warning("theme.json gauges.%s must be one of %s with an object, ignoring it"%[str(kind),", ".join(GAUGES)])
 			continue
-		var look := {"tint":false,"segments":false,"crop":false}
-		for key: String in ["tint","segments","crop"]:
+		var look := {"tint":false,"segments":false,"crop":false,"inset":false}
+		for key: String in ["tint","segments","crop","inset"]:
 			if entry.has(key):
 				if entry[key] is bool:
 					look[key] = entry[key]
@@ -145,13 +147,25 @@ static func read_gauges(source: Variant) -> Dictionary:
 			for i: int in 4:
 				box.set_texture_margin(i,sides[i])
 			look.frame = box
+		if entry.has("height"):
+			if Pack.number(entry.height,1,GAUGE_HEIGHT_LIMIT):
+				look.height = float(entry.height)
+			else:
+				push_warning("theme.json gauges.%s.height must be from 1 to %d, using the default"%[kind,GAUGE_HEIGHT_LIMIT])
 		result[kind] = look
 	return result
 
-# The look of one gauge. The timeline sliver uses the HP look unless it has its own.
+# Height of a gauge: the theme's height, or the bar's own height today.
+static func gauge_height(kind: String) -> float:
+	return gauge(kind).get("height",GAUGE_HEIGHTS[kind])
+
+# The look of one gauge. The timeline sliver uses the HP pictures unless it has its own.
 static func gauge(kind: String) -> Dictionary:
-	if kind=="hp_timeline" and not gauges.has(kind):
-		kind = "hp"
+	if kind=="hp_timeline" and not gauges.has(kind) and gauges.has("hp"):
+		# The sliver keeps its own height: the card's HP height would not fit it.
+		var look: Dictionary = gauges.hp.duplicate()
+		look.erase("height")
+		return look
 	return gauges.get(kind,{})
 
 # Theme option "hud": {"side_numbers": false} hides the P1/P2 prefix.

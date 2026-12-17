@@ -241,6 +241,8 @@ godot --script res://tools/capture_lighting.gd -- "$PWD/baseline.png" "$PWD/comp
 - `tint: true` 時 `fill` 和 `empty` 會乘上原本的顏色：陣營色，或收入、維持費的顏色。HP 預覽的增減段一律套用原本的顏色，MP 變化的動畫和 MP 不足時維持費條的閃爍也照常顯示。
 - `segments: true` 時 HP 每一點畫一張 `fill` 或 `empty`。
 - `frame` 是九宮格外框，蓋在整條量表上，中央不繪製。`margins` 是 `[左, 上, 右, 下]`（0 到 256），省略時讀 `nine_slice.json` 裡同名圖片的邊距。量表比外框邊距還細時，外框會等比縮小。
+- `height`（1 到 16）設定量表高度，省略時沿用目前的高度：`mp` 10、`income` 和 `upkeep` 6、`hp` 8、`hp_timeline` 3 像素。狀態面板的三條量表合計超過 22 像素時，面板最多加高 8 像素，再高就等比壓縮；HP 量表保持原本的中線。`hp_timeline` 沿用 `hp` 的圖片時不沿用它的高度。
+- `inset: true` 時 `fill` 和 `empty` 畫在外框邊距的內側，外框只蓋在邊上，不會吃掉填色。例如 MP 想保留 10 像素的填色、外加上下各 1 像素的框，可寫 `"height": 12, "margins": [2, 1, 2, 1], "inset": true`。
 - `tick`（只用於 `mp`）取代每 10 MP 的刻度線，高度與三條量表相同。
 - 缺少的欄位或找不到的圖片會改畫原本的長條，其他部分照常使用圖片。
 

@@ -172,6 +172,21 @@ func gauge_part(look: Dictionary, key: String, area: Rect2, from: float, to: flo
 	else:
 		draw_texture_rect(tex,part,false,color)
 
+# How far a frame shrinks to fit a gauge thinner than its margins.
+func frame_ratio(box: StyleBoxTexture, area: Rect2) -> float:
+	var need := box.get_minimum_size()
+	return minf(1,minf(area.size.x/maxf(need.x,1),area.size.y/maxf(need.y,1)))
+
+# Where fill and empty go: the whole gauge, or inside the frame's margins
+# when the gauge asks for inset.
+func gauge_inner(look: Dictionary, area: Rect2) -> Rect2:
+	var box: StyleBoxTexture = look.get("frame")
+	if not box or not look.get("inset",false):
+		return area
+	var ratio := frame_ratio(box,area)
+	var inner := area.grow_individual(-box.texture_margin_left*ratio,-box.texture_margin_top*ratio,-box.texture_margin_right*ratio,-box.texture_margin_bottom*ratio)
+	return inner if inner.has_area() else area
+
 # The gauge's nine-slice frame over area, shrunk to fit a thin gauge.
 func gauge_frame(look: Dictionary, area: Rect2) -> void:
 	var box: StyleBoxTexture = look.get("frame")
@@ -181,8 +196,7 @@ func gauge_frame(look: Dictionary, area: Rect2) -> void:
 		box = box.duplicate()
 		box.modulate_color = faded(box.modulate_color)
 	area.position += offset
-	var need := box.get_minimum_size()
-	var ratio := minf(1,minf(area.size.x/maxf(need.x,1),area.size.y/maxf(need.y,1)))
+	var ratio := frame_ratio(box,area)
 	if ratio<1:
 		draw_set_transform(area.position,0,Vector2.ONE*ratio)
 		draw_style_box(box,Rect2(Vector2.ZERO,area.size/ratio))

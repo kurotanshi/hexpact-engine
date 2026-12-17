@@ -151,7 +151,7 @@ func _draw() -> void:
 	button(t("switch_lang"),0,0,54,25,game.toggle,false,true,"",t("switch_language"),keycap("language"))
 	button(t("options"),0,29,54,25,game.key.bind(KEY_F10),false,true,"",t("settings"),keycap("settings"))
 	timeline()
-	quick(334+column_gap())
+	quick(334+column_gap()+2*meter_growth())
 	if game.phase!=Phase.PLAY or collapsed:
 		commands(size.y-88)
 	minimap()

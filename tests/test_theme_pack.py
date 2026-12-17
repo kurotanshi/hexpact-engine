@@ -192,7 +192,8 @@ class ThemeToolsTest(unittest.TestCase):
             pack = Path(tmp)
             theme = pack / "theme.json"
             good = {"gauges": {"hp": {"frame": "gauge_frame", "fill": "gauge_fill", "empty": "gauge_empty",
-                                      "margins": [6, 3, 6, 3], "tint": True, "segments": True},
+                                      "margins": [6, 3, 6, 3], "tint": True, "segments": True,
+                                      "height": 10, "inset": True},
                                "mp": {"fill": "gauge_fill", "tick": "gauge_tick", "crop": True},
                                "hp_timeline": {}, "income": {"fill": "thin"}, "upkeep": {"fill": "thin"}},
                     "hud": {"side_numbers": False}}
@@ -201,7 +202,8 @@ class ThemeToolsTest(unittest.TestCase):
             bad = ({"gauges": []}, {"gauges": {"shield": {}}}, {"gauges": {"hp": "fill"}},
                    {"gauges": {"hp": {"fill": 3}}}, {"gauges": {"mp": {"tint": "yes"}}},
                    {"gauges": {"hp": {"margins": [1, 2]}}}, {"gauges": {"hp": {"margins": [0, 0, 0, 300]}}},
-                   {"hud": []}, {"hud": {"side_numbers": "no"}})
+                   {"gauges": {"mp": {"height": 0}}}, {"gauges": {"mp": {"height": 40}}},
+                   {"gauges": {"mp": {"inset": 1}}}, {"hud": []}, {"hud": {"side_numbers": "no"}})
             for entry in bad:
                 theme.write_text(json.dumps(entry))
                 with self.subTest(bad=entry), self.assertRaises(ValueError):

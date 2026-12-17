@@ -67,7 +67,7 @@ func test_gauge_settings() -> bool:
 	# The timeline sliver uses the HP look unless it has its own.
 	var saved: Dictionary = Style.gauges
 	Style.gauges = {"hp":looks.hp}
-	var shared: bool = Style.gauge("hp_timeline")==looks.hp and Style.gauge("mp").is_empty()
+	var shared: bool = Style.gauge("hp_timeline").fill==looks.hp.fill and Style.gauge("mp").is_empty()
 	Style.gauges = looks
 	var own: bool = Style.gauge("hp_timeline")==looks.hp_timeline
 	Style.gauges = saved
@@ -75,6 +75,32 @@ func test_gauge_settings() -> bool:
 	assert(not Style.read_side_numbers({"side_numbers":false}) and Style.read_side_numbers(null))
 	assert(Style.read_side_numbers({"side_numbers":"no"}) and Style.read_side_numbers({}))
 	return true
+
+# A theme height keeps today's fill size inside a frame: the panel grows a
+# few pixels, the fill sits inside the frame margins, and HP keeps its centre.
+func test_gauge_height_and_inset() -> bool:
+	var saved: Dictionary = Style.gauges
+	var ui := Battle.new()
+	ui.size = Vector2(1280,720)
+	ui._ready()
+	var hud: Variant = ui.hud
+	var plain: Array[Rect2] = hud.meter_rows()
+	var ok: bool = hud.meter_growth()==0 and plain==[Rect2(56,23,178,10),Rect2(56,35,178,6),Rect2(56,43,178,6)]
+	Style.gauges = Style.read_gauges({"mp":{"frame":"frame_drawer","margins":[2,1,2,1],"height":12,"inset":true},
+		"income":{"height":8},"upkeep":{"height":8,"frame":"frame_drawer","margins":[2,1,2,1]},"hp":{"height":10}})
+	var rows: Array[Rect2] = hud.meter_rows()
+	ok = ok and hud.meter_growth()==6 and rows[0]==Rect2(56,23,178,12) and rows[2]==Rect2(56,47,178,8)
+	ok = ok and hud.gauge_inner(Style.gauge("mp"),rows[0])==Rect2(58,24,174,10)
+	# Without inset the fill keeps the whole gauge under its frame.
+	ok = ok and hud.gauge_inner(Style.gauge("upkeep"),rows[2])==rows[2] and Style.gauge_height("hp")==10 and Style.gauge_height("hp_timeline")==3
+	# Very tall gauges are squeezed to the growth limit.
+	Style.gauges = Style.read_gauges({"mp":{"height":16},"income":{"height":16},"upkeep":{"height":16}})
+	rows = hud.meter_rows()
+	ok = ok and hud.meter_growth()==hud.METER_GROWTH and is_equal_approx(rows[2].end.y-rows[0].position.y,26+hud.METER_GROWTH)
+	ok = ok and Style.read_gauges({"mp":{"height":40}}).mp.get("height",-1)==-1
+	Style.gauges = saved
+	ui.free()
+	return ok
 
 func test_side_numbers_shown_by_default() -> bool:
 	var ui := Battle.new()

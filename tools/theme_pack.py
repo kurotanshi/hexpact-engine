@@ -260,9 +260,11 @@ def check_gauges(path, data):
             for key in ("frame", "fill", "empty", "tick"):
                 if key in entry and not isinstance(entry[key], str):
                     raise ValueError(f"{path}: gauges.{kind}.{key} must name a UI picture")
-            for key in ("tint", "segments", "crop"):
+            for key in ("tint", "segments", "crop", "inset"):
                 if key in entry and not isinstance(entry[key], bool):
                     raise ValueError(f"{path}: gauges.{kind}.{key} must be true or false")
+            if "height" in entry and not finite(entry["height"], 1, 16):
+                raise ValueError(f"{path}: gauges.{kind}.height must be from 1 to 16")
             margins = entry.get("margins", [0, 0, 0, 0])
             if (not isinstance(margins, list) or len(margins) != 4
                     or not all(finite(n, 0, 256) for n in margins)):

@@ -73,6 +73,33 @@ func unit_icon(u: Unit,x: float,y: float,d: float,active: bool = false) -> void:
 func pulse(seconds: float) -> float:
 	return 1.0 if instant else 0.72+0.28*sin(elapsed*TAU/seconds)
 
+const METER_GAUGES := ["mp","income","upkeep"]
+const METER_GROWTH := 8
+
+# The MP, income and upkeep bars in a status panel, 2 px apart from y 23.
+# Taller themed gauges grow the panel by up to METER_GROWTH px and are
+# squeezed to fit beyond that.
+func meter_rows() -> Array[Rect2]:
+	var heights: Array[float] = []
+	for kind: String in METER_GAUGES:
+		heights.append(Style.gauge_height(kind))
+	var total: float = heights[0]+heights[1]+heights[2]
+	var room := 22.0+meter_growth()
+	var fit := minf(1,room/total)
+	var rows: Array[Rect2] = []
+	var y := 23.0
+	for h: float in heights:
+		rows.append(Rect2(56,y,178,h*fit))
+		y += h*fit+2
+	return rows
+
+# Extra panel height for taller themed gauges; 0 with today's bars.
+func meter_growth() -> int:
+	var total := 0.0
+	for kind: String in METER_GAUGES:
+		total += Style.gauge_height(kind)
+	return clampi(ceili(total-22),0,METER_GROWTH)
+
 func meter(i: int) -> void:
 	var s := game.state
 	var u: Unit = s.units[i]
@@ -81,7 +108,8 @@ func meter(i: int) -> void:
 	var gems: int = s.board.owners.values().count(i)
 	var deficit := s.mp[i]+net<0
 	var active := game.actor!=null and game.actor.side==i
-	panel(size.x-352,218+column_gap()+58*i,344,52)
+	var tall := 52+meter_growth()
+	panel(size.x-352,218+column_gap()+(tall+6)*i,344,tall)
 	unit_icon(u,6,4,44,game.actor==u)
 	var hint: String = game.tip("flow")%[u.stat("magic"),gems,flow.income,flow.upkeep,flow.living.size()]
 	if deficit:
@@ -95,7 +123,7 @@ func meter(i: int) -> void:
 			else:
 				txt("!",35,13,13,14,"b")
 	hint = t("gauge")+"\n"+hint+"\n"+t("net")+" %+d"%net
-	zone(Rect2(0,0,344,52),Callable(),hint)
+	zone(Rect2(0,0,344,tall),Callable(),hint)
 	zone(Rect2(4,4,46,46),game.focus.bind(i),t("focus")+" "+game.unit_name(u)+("\n"+hint if deficit else ""))
 	zone(Rect2(188,4,48,18),Callable(),t("crystal")+" "+str(gems)+"\n"+hint)
 	var title := game.unit_name(u)
@@ -118,18 +146,19 @@ func meter(i: int) -> void:
 			net_label = "%+d"%(row[1]-row[0])
 			net_color = "frost"
 	txt(net_label,242,35,92,16,net_color,true)
+	var rows := meter_rows()
 	for j: int in 3:
-		var y: int = [23,35,43][j]
-		var height := 10 if j==0 else 6
 		var value: float = [current,flow.income,flow.upkeep][j]
 		var color: Color = [Style.side(i,false),c("gain"),c("upkeep") if net>=0 else Color(c("b"),pulse(1.2))][j]
-		var look := Style.gauge(["mp","income","upkeep"][j])
-		var area := Rect2(56,y,178,height)
-		gauge_part(look,"empty",area,0,1,color,c("recess"))
-		gauge_part(look,"fill",area,0,value/scale_max,color,color)
+		var look := Style.gauge(METER_GAUGES[j])
+		var area: Rect2 = rows[j]
+		var inner := gauge_inner(look,area)
+		gauge_part(look,"empty",inner,0,1,color,c("recess"))
+		gauge_part(look,"fill",inner,0,value/scale_max,color,color)
 		gauge_frame(look,area)
+	var span: float = rows[2].end.y-rows[0].position.y
 	for n: int in range(10,scale_max,10):
-		gauge_mark(Style.gauge("mp"),56+178.0*n/scale_max,23,26)
+		gauge_mark(Style.gauge("mp"),56+178.0*n/scale_max,rows[0].position.y,span)
 	icon("mp",242,5,16)
 	txt("%d/%d"%[s.mp[i],maximum],262,13,72,14,"paper",true,"digits")
 
@@ -379,15 +408,20 @@ func quick_stats(u: Unit,top: float,row_height: float) -> void:
 		right_text(str(value),left+148,y,16,"gain" if value>base else ("b" if value<base else "paper"))
 		zone(Rect2(left,y-row_height/2,148,row_height),Callable(),"%s  %d %+d = %d   "%[label,base,value-base,value]+game.tip_line("stats",i))
 
+# HP lamps centred where today's bar of height sits; a themed height keeps that centre.
 func hp_bar(x: float,y: float,width: float,u: Unit,after: int,height: float = 8,kind: String = "hp") -> void:
 	var look := Style.gauge(kind)
+	if look.has("height"):
+		y += (height-look.height)/2
+		height = look.height
 	var side := Style.side(u.side)
 	var change := c("gain" if after>u.hp else "attack")
 	var low := mini(u.hp,after)
 	var high := maxi(u.hp,after)
+	var inner := gauge_inner(look,Rect2(x,y,width,height))
 	if look.is_empty() or look.segments:
 		for i: int in 10:
-			var cell := Rect2(x+i*width/10,y,width/10-1,height)
+			var cell := Rect2(inner.position.x+i*inner.size.x/10,inner.position.y,inner.size.x/10-1,inner.size.y)
 			if look.is_empty():
 				rect(cell.position.x,y,cell.size.x,height,change if i>=low and i<high else (side if i<u.hp else c("recess")))
 			elif i>=low and i<high:
@@ -395,10 +429,9 @@ func hp_bar(x: float,y: float,width: float,u: Unit,after: int,height: float = 8,
 			else:
 				gauge_part(look,"fill" if i<u.hp else "empty",cell,0,1,side,side if i<u.hp else c("recess"))
 	else:
-		var area := Rect2(x,y,width,height)
-		gauge_part(look,"empty",area,0,1,side,c("recess"))
-		gauge_part(look,"fill",area,0,low/10.0,side,side)
-		gauge_part(look,"fill",area,low/10.0,high/10.0,change,change,true)
+		gauge_part(look,"empty",inner,0,1,side,c("recess"))
+		gauge_part(look,"fill",inner,0,low/10.0,side,side)
+		gauge_part(look,"fill",inner,low/10.0,high/10.0,change,change,true)
 	gauge_frame(look,Rect2(x,y,width,height))
 
 func quick_cell() -> Vector2i:
