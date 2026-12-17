@@ -82,6 +82,25 @@ func test_tile_styles_from_theme() -> bool:
 		Style.config.erase("tile_styles")
 	return ok and Style.Pack.tile_material("")==null
 
+# Exported builds keep only a .remap stub at a text resource's path (#66);
+# a theme material found that way is still accepted and loaded.
+func test_tile_material_through_remap() -> bool:
+	var had: bool = Style.config.has("tile_styles")
+	var stub := Style.Pack.path(Style.Pack.id,"remap_probe.gdshader")
+	var file := FileAccess.open(stub+".remap",FileAccess.WRITE)
+	file.store_string("[remap]\n\npath=\"res://game/battle/crystal.gdshader\"\n")
+	file.close()
+	Style.config.tile_styles = {"terrain_crystal1":{"material":"remap_probe.gdshader"}}
+	var styles := Style.Pack.tile_styles()
+	var only_remap: bool = not FileAccess.file_exists(stub) and Style.Pack.exists(stub)
+	var material := Style.Pack.tile_material(stub) as ShaderMaterial
+	var loaded: bool = material!=null and material.shader.code==preload("../game/battle/crystal.gdshader").code
+	DirAccess.remove_absolute(stub+".remap")
+	if not had:
+		Style.config.erase("tile_styles")
+	var accepted: bool = styles.size()==1 and styles[12].material==stub
+	return accepted and only_remap and loaded and not Style.Pack.exists("") and not Style.Pack.exists(Style.Pack.path(Style.Pack.id,"missing.tres"))
+
 func test_companion_settings() -> bool:
 	var config := Style.config
 	assert(is_equal_approx(Style.Pack.companion().pixel_size,0.044) and not Style.Pack.companion().has("offset"))

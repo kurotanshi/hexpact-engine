@@ -132,7 +132,7 @@ static func tile_styles() -> Dictionary:
 				push_warning("theme.json tile_styles.%s.surface must be from -%s to %s, using 0"%[key,SURFACE_LIMIT,SURFACE_LIMIT])
 		if style.has("material"):
 			var file: Variant = style.material
-			if file is String and file.get_extension() in MATERIAL_TYPES and FileAccess.file_exists(resolve(file)):
+			if file is String and file.get_extension() in MATERIAL_TYPES and exists(resolve(file)):
 				entry.material = resolve(file)
 			else:
 				push_warning("theme.json tile_styles.%s.material must be a material or shader file in the pack, ignoring it"%key)
@@ -419,9 +419,14 @@ static func json_at(file: String) -> Variant:
 		return null
 	return JSON.parse_string(FileAccess.get_file_as_string(file))
 
+# Exported builds turn text resources into binary ones and leave a .remap
+# stub at the old path, so only the resource loader still finds them (#66).
+static func exists(file: String) -> bool:
+	return not file.is_empty() and (FileAccess.file_exists(file) or ResourceLoader.exists(file))
+
 static func resolve(file: String) -> String:
 	var active := path(id,file)
-	return active if FileAccess.file_exists(active) else path(fallback,file)
+	return active if exists(active) else path(fallback,file)
 
 static func array(file: String) -> Array:
 	return json_at(resolve(file))
