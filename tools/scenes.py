@@ -45,6 +45,7 @@ COMMANDS = {
     "weather": ["to"], "place": ["id", "image", "at"], "slide": ["id", "to"], "remove": ["id"], "focus": [],
 }
 FILTERS = {"none": "原色", "gray": "灰階", "sepia": "泛黃"}
+LIGHTS = {"dusk": "黃昏", "day": "白天", "night": "夜晚"}
 FOCUS_MODES = {"cast": "焦點回到全體角色", "speaker": "焦點只留在說話的人", "off": "景深關閉，整個畫面清楚"}
 WEATHER = {"none": "放晴", "rain": "下起雨來", "snow": "飄起雪來", "fog": "起了霧"}
 PHASES = {"pre": "戰前", "post": "戰後", "defeat": "敗北"}
@@ -79,6 +80,7 @@ class Board:
         self.starts = [tuple(p) for p in data["starts"]]
         self.name = data.get("name_zh", stage_id)
         self.start_time = data.get("start_time", "")
+        self.lighting = data.get("lighting", "")
         # Placed units that dialogue conditions and cameras can name.
         self.placed = [u["id"] for u in data.get("units", []) if isinstance(u, dict) and isinstance(u.get("id"), str)]
         # Named third-party units stand for a character ("as"), which triggers can name too.
@@ -435,6 +437,12 @@ def check(scene, lines, board):
         else:
             here[actor] = p
 
+    if "light" in scene:
+        if not isinstance(scene["light"], str) or scene["light"] not in LIGHTS:
+            errors.append("light is dusk, day or night")
+        elif getattr(board, "lighting", "") not in ("indoor_dim", "indoor_bright", "indoor_dark"):
+            errors.append("light is only for indoor maps; outdoors the clock sets the light")
+
     things = {name: dict(entry) for name, entry in board.objects.items()}
 
     def place(tag, value):
@@ -722,7 +730,8 @@ def render(scripts):
             out.append(f"### {title}")
             out.append("")
             cast = "、".join(display(a) for a in scene.get("cast", {})) or "無"
-            out.append(f"場景：{board.name}　時刻 {clock}　開場在場：{cast}")
+            shown = f"（室內光線：{LIGHTS[scene['light']]}）" if scene.get("light") in LIGHTS else ""
+            out.append(f"場景：{board.name}　時刻 {clock}{shown}　開場在場：{cast}")
             out.append("")
             if scene.get("note"):
                 out.append(scene["note"])

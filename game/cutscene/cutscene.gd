@@ -181,7 +181,7 @@ func _ready() -> void:
 	light = State.new()
 	light.board = board
 	light.clock = SceneScript.clock(str(scene.get("clock","")),board.start_time)
-	light.fixed_period = {"indoor_dim":0,"indoor_bright":1,"indoor_dark":2}.get(board.lighting,-1)
+	light.fixed_period = SceneScript.fixed_period(scene,board)
 	# The same set as the battle that follows: stage, then map, then theme default.
 	var stage: Dictionary = Campaign.stages[stage_index] if stage_index<Campaign.stages.size() else {}
 	look_id = Style.Pack.choose_scenery(Field.SETS,[stage.get("scenery"),board.scenery])

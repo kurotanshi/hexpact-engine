@@ -121,6 +121,13 @@ class DialogueCheckTest(unittest.TestCase):
             with self.subTest(after_place=beat):
                 self.assertTrue(scenes.check({"beats": [placed, beat]}, [], self.board))
 
+    def test_indoor_phase_light(self):
+        self.board.lighting = "indoor_bright"
+        self.assertEqual(scenes.check({"light": "night"}, [], self.board), [])
+        self.assertTrue(scenes.check({"light": "midnight"}, [], self.board))
+        self.board.lighting = "outdoor"
+        self.assertTrue(scenes.check({"light": "night"}, [], self.board))
+
     def test_object_scale(self):
         image = "art/portraits/master_00.png"
         for scale in (0.5, 1, 2.5, 3):

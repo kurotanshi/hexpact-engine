@@ -25,8 +25,19 @@ const FILTERS: Array[String] = ["none","gray","sepia"]
 const WEATHER: Array[String] = ["none","rain","snow","fog"]
 # Depth of field for one shot (#80); the theme's cutscene_focus takes the same values.
 const FOCUS_MODES: Array[String] = ["cast","speaker","off"]
+# How an indoor map looks in one phase (#84), by the period it shows. The
+# battle keeps the period its lighting sets.
+const INDOOR := {"indoor_dim":0,"indoor_bright":1,"indoor_dark":2}
+const LIGHTS := {"dusk":0,"day":1,"night":2}
 const ON_STAGE: Array[String] = ["walk","leave","face","act","emote","dismiss"]
 const NONE := Vector2i(-1,-1)
+
+# The fixed period a phase lights the board with: its "light" on an indoor
+# map, else the map's own indoor lighting, else -1 (the clock decides).
+static func fixed_period(scene: Dictionary, board: Board) -> int:
+	if not INDOOR.has(board.lighting):
+		return -1
+	return LIGHTS.get(scene.get("light"),INDOOR[board.lighting])
 
 static func read(stage_id: String, phase: String) -> Dictionary:
 	var data: Variant = Pack.json_at(Pack.resolve("scenes/%s.json" % stage_id))
@@ -107,6 +118,11 @@ static func check(scene: Dictionary, lines: Array, board: Board, characters: Dic
 		var size := StageObject.count(entry.get("cells",1))
 		var toward := StageObject.facing_to(cell(entry.at),StageObject.cell(entry.get("face")))
 		things[entry.id] = {"cells":size,"facing":toward,"middle":StageObject.span(cell(entry.at),size,toward)[size/2]}
+	if scene.has("light"):
+		if not scene.light is String or not LIGHTS.has(scene.light):
+			errors.append("light is dusk, day or night")
+		elif not INDOOR.has(board.lighting):
+			errors.append("light is only for indoor maps; outdoors the clock sets the light")
 	var expected := 0
 	var beats: Array = scene.get("beats",[])
 	for i: int in beats.size():
