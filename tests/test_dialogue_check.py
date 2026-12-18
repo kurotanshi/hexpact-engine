@@ -62,6 +62,61 @@ class DialogueCheckTest(unittest.TestCase):
             with self.subTest(beat=beat):
                 self.assertTrue(scenes.check({"beats": [beat]}, [], self.board))
 
+    def test_weather_command(self):
+        beats = [{"do": "weather", "to": "rain", "time": 0},
+                 {"do": "weather", "to": "fog", "strength": 0.5, "nowait": True},
+                 {"do": "weather", "to": "none"}]
+        self.assertEqual(scenes.check({"beats": beats}, [], self.board), [])
+        self.assertEqual([scenes.direction(b, self.board) for b in beats], ["下起雨來。", "起了霧。", "天氣放晴。"])
+        for beat in ({"do": "weather"}, {"do": "weather", "to": "hail"}, {"do": "weather", "to": ["rain"]},
+                     {"do": "weather", "to": "rain", "time": -1}, {"do": "weather", "to": "snow", "strength": 2},
+                     {"do": "weather", "to": "snow", "strength": True}):
+            with self.subTest(beat=beat):
+                self.assertTrue(scenes.check({"beats": [beat]}, [], self.board))
+
+    def test_stage_objects(self):
+        image = "art/portraits/master_00.png"
+        scene = {"cast": {"hero": {"at": [1, 1]}}, "beats": [
+            {"do": "place", "id": "train", "image": image, "at": [2, 3], "cells": 3, "face": [6, 3]},
+            {"do": "face", "who": "hero", "to": "train"},
+            {"do": "camera", "to": "train", "time": 0},
+            {"do": "slide", "id": "train", "to": [6, 3], "time": 1.2, "nowait": True},
+            {"do": "remove", "id": "train"},
+            {"do": "place", "id": "gate", "image": image, "at": [5, 5], "face": "hero"}]}
+        self.assertEqual(scenes.check(scene, [], self.board), [])
+        self.assertEqual(scenes.direction(scene["beats"][4], self.board), "「train」被移走。")
+        self.assertTrue(scenes.direction(scene["beats"][0], self.board).startswith("「train」出現在"))
+        bad = (
+            {"do": "place", "id": "", "image": image, "at": [2, 3]},
+            {"do": "place", "id": "hero", "image": image, "at": [2, 3]},
+            {"do": "place", "id": "cart", "image": "art/missing.png", "at": [2, 3]},
+            {"do": "place", "id": "cart", "image": image, "at": [20, 3]},
+            {"do": "place", "id": "cart", "image": image, "at": [2, 3], "cells": 0},
+            {"do": "place", "id": "cart", "image": image, "at": [2, 3], "cells": 2.5},
+            {"do": "place", "id": "cart", "image": image, "at": [9, 3], "cells": 3},
+            {"do": "place", "id": "cart", "image": image, "at": [2, 3], "face": "nobody"},
+            {"do": "slide", "id": "cart", "to": [3, 3]},
+            {"do": "remove", "id": "cart"},
+        )
+        for beat in bad:
+            with self.subTest(beat=beat):
+                self.assertTrue(scenes.check({"cast": {"hero": {"at": [1, 1]}}, "beats": [beat]}, [], self.board))
+        placed = {"do": "place", "id": "cart", "image": image, "at": [2, 3], "cells": 2}
+        for beat in ({"do": "slide", "id": "cart", "to": [10, 3]}, {"do": "slide", "id": "cart", "to": [3, 3], "time": -1},
+                     dict(placed)):
+            with self.subTest(after_place=beat):
+                self.assertTrue(scenes.check({"beats": [placed, beat]}, [], self.board))
+
+    def test_map_objects_start_on_stage(self):
+        board = scenes.Board("ford")
+        board.objects = {"boat": scenes.placed_object({"at": [4, 5], "cells": 2}, None)}
+        scene = {"cast": {"hero": {"at": [1, 1]}}, "beats": [{"do": "face", "who": "hero", "to": "boat"},
+                                                              {"do": "slide", "id": "boat", "to": [6, 5]},
+                                                              {"do": "remove", "id": "boat"}]}
+        self.assertEqual(scenes.check(scene, [], board), [])
+        self.assertEqual(board.objects["boat"]["middle"], (5, 5))
+        self.assertEqual(scenes.span((4, 5), 3, 3), [(4, 5), (5, 5), (6, 5)])
+
     def test_named_third_party_characters(self):
         data = scenes.theme_pack.read(scenes.theme_pack.resolve(scenes.PACK, "maps/ford.json"))
         member = {"creature": "earth_1", "x": 1, "y": 1, "as": "master_05"}

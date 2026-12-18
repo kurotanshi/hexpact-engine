@@ -16,6 +16,9 @@ const Lens = preload("../battle/lens.gd")
 const Piece = preload("../battle/piece.gd")
 const Scenery = preload("../battle/scenery.gd")
 const Field = preload("../battle/field.gd")
+const Weather = preload("../battle/weather.gd")
+const StageObject = preload("../battle/stage_object.gd")
+const MapDecor = preload("../battle/map_decor.gd")
 # Height of the button row (log, auto, fast, skip) across the top.
 const CONTROLS := 64.0
 
@@ -52,6 +55,9 @@ var last_camera := Transform3D()
 var last_view := Vector2i.ZERO
 var close: float
 var actors: Dictionary = {}
+# Placed objects by id: the map's own and any a "place" beat added.
+var things: Dictionary = {}
+var decor_layer: MapDecor
 var ghosts: Array[Piece] = []
 var emotes: Array[Dictionary] = []
 var line: Dictionary = {}
@@ -65,6 +71,8 @@ var done := false
 var veil := 1.0
 # The flashback tone over the field ("filter"), hidden until a script asks for it.
 var tone: ColorRect
+# Rain, snow or fog over the field, from the map or a "weather" beat.
+var weather: Weather
 # The button row and the log, above the tone so they always keep their colors.
 var controls: Controls
 var tone_values := {"gray":0.0,"sepia":0.0,"vignette":0.0}
@@ -123,6 +131,11 @@ func _ready() -> void:
 	screen.show_behind_parent = true
 	add_child(screen)
 	screen.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	# Weather belongs to the field, so a flashback tone covers it too.
+	weather = Weather.new()
+	weather.still = instant
+	add_child(weather)
+	weather.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	# Drawn after the field and before the words, so lines keep their colors.
 	tone = ColorRect.new()
 	tone.material = ShaderMaterial.new()
@@ -150,10 +163,14 @@ func _ready() -> void:
 	view.add_child(land)
 	land.build(board,tiles,look)
 	land.instant = instant
+	decor_layer = MapDecor.new()
+	land.add_child(decor_layer)
+	decor_layer.build(board)
 	backdrop = Scenery.new()
 	backdrop.decor = decor
 	view.add_child(backdrop)
 	backdrop.build(board,tiles,look)
+	weather.show_kind(Weather.kind_of(board.weather,"map"))
 	lens.night_light = look.get("night_light",[])
 	lens.light(light)
 	# Night lights in the vista as in the battle: full at night, partly lit at dawn and dusk.
@@ -161,6 +178,8 @@ func _ready() -> void:
 	resized.connect(resize_view)
 	resize_view()
 	make_advisor_sprite()
+	for entry: Dictionary in StageObject.read(board):
+		add_thing(entry,StageObject.facing_to(StageObject.cell(entry.at),StageObject.cell(entry.get("face"))))
 	var cast: Dictionary = scene.get("cast",{})
 	for id: String in cast:
 		var entry: Dictionary = cast[id]
@@ -196,8 +215,8 @@ func run() -> void:
 		resize_view()
 	var beats: Array = scene.get("beats",[])
 	var start := 0
-	# Opening camera cuts and filters happen behind the fade.
-	while start<beats.size() and beats[start].get("do") in ["camera","filter"] and float(beats[start].get("time",1.0))<=0.0:
+	# Opening camera cuts, filters and weather happen behind the fade.
+	while start<beats.size() and beats[start].get("do") in ["camera","filter","weather"] and float(beats[start].get("time",1.0))<=0.0:
 		perform(beats[start])
 		start += 1
 	# A script that opens on black keeps the field hidden from the first frame.
@@ -225,6 +244,14 @@ func perform(beat: Dictionary) -> void:
 			await camera(beat)
 		"filter":
 			await filter(beat)
+		"weather":
+			await change_weather(beat)
+		"place":
+			await place_thing(beat)
+		"slide":
+			await slide_thing(beat)
+		"remove":
+			await remove_thing(str(beat.id))
 		"enter":
 			await enter(beat)
 		"walk","leave":
@@ -302,6 +329,24 @@ func filter(beat: Dictionary) -> void:
 		tween.tween_method(blend,0.0,1.0,time)
 		await tween.finished
 	tone.visible = tone_values.values().any(func(v: float) -> bool: return v>0.0)
+
+# Rain, snow or fog fades in over the field, or "none" clears it. The new
+# weather replaces the old one; the next scene starts from the map's own.
+func change_weather(beat: Dictionary) -> void:
+	var goal := Weather.goal(str(beat.to),float(beat.get("strength",1.0)))
+	var start: Dictionary = weather.values.duplicate()
+	var blend := func(f: float) -> void:
+		var mixed := {}
+		for key: String in goal:
+			mixed[key] = lerpf(start[key],goal[key],f)
+		weather.apply(mixed)
+	var time := float(beat.get("time",1.0))
+	if instant or time<=0.0:
+		blend.call(1.0)
+		return
+	var tween := clip()
+	tween.tween_method(blend,0.0,1.0,time)
+	await tween.finished
 
 func fade(to: float, time: float) -> void:
 	var tween := clip()
@@ -413,6 +458,8 @@ func present(id: String) -> bool:
 
 func cell_of(value: Variant) -> Vector2i:
 	if value is String:
+		if things.has(value):
+			return things[value].middle()
 		return actors[value].cell if actors.has(value) else SceneScript.NONE
 	return SceneScript.cell(value)
 
@@ -420,6 +467,8 @@ func spot(value: Variant) -> Vector3:
 	if value is String and actors.has(value):
 		var piece: Piece = actors[value].piece
 		return piece.position
+	if value is String and things.has(value):
+		return things[value].position
 	return Grid.center(board,SceneScript.cell(value))
 
 func turn(id: String, toward: Variant) -> void:
@@ -430,6 +479,53 @@ func turn(id: String, toward: Variant) -> void:
 	actor.facing = Hex.direction(actor.cell,goal)
 	var piece: Piece = actor.piece
 	piece.face(actor.facing,lens.sign_x)
+
+# --- Objects (#73) -----------------------------------------------------------
+
+func add_thing(entry: Dictionary, toward: int) -> StageObject:
+	if things.has(entry.id):
+		var old: StageObject = things[entry.id]
+		old.queue_free()
+	var thing := StageObject.new()
+	thing.setup(board,entry,toward)
+	thing.turn_to(lens.sign_x)
+	land.add_child(thing)
+	things[entry.id] = thing
+	return thing
+
+func place_thing(beat: Dictionary) -> void:
+	var from := SceneScript.cell(beat.at)
+	var thing := add_thing(beat,StageObject.facing_to(from,cell_of(beat.face)) if beat.has("face") else StageObject.FACING)
+	thing.modulate.a = 0.0
+	var tween := clip()
+	tween.tween_method(func(a: float) -> void: if is_instance_valid(thing): thing.modulate.a = a,0.0,1.0,0.35)
+	await tween.finished
+
+# A straight move of the whole object, for an arrival, a departure or a crash.
+func slide_thing(beat: Dictionary) -> void:
+	var thing: StageObject = things[str(beat.id)]
+	var from := thing.position
+	var goal := SceneScript.cell(beat.to)
+	thing.at = goal
+	var end := thing.spot(board,goal)
+	var time := float(beat.get("time",1.0))
+	if instant or time<=0.0:
+		thing.position = end
+		return
+	var tween := clip()
+	tween.tween_method(func(t: float) -> void: if is_instance_valid(thing): thing.position = from.lerp(end,t),0.0,1.0,time)
+	await tween.finished
+
+func remove_thing(id: String) -> void:
+	if not things.has(id):
+		return
+	var thing: StageObject = things[id]
+	things.erase(id)
+	var tween := clip()
+	tween.tween_method(func(a: float) -> void: if is_instance_valid(thing): thing.modulate.a = a,1.0,0.0,0.4)
+	await tween.finished
+	if is_instance_valid(thing):
+		thing.queue_free()
 
 func enter(beat: Dictionary) -> void:
 	var actor := spawn(str(beat.who),SceneScript.cell(beat.at))
@@ -568,6 +664,7 @@ func sparkle(pos: Vector3) -> void:
 func tide(level: int) -> void:
 	board.tide(level)
 	land.sync(board)
+	decor_layer.sync(board)
 	for actor: Dictionary in actors.values():
 		var piece: Piece = actor.piece
 		piece.position = Grid.center(board,actor.cell)

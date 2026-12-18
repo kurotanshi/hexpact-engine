@@ -157,6 +157,13 @@ class ThemeToolsTest(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     packs.content(pack, "theme.json")
 
+    def test_weather_pictures(self) -> None:
+        packs.check_weather("theme.json", {})
+        packs.check_weather("theme.json", {"weather": {"rain": "art/weather/rain.png", "fog": "art/weather/fog.png"}})
+        for bad in ([], {"hail": "a.png"}, {"rain": ""}, {"snow": 3}):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                packs.check_weather("theme.json", {"weather": bad})
+
     def test_scenery_and_ornaments(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             pack = Path(tmp)

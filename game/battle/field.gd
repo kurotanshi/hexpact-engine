@@ -10,6 +10,9 @@ const Visibility = preload("visibility.gd")
 const Piece = preload("piece.gd")
 const Style = preload("skin.gd")
 const Scenery = preload("scenery.gd")
+const Weather = preload("weather.gd")
+const StageObject = preload("stage_object.gd")
+const MapDecor = preload("map_decor.gd")
 # The theme's scenery sets. A board names its set in board.scenery.
 static var SETS: Dictionary = Style.Pack.scenery()
 static var INK := Style.c("ink")
@@ -84,6 +87,9 @@ var last_ground := Grid.NONE
 var last_camera: Transform3D
 var land: Terrain
 var backdrop: Scenery
+var weather: Weather
+var decor_layer: MapDecor
+var things: Array[StageObject] = []
 var pieces: Dictionary[int,Piece]
 var marks: ImmediateMesh
 var pulses: Array[Vector2i]
@@ -115,6 +121,10 @@ func _ready() -> void:
 	screen.show_behind_parent = true
 	add_child(screen)
 	screen.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	# Over the field and under the marks, badges and HUD.
+	weather = Weather.new()
+	add_child(weather)
+	weather.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	marks = ImmediateMesh.new()
 	var mat := Terrain.paint(Color(Color.WHITE,0.99),true)
 	mat.vertex_color_use_as_albedo = true
@@ -168,10 +178,22 @@ func load_board(s: State, names: Dictionary, showcase: bool) -> void:
 	land.instant = instant
 	view.add_child(land)
 	land.build(s.board,tiles,look)
+	decor_layer = MapDecor.new()
+	land.add_child(decor_layer)
+	decor_layer.build(s.board)
+	# Map objects marked for the battle stand as decoration and block nothing.
+	things.clear()
+	for entry: Dictionary in StageObject.read(s.board):
+		if entry.get("battle",false):
+			var thing := StageObject.new()
+			thing.setup(s.board,entry,StageObject.facing_to(StageObject.cell(entry.at),StageObject.cell(entry.get("face"))))
+			land.add_child(thing)
+			things.append(thing)
 	backdrop = Scenery.new()
 	backdrop.decor = decor
 	view.add_child(backdrop)
 	backdrop.build(s.board,tiles,look)
+	weather.show_kind(Weather.kind_of(s.board.weather,"map"))
 	lens.night_light = look.get("night_light",[])
 	backdrop.night = night_target()
 	lens.sign_x = 1
@@ -274,6 +296,9 @@ func refresh() -> void:
 	last_ray = Vector3.ZERO
 	lens.light(state)
 	land.sync(state.board)
+	decor_layer.sync(state.board)
+	for thing: StageObject in things:
+		thing.turn_to(lens.sign_x)
 	for u: Unit in state.units:
 		if not u.alive():
 			if pieces.has(u.serial) and not pieces[u.serial].fallen:
@@ -367,6 +392,7 @@ func point(p: Vector2i) -> void:
 func _process(delta: float) -> void:
 	if not land or not is_visible_in_tree():
 		return
+	weather.still = instant
 	if not instant and not preview:
 		elapsed += delta
 		marker_age += delta

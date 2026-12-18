@@ -304,6 +304,18 @@ def check_menu(path, data):
         raise ValueError(f"{path}: menu.title_art must name a UI picture or be false")
 
 
+def check_weather(path, data):
+    """#71: optional pictures that replace the drawn rain, snow or fog."""
+    weather = data.get("weather")
+    if weather is None:
+        return
+    if not isinstance(weather, dict):
+        raise ValueError(f"{path}: weather must be an object")
+    for key, file in weather.items():
+        if key not in ("rain", "snow", "fog") or not isinstance(file, str) or not file:
+            raise ValueError(f"{path}: weather.{key} must be rain, snow or fog with a picture path")
+
+
 def content(pack, file):
     """Merge dictionaries by key. Lists such as campaigns are replaced."""
     path = resolve(pack, file)
@@ -318,6 +330,7 @@ def content(pack, file):
         check_camera_and_grounding(path, value)
         check_presentation(path, value)
         check_scenery(path, value)
+        check_weather(path, value)
         check_ornaments(path, value)
         check_gauges(path, value)
         check_menu(path, value)

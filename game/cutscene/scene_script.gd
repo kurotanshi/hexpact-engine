@@ -11,6 +11,7 @@ const Movement = preload("res://core/movement.gd")
 const B = preload("res://core/balance.gd")
 
 const Pack = preload("../theme_pack.gd")
+const StageObject = preload("../battle/stage_object.gd")
 const EMOTES: Array[String] = ["exclaim","question","dots","note","sweat","anger","spark"]
 const MOTIONS: Array[String] = ["attack","cast","hit"]
 const COMMANDS := {
@@ -18,8 +19,10 @@ const COMMANDS := {
 	"face":["who","to"], "act":["who","motion"], "emote":["who","icon"],
 	"summon":["who","by","at"], "dismiss":["who"], "sparkle":["at"], "shake":[],
 	"wait":["time"], "say":["line"], "tide":["level"], "wither":["at"], "filter":["to"],
+	"weather":["to"], "place":["id","image","at"], "slide":["id","to"], "remove":["id"],
 }
 const FILTERS: Array[String] = ["none","gray","sepia"]
+const WEATHER: Array[String] = ["none","rain","snow","fog"]
 const ON_STAGE: Array[String] = ["walk","leave","face","act","emote","dismiss"]
 const NONE := Vector2i(-1,-1)
 
@@ -96,6 +99,12 @@ static func check(scene: Dictionary, lines: Array, board: Board, characters: Dic
 		if id=="advisor" and not Pack.advisor_acts() or not stands(board,id,p):
 			errors.append("cast %s: bad position" % id)
 		here[id] = p
+	# Objects by id with their cell count and facing: the map's own first.
+	var things: Dictionary = {}
+	for entry: Dictionary in StageObject.read(board):
+		var size := StageObject.count(entry.get("cells",1))
+		var toward := StageObject.facing_to(cell(entry.at),StageObject.cell(entry.get("face")))
+		things[entry.id] = {"cells":size,"facing":toward,"middle":StageObject.span(cell(entry.at),size,toward)[size/2]}
 	var expected := 0
 	var beats: Array = scene.get("beats",[])
 	for i: int in beats.size():
@@ -169,6 +178,46 @@ static func check(scene: Dictionary, lines: Array, board: Board, characters: Dic
 						errors.append(tag+": %s must be from 0 to 1" % key)
 				if not beat.get("dialogue",false) is bool:
 					errors.append(tag+": dialogue must be true or false")
+			"place":
+				var id: Variant = beat.id
+				var goal := NONE
+				if beat.has("face"):
+					goal = cell(beat.face)
+					if beat.face is String:
+						goal = things[beat.face].middle if things.has(beat.face) else here.get(beat.face,NONE)
+				if id is String and (things.has(id) or here.has(id) or cast_member(id,characters) or creature(id) or id in ["hero","advisor","narrator"]):
+					errors.append(tag+": %s is already a name on stage" % id)
+					continue
+				var issue := StageObject.problem(board,beat,goal if board.contains(goal) else NONE)
+				if not issue.is_empty():
+					errors.append(tag+": "+issue)
+					continue
+				var from := cell(beat.at)
+				var toward := StageObject.facing_to(from,goal)
+				var size := StageObject.count(beat.get("cells",1))
+				things[id] = {"cells":size,"facing":toward,"middle":StageObject.span(from,size,toward)[size/2]}
+			"slide":
+				var id := str(beat.id)
+				if not things.has(id):
+					errors.append(tag+": %s is not placed" % id)
+					continue
+				var goal := cell(beat.to)
+				if not board.contains(goal) or not StageObject.fits(board,goal,things[id].cells,things[id].facing):
+					errors.append(tag+": %s does not fit there" % id)
+				else:
+					things[id].middle = StageObject.span(goal,things[id].cells,things[id].facing)[things[id].cells/2]
+				if not amount(beat.get("time",1.0),INF):
+					errors.append(tag+": time must be a number from 0")
+			"remove":
+				if not things.erase(str(beat.id)):
+					errors.append(tag+": %s is not placed" % beat.id)
+			"weather":
+				if not beat.to is String or beat.to not in WEATHER:
+					errors.append(tag+": weather goes to none, rain, snow or fog")
+				if not amount(beat.get("time",1.0),INF):
+					errors.append(tag+": time must be a number from 0")
+				if not amount(beat.get("strength",1.0),1.0):
+					errors.append(tag+": strength must be from 0 to 1")
 	if expected!=lines.size():
 		errors.append("uses %d of %d lines" % [expected,lines.size()])
 	return errors
