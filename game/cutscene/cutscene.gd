@@ -113,7 +113,8 @@ var history: Array[Dictionary] = []
 # A line's options while it waits for the player (#81), and the highlighted one.
 var choices: Array[Dictionary] = []
 var choice_focus := 0
-# Lines whose unlocks were given in this scene, with their notice (#86).
+# Lines whose unlocks were given in this scene (#86); a line that shows a
+# notice keeps its words and what they name.
 var granted := {}
 # Skipping with a choice still ahead runs the rest quickly up to that choice.
 var rushing := false
@@ -757,8 +758,8 @@ func say(beat: Dictionary) -> void:
 	if entry.has("portrait"):
 		line.portrait = entry.portrait
 	grant(int(beat.line))
-	if granted.get(int(beat.line)) is String:
-		line.notice = granted[int(beat.line)]
+	if granted.get(int(beat.line)) is Dictionary:
+		line.notice = granted[int(beat.line)].words
 	history.append(line)
 	scroll = 0
 	shown = 0.0
@@ -790,8 +791,10 @@ func say(beat: Dictionary) -> void:
 		history.back().picked = choices[picked].text
 		var unlocks: Dictionary = choices[picked].unlocks
 		choices = []
-		# An option's unlocks come at once; with a notice the line stays to show it.
-		var gained := story.notice(unlocks,story.unlock(unlocks,stage_index),lang)
+		# An option's unlocks come at once; with a notice the line stays to show it,
+		# joined with the line's own notice, if any.
+		var said: Variant = granted.get(int(beat.line))
+		var gained := story.option_notice(said.gains if said is Dictionary else {},unlocks,story.unlock(unlocks,stage_index),lang)
 		if not gained.is_empty() and not rushing:
 			line.notice = gained
 			await advanced
@@ -846,9 +849,10 @@ func grant(index: int) -> void:
 	var entry: Variant = Campaign.B.integers(lines[index])
 	granted[index] = true
 	if entry is Dictionary and entry.get("unlocks") is Dictionary and story.allows(entry):
-		var words := story.notice(entry.unlocks,story.unlock(entry.unlocks,stage_index),lang)
+		var gains := story.unlock(entry.unlocks,stage_index)
+		var words := story.notice(entry.unlocks,gains,lang)
 		if not words.is_empty():
-			granted[index] = words
+			granted[index] = {"words":words,"gains":gains}
 
 func close_scene() -> void:
 	if done:

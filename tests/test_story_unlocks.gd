@@ -180,6 +180,10 @@ func test_line_notice_stays_with_its_options() -> bool:
 		game.choose(0)
 		var notice: String = game.lines[0].notice
 		var both: bool = game.index==0 and notice.contains(game.menu.creatures.fire_1.name.en) and notice.contains("Seal earth_3")
+		# Each heading once: the option's gains join the line's.
+		var heading: String = Campaign.Style.terms.unlocked.en
+		var gained := game.story.option_notice({"creatures":["earth_3"]},{"creatures":["earth_5"],"notice":true},{"creatures":["earth_5"],"collectibles":[]},"en")
+		both = both and gained.count(heading)==1 and gained.contains(" / ")
 		game.free()
 		return waiting and both)
 

@@ -229,9 +229,11 @@ func grant_through(i: int) -> void:
 		return
 	for j: int in range(granted+1,mini(i,lines.size()-1)+1):
 		if lines[j].has("unlocks"):
-			var words := story.notice(lines[j].unlocks,story.unlock(lines[j].unlocks),prefs.lang)
+			var gained := story.unlock(lines[j].unlocks)
+			var words := story.notice(lines[j].unlocks,gained,prefs.lang)
 			if not words.is_empty():
 				lines[j].notice = words
+				lines[j].noticed = gained
 	granted = maxi(granted,i)
 
 # Whether the line on screen still waits for the player to pick an option.
@@ -254,10 +256,10 @@ func choose(option: int) -> void:
 	lines[index].picked = picked.text
 	lines = lines.slice(0,index+1)+story.lines(story.selected,phase,prefs.lang,int(lines[index].source)+1)
 	# An option's unlocks come at once; with a notice the line stays to show it,
-	# beside the line's own notice, if any.
-	var words := story.notice(picked.unlocks,story.unlock(picked.unlocks),prefs.lang)
+	# joined with the line's own notice, if any.
+	var words := story.option_notice(lines[index].get("noticed",{}),picked.unlocks,story.unlock(picked.unlocks),prefs.lang)
 	if not words.is_empty():
-		lines[index].notice = words if not lines[index].has("notice") else lines[index].notice+"   ·   "+words
+		lines[index].notice = words
 		menu.queue_redraw()
 		return
 	advance()

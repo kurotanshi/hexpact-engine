@@ -706,6 +706,14 @@ func notice(rules: Dictionary, gained: Dictionary, lang: String) -> String:
 		parts.append(Style.terms.album[lang]+" · "+" / ".join(names))
 	return "   ".join(parts)
 
+# The notice once an option is picked (#86): the option's gains beside those the
+# line's own notice already named, each heading once; "" when the option shows none.
+func option_notice(before: Dictionary, rules: Dictionary, gained: Dictionary, lang: String) -> String:
+	if not shows_notice(rules):
+		return ""
+	var both := {"creatures":before.get("creatures",[])+gained.creatures,"collectibles":before.get("collectibles",[])+gained.collectibles}
+	return notice({"notice":true},both,lang)
+
 static func endings() -> Array:
 	return stages[-1].get("endings",[])
 
