@@ -5,6 +5,8 @@ extends "fixture.gd"
 const Objectives = preload("../core/objectives.gd")
 const Snapshot = preload("../core/battle_save.gd")
 const Scoring = preload("../core/ai/scoring.gd")
+const CPU = preload("../core/ai/cpu.gd")
+const Session = preload("../core/battle_session.gd")
 const Campaign = preload("../game/campaign.gd")
 const Battle = preload("../game/battle/battle.gd")
 
@@ -196,6 +198,23 @@ func test_cpu_spares_a_losing_kill_and_hunts_a_threat() -> bool:
 	var own := fight({"lose":[{"type":"reach","tiles":[[0,3]],"unit":"escort"}]}, [ESCORT])
 	var away: bool = Vector2i(0, 3) not in Scoring.new(own, 2).goals and Vector2i(0, 3) in Scoring.new(own, 0).goals
 	return spared and hunted and threat and away
+
+# A tile that ends the battle outweighs everything else: taken when it wins,
+# avoided when it loses.
+func test_cpu_takes_a_winning_tile() -> bool:
+	var s := fight({"lose":[{"type":"reach","tiles":[[4,1]],"side":1}]})
+	var session := Session.new(s)
+	var actor: Unit = null
+	for i: int in 20:
+		session.advance()
+		actor = session.actor
+		if actor.side == 1:
+			break
+		session.submit({"actor":actor.serial, "kind":"wait", "dest":actor.pos})
+	var cmd := CPU.choose(s, actor.serial)
+	var own := fight({"lose":[{"type":"reach","tiles":[[0,3]],"unit":"escort"}]}, [ESCORT])
+	return cmd.dest == Vector2i(4, 1) and Scoring.new(own, 2).decisive == {Vector2i(0, 3): -1} \
+		and Scoring.new(own, 2).position(Vector2i(0, 3), 0) < -100000 and Scoring.new(battle(), 0).decisive.is_empty()
 
 # A member with no free tile never arrives; objectives still find the others by id.
 func test_a_member_left_out_is_not_mistaken() -> bool:

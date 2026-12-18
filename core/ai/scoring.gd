@@ -29,6 +29,8 @@ var area_scores: Dictionary = {}
 var marked: Dictionary = {}
 # Serials of enemy units whose death would make this side lose; never killed.
 var spared: Dictionary = {}
+# Tiles where this unit's arrival ends the battle: 1 when its side wins, -1 when it loses.
+var decisive: Dictionary = {}
 
 static func coordinates(p: Vector2i) -> Vector2i:
 	return Vector2i(2 * p.x + (p.y & 1), 2 * p.y)
@@ -98,6 +100,9 @@ func objective_goals() -> void:
 						continue
 					if condition.get("master", false):
 						reacher = s.units[condition.side]
+				if arrives(condition):
+					for tile: Vector2i in tiles:
+						decisive[tile] = 1 if camp == gainer else -1
 				if camp == gainer:
 					if reacher == u:
 						only.append_array(tiles)
@@ -126,6 +131,14 @@ func objective_goals() -> void:
 	if not only.is_empty():
 		goals = only
 
+# Whether this unit standing on a reach condition's tiles meets it.
+func arrives(condition: Dictionary) -> bool:
+	if condition.has("unit"):
+		return Objectives.unit_for(s, condition.unit) == u
+	if condition.get("master", false):
+		return u.serial == condition.side
+	return s.camp(u.side) == condition.side
+
 func contested(p: Vector2i) -> bool:
 	var owner: int = s.claimant(u.side)
 	return owner != State.NO_CLAIM and s.board.crystal(p) and s.board.owners.get(p, -1) != owner
@@ -135,7 +148,8 @@ func position(p: Vector2i, spent: int) -> int:
 	for goal: Vector2i in goals:
 		distance = mini(distance, Hex.distance(p, goal))
 	var tile: int = s.board.tile(p)
-	return (weights.crystal * int(contested(p)) + weights.defense * (100 - B.terrain[tile].damage_pct)
+	# Ending the battle on a tile weighs like a master kill, enough for D-14's single candidate.
+	return (weights.hp * weights.master_kill * decisive.get(p, 0) + weights.crystal * int(contested(p)) + weights.defense * (100 - B.terrain[tile].damage_pct)
 		- weights.distance * distance - weights.movement * spent - weights.poison * int(tile == 5))
 
 func separation(p: Vector2i) -> int:
