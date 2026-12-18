@@ -442,6 +442,22 @@ def objective_units(data):
     return ids
 
 
+def ids_errors(data, tag):
+    """Mirrors Board.ids_error: placement and third-party ids valid and unique together."""
+    entries = list(data.get("units", [])) if isinstance(data.get("units"), list) else []
+    for team in data.get("third_parties", []) if isinstance(data.get("third_parties"), list) else []:
+        if isinstance(team, dict) and isinstance(team.get("units"), list):
+            entries.extend(team["units"])
+    taken = set()
+    for entry in entries:
+        if isinstance(entry, dict) and "id" in entry:
+            uid = entry["id"]
+            if not isinstance(uid, str) or not uid.strip() or uid in taken or uid in ("hero", "advisor", "narrator") or uid in MASTERS:
+                return [f"{tag}: has an invalid or duplicate unit id {uid}"]
+            taken.add(uid)
+    return []
+
+
 def objectives_errors(value, tag, data):
     """Mirrors Objectives.error. data is the stage map, or None when it falls back."""
     if not isinstance(value, dict):
@@ -533,11 +549,19 @@ def story_errors(flags, stage_ids):
                     if isinstance(line, dict) and "unlocks" in line:
                         errors.append(f"{label}.lines[{j}]: unlocks go on the entry, not its lines")
         board = theme_pack.resolve(PACK, f"maps/{stage['id']}.json")
-        data = json.loads(board.read_text(encoding="utf-8")) if board.is_file() else None
+        # Without its own map a stage plays the skirmish map Campaign.board_for picks.
+        map_file = board
+        if not board.is_file():
+            skirmish = theme_pack.content(PACK, "skirmish.json")
+            map_file = theme_pack.resolve(PACK, f"maps/{skirmish[index % len(skirmish)]}.json") if skirmish else board
+        data = json.loads(map_file.read_text(encoding="utf-8")) if map_file.is_file() else None
+        map_tag = f"maps/{map_file.stem}.json"
+        if data:
+            errors.extend(ids_errors(data, map_tag))
         if "objectives" in stage:
             errors.extend(objectives_errors(stage["objectives"], tag, data))
         elif data and "objectives" in data:
-            errors.extend(objectives_errors(data["objectives"], f"maps/{stage['id']}.json", data))
+            errors.extend(objectives_errors(data["objectives"], map_tag, data))
         if board.is_file():
             teams = json.loads(board.read_text(encoding="utf-8")).get("third_parties", [])
             for i, team in enumerate(teams if isinstance(teams, list) else []):

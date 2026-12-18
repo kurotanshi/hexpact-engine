@@ -294,15 +294,33 @@ static func stage_objectives(stage: Dictionary) -> Variant:
 	var value: Variant = stage.get("objectives")
 	return B.integers(value.duplicate(true)) if value is Dictionary else value
 
+# A map file's objectives as written, or null without any. Board.read drops a
+# value that is no object, so the check reads the file itself.
+static func map_objectives(path: String) -> Variant:
+	var raw: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if not raw is Dictionary or not raw.has("objectives"):
+		return null
+	return B.integers(raw.objectives) if raw.objectives is Dictionary else raw.objectives
+
 # The stage's objectives, or its map's (#55), checked against the map with
 # every third-party team. A condition's text needs zh and en like other names.
 static func objectives_error(stage: Dictionary, index: int) -> String:
 	if maps.is_empty():
 		return ""
-	var board := board_for(stage,maps[index%maps.size()])
-	var value: Variant = stage_objectives(stage) if stage.has("objectives") else board.objectives
-	if value is Dictionary and value.is_empty() and not stage.has("objectives"):
-		return ""
+	var fallback: String = maps[index%maps.size()]
+	var board := board_for(stage,fallback)
+	var ids := Board.ids_error(board.placements,board.parties)
+	if not ids.is_empty():
+		return "map "+ids
+	var value: Variant = stage_objectives(stage)
+	if not stage.has("objectives"):
+		# The map's value as written: Board.read drops one that is no object.
+		var path := Style.Pack.resolve("maps/%s.json" % stage.id)
+		if not FileAccess.file_exists(path):
+			path = Style.Pack.resolve("maps/%s.json" % fallback)
+		value = map_objectives(path)
+		if value == null:
+			return ""
 	var problem := Objectives.error(value,board)
 	if problem.is_empty():
 		for key: String in Objectives.LISTS:

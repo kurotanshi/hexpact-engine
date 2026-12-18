@@ -105,6 +105,20 @@ func placed_ids() -> Array:
 	return ids
 
 # Names a placement may not take, because speakers and masters already use them.
+# "" when every placement and third-party member id is valid and unique, as setup requires.
+static func ids_error(placements: Variant, parties: Variant) -> String:
+	var entries: Array = placements.duplicate() if placements is Array else []
+	for team: Variant in parties if parties is Array else []:
+		if team is Dictionary and team.get("units") is Array:
+			entries.append_array(team.units)
+	var taken := {}
+	for entry: Variant in entries:
+		if entry is Dictionary and entry.has("id"):
+			if not valid_placed_id(entry.id, taken):
+				return "has an invalid or duplicate unit id %s" % str(entry.id)
+			taken[entry.id] = true
+	return ""
+
 static func valid_placed_id(id: Variant, taken: Dictionary) -> bool:
 	return id is String and not id.strip_edges().is_empty() and not taken.has(id) and id not in ["hero","advisor","narrator"] and not B.masters.has(id)
 

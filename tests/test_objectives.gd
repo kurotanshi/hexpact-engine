@@ -196,7 +196,7 @@ func test_cpu_spares_a_losing_kill_and_hunts_a_threat() -> bool:
 		and not escort.marked.has(2)
 	# A unit of its own whose arrival would lose keeps away from the tiles.
 	var own := fight({"lose":[{"type":"reach","tiles":[[0,3]],"unit":"escort"}]}, [ESCORT])
-	var away: bool = Vector2i(0, 3) not in Scoring.new(own, 2).goals and Vector2i(0, 3) in Scoring.new(own, 0).goals
+	var away: bool = Vector2i(0, 3) not in Scoring.new(own, 2).goals and Scoring.new(own, 2).decisive == {Vector2i(0, 3): -1}
 	return spared and hunted and threat and away
 
 # A tile that ends the battle outweighs everything else: taken when it wins,
@@ -215,6 +215,46 @@ func test_cpu_takes_a_winning_tile() -> bool:
 	var own := fight({"lose":[{"type":"reach","tiles":[[0,3]],"unit":"escort"}]}, [ESCORT])
 	return cmd.dest == Vector2i(4, 1) and Scoring.new(own, 2).decisive == {Vector2i(0, 3): -1} \
 		and Scoring.new(own, 2).position(Vector2i(0, 3), 0) < -100000 and Scoring.new(battle(), 0).decisive.is_empty()
+
+# A reach condition counts for whoever arrives, whichever list it is in.
+func test_cpu_reads_reach_by_who_arrives() -> bool:
+	# A trap: any of our units on [1, 3] loses, so side 0 keeps off it.
+	var trap := fight({"lose":[{"type":"reach","tiles":[[1,3]],"side":0}]})
+	var ours := Scoring.new(trap, 0)
+	var keeps_off: bool = ours.decisive == {Vector2i(1, 3): -1} and Vector2i(1, 3) not in ours.goals
+	# The same for side 1 when its arrival would make side 0 win.
+	var gift := fight({"win":[{"type":"reach","tiles":[[4,1]],"side":1}]})
+	var theirs := Scoring.new(gift, 1)
+	var gives_none: bool = theirs.decisive == {Vector2i(4, 1): -1} and Vector2i(4, 1) not in Scoring.new(gift, 0).goals
+	# Any enemy reaching the tiles loses: side 0 hunts every enemy unit.
+	var raid := fight({"lose":[{"type":"reach","tiles":[[1,3]],"side":1}]}, [GATE])
+	var hunter := Scoring.new(raid, 0)
+	var hunts: bool = hunter.marked.has(1) and hunter.marked.has(2) and Vector2i(1, 3) in hunter.goals \
+		and Scoring.new(raid, 1).decisive == {Vector2i(1, 3): 1}
+	return keeps_off and gives_none and hunts
+
+# Unit ids stay unique across placements and third-party members, as setup needs.
+func test_unit_ids_are_checked() -> bool:
+	var member := func(id: String) -> Array: return [{"allied_with":0, "units":[{"creature":"earth_1","x":2,"y":3,"id":id}]}]
+	var clash := Board.ids_error([ESCORT], member.call("escort"))
+	var reserved := Board.ids_error([], member.call("hero"))
+	var master := Board.ids_error([{"side":1,"creature":"earth_1","x":3,"y":3,"id":"master_01"}], [])
+	var fine := Board.ids_error([ESCORT, GATE], member.call("villagers"))
+	return clash.contains("escort") and reserved.contains("hero") and master.contains("master_01") and fine.is_empty()
+
+# A map's objectives that are no object are reported, though Board.read drops them.
+func test_map_objectives_as_written() -> bool:
+	var path := "user://objectives_test_map.json"
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(JSON.stringify({"objectives":[{"type":"survive_until","minutes":60}]}))
+	file.close()
+	var listed: Variant = Campaign.map_objectives(path)
+	file = FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(JSON.stringify({"width":1}))
+	file.close()
+	var none: Variant = Campaign.map_objectives(path)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	return listed is Array and Objectives.error(listed, board({})).contains("must be an object") and none == null
 
 # A member with no free tile never arrives; objectives still find the others by id.
 func test_a_member_left_out_is_not_mistaken() -> bool:

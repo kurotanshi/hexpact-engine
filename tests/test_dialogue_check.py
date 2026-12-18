@@ -138,6 +138,21 @@ class DialogueCheckTest(unittest.TestCase):
             self.assertEqual(board.lighting, "outdoor", features)
             self.assertTrue(scenes.check({"light": "night"}, [], board))
 
+    def test_objectives_on_a_fallback_map(self):
+        # A stage without its own map is checked against the skirmish map Campaign.board_for picks.
+        stage = {"id": "extra", "objectives": {"win": [{"type": "reach", "tiles": [[20, 20]], "side": 0}]}}
+        with patch.object(scenes, "STAGES", [stage]):
+            errors = scenes.story_errors({}, {"extra"})
+        self.assertTrue(any("outside the map" in e for e in errors), errors)
+
+    def test_unit_ids(self):
+        team = {"allied_with": 0, "units": [{"creature": "earth_1", "x": 2, "y": 3, "id": "gate"}]}
+        placed = {"side": 1, "creature": "earth_1", "x": 3, "y": 3, "id": "gate"}
+        self.assertTrue(scenes.ids_errors({"units": [placed], "third_parties": [team]}, "maps/x.json"))
+        self.assertTrue(scenes.ids_errors({"units": [dict(placed, id="hero")]}, "maps/x.json"))
+        self.assertTrue(scenes.ids_errors({"units": [dict(placed, id="master_01")]}, "maps/x.json"))
+        self.assertEqual(scenes.ids_errors({"units": [placed], "third_parties": [dict(team, units=[dict(team["units"][0], id="cart")])]}, "maps/x.json"), [])
+
     def test_object_scale(self):
         image = "art/portraits/master_00.png"
         for scale in (0.5, 1, 2.5, 3):

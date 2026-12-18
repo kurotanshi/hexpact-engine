@@ -89,34 +89,35 @@ func objective_goals() -> void:
 				var tiles: Array[Vector2i] = []
 				for tile: Array in condition.tiles:
 					tiles.append(Vector2i(tile[0], tile[1]))
-				# The list, not the unit's camp, says who gains when it arrives.
+				# The list, not the arriving camp, says who gains when it arrives.
 				var reacher: Unit = null
 				if condition.has("unit"):
 					reacher = Objectives.unit_for(s, condition.unit)
 					if reacher == null or not reacher.alive():
 						continue
-				else:
-					if condition.side != gainer:
-						continue
-					if condition.get("master", false):
-						reacher = s.units[condition.side]
+				elif condition.get("master", false):
+					reacher = s.units[condition.side]
+				var arriving: int = s.camp(reacher.side) if reacher != null else condition.side
 				if arrives(condition):
 					for tile: Vector2i in tiles:
 						decisive[tile] = 1 if camp == gainer else -1
 				if camp == gainer:
 					if reacher == u:
 						only.append_array(tiles)
-					elif reacher == null:
+					elif reacher == null and arriving == camp:
 						goals.append_array(tiles)
 					continue
-				# Its arrival would make this side lose: the unit itself keeps
-				# away; others guard the tiles and hunt it if it is an enemy.
-				if reacher == u:
+				# Its arrival would make this side lose. Our own units keep away
+				# (decisive); others guard the tiles and hunt the enemies who
+				# could arrive, every unit of that camp when no one is named.
+				if arriving == camp or reacher == u:
 					continue
 				goals.append_array(tiles)
-				if reacher != null and not s.allied(reacher.side, u.side):
-					goals.append(reacher.pos)
-					marked[reacher.serial] = true
+				for v: Unit in s.units:
+					if v.alive() and (v == reacher if reacher != null else s.camp(v.side) == arriving):
+						if reacher != null:
+							goals.append(v.pos)
+						marked[v.serial] = true
 			elif condition.type == "unit_dead":
 				var target: Unit = Objectives.unit_for(s, condition.unit)
 				if target == null or not target.alive() or s.camp(target.side) == gainer:
