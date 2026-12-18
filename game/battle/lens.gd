@@ -193,6 +193,7 @@ func focus(pos: Vector3, mode: int = 1, height: float = 0.0) -> void:
 	elif cinematic and not desktop and pixels.y>0:
 		var middle := pos+Vector3.UP*height*0.5
 		post.set_shader_parameter("focus",clampf(screen(middle).y/pixels.y,0,1))
+		post.set_shader_parameter("spread",0.0)
 	if not desktop or attributes==null:
 		return
 	var optics: CameraAttributesPractical = attributes
@@ -204,6 +205,50 @@ func focus(pos: Vector3, mode: int = 1, height: float = 0.0) -> void:
 	var head: float = (position-pos-Vector3.UP*height).dot(basis.z)
 	optics.dof_blur_near_distance = maxf(0.1,minf(depth,head)-2)
 	optics.dof_blur_far_distance = maxf(depth,head)+2
+	optics.dof_blur_near_transition = distance*0.23
+	optics.dof_blur_far_transition = distance*0.23
+
+# The focus that keeps every point sharp (#75): x and y are the nearest and
+# farthest camera depths, z the middle screen row and w half the rows between
+# the highest and lowest point, both 0 to 1. Points behind the camera are left
+# out; with none left the span is the camera target.
+func span(points: Array[Vector3]) -> Vector4:
+	var near_depth := INF
+	var far_depth := -INF
+	var top := INF
+	var bottom := -INF
+	var rows := pixels.y>0 and is_inside_tree()
+	for p: Vector3 in points:
+		var depth: float = (position-p).dot(basis.z)
+		if depth<=near:
+			continue
+		near_depth = minf(near_depth,depth)
+		far_depth = maxf(far_depth,depth)
+		if rows:
+			var row := clampf(screen(p).y/pixels.y,0,1)
+			top = minf(top,row)
+			bottom = maxf(bottom,row)
+	if near_depth==INF:
+		var depth: float = (position-target).dot(basis.z)
+		return Vector4(depth,depth,0.5,0.0)
+	if top==INF:
+		return Vector4(near_depth,far_depth,0.5,0.0)
+	return Vector4(near_depth,far_depth,(top+bottom)*0.5,(bottom-top)*0.5)
+
+# Cinematic depth of field over a span from span(), sharp across all of it.
+func hold(area: Vector4) -> void:
+	post.set_shader_parameter("blur",not desktop)
+	post.set_shader_parameter("edge",false)
+	if not desktop:
+		post.set_shader_parameter("focus",area.z)
+		post.set_shader_parameter("spread",area.w)
+	if not desktop or attributes==null:
+		return
+	var optics: CameraAttributesPractical = attributes
+	optics.dof_blur_near_enabled = true
+	optics.dof_blur_far_enabled = true
+	optics.dof_blur_near_distance = maxf(0.1,area.x-2)
+	optics.dof_blur_far_distance = area.y+2
 	optics.dof_blur_near_transition = distance*0.23
 	optics.dof_blur_far_transition = distance*0.23
 
