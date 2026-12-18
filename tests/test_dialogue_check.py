@@ -326,6 +326,10 @@ class StoryCheckTest(unittest.TestCase):
                         {"collectibles": ["earth_1"]}, {"creatures": ["earth_1"], "notice": 1}, {"gives": ["earth_1"]}):
                 with self.subTest(bad=bad):
                     self.assertTrue(scenes.unlocks_errors(bad, "t"))
+        # A named kind can't be summoned, so the story can't unlock it either.
+        named = dict(scenes.CREATURES, officer={**scenes.CREATURES["earth_1"], "named": True})
+        with patch.object(scenes, "CREATURES", named), patch.object(scenes, "STAGES", stages):
+            self.assertTrue(any("named" in e for e in scenes.unlocks_errors({"creatures": ["officer"]}, "t")))
 
     def test_choices(self):
         text = {"zh": "放他走", "en": "Let him go"}

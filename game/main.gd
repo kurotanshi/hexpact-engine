@@ -253,10 +253,11 @@ func choose(option: int) -> void:
 	story.choose(phase,picked.sets)
 	lines[index].picked = picked.text
 	lines = lines.slice(0,index+1)+story.lines(story.selected,phase,prefs.lang,int(lines[index].source)+1)
-	# An option's unlocks come at once; with a notice the line stays to show it.
+	# An option's unlocks come at once; with a notice the line stays to show it,
+	# beside the line's own notice, if any.
 	var words := story.notice(picked.unlocks,story.unlock(picked.unlocks),prefs.lang)
 	if not words.is_empty():
-		lines[index].notice = words
+		lines[index].notice = words if not lines[index].has("notice") else lines[index].notice+"   ·   "+words
 		menu.queue_redraw()
 		return
 	advance()

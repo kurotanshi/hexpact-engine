@@ -66,6 +66,13 @@ func test_unlocks_checks() -> bool:
 		for bad: Variant in ["x",{},{"creatures":[]},{"creatures":"fire_1"},{"creatures":["unknown"]},{"creatures":["fire_1","fire_1"]},
 				{"collectibles":["earth_1"]},{"creatures":["fire_1"],"notice":1},{"creatures":["fire_1"],"gives":[]}]:
 			assert(not Campaign.unlocks_error(bad).is_empty(),str(bad))
+		# A named kind can't be summoned, so the story can't unlock it either.
+		var officer: Dictionary = B.creatures["earth_4"].duplicate(true)
+		officer.named = true
+		B.creatures["officer_test"] = officer
+		var named := Campaign.unlocks_error({"creatures":["officer_test"]})
+		B.creatures.erase("officer_test")
+		assert("named" in named,named)
 		assert(Campaign.validation_error().is_empty(),Campaign.validation_error())
 		# A story collectible can't reuse a stage's, and must be a proper record.
 		Campaign.story_collectibles = [seal("earth_5")]
@@ -161,6 +168,20 @@ func test_option_unlocks() -> bool:
 		var moved: bool = game.index==1
 		game.free()
 		return held and moved)
+
+# A line's own notice shows while its options wait, and an option's joins it.
+func test_line_notice_stays_with_its_options() -> bool:
+	return with_catalog(func() -> bool:
+		var line := say("Which one?",{"creatures":["fire_1"],"notice":true})
+		line.choices = [{"text":words("The seal"),"unlocks":{"collectibles":["earth_3"],"notice":true}},{"text":words("Nothing")}]
+		var game := game_with({"post":[line,say("Done.")]})
+		game.dialogue("post")
+		var waiting: bool = game.choosing() and game.lines[0].has("notice")
+		game.choose(0)
+		var notice: String = game.lines[0].notice
+		var both: bool = game.index==0 and notice.contains(game.menu.creatures.fire_1.name.en) and notice.contains("Seal earth_3")
+		game.free()
+		return waiting and both)
 
 func test_cutscene_unlocks() -> bool:
 	return with_catalog(func() -> bool:

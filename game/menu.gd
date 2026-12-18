@@ -26,6 +26,8 @@ var edit: LineEdit
 var classes: Dictionary = Style.Pack.records("classes")
 var creatures: Dictionary = Style.Pack.records("creatures")
 
+# The room a line's unlock notice takes above its options (#86).
+const NOTICE_ROW := 30.0
 func t(key: String) -> String:
 	return Style.terms[key][game.prefs.lang]
 
@@ -454,7 +456,8 @@ func dialogue() -> void:
 	var stage_index := dialogue_stage()
 	var stage: Dictionary = Campaign.stages[stage_index]
 	txt("%02d   /   "%(stage_index+1)+stage.name[game.prefs.lang],642,131,544,29,"accent",true,"display")
-	if line.has("notice") and not game.choosing():
+	# A line's notice shows while its options wait too; they move down a row for it.
+	if line.has("notice"):
 		txt(line.notice,642,176,544,18,"move",true)
 	var bottom := position.y/scale.y
 	button(t("log"),904,370+bottom,142,44,game.show_page.bind("log"))
@@ -467,16 +470,16 @@ func dialogue() -> void:
 	var choosing := game.choosing()
 	button(t("next")+"   ›",872,160,214,46,game.advance,not choosing,not choosing,"","",Style.terms.hotkeys.next)
 	if choosing:
-		choice_buttons(line.choices)
+		choice_buttons(line.choices,NOTICE_ROW if line.has("notice") else 0.0)
 
 # A line's options (#81), stacked to the right of the portrait above the text
 # box. The highlighted one follows the keys or the controller; a click picks.
-func choice_buttons(choices: Array) -> void:
+func choice_buttons(choices: Array, below: float = 0.0) -> void:
 	offset = Vector2.ZERO
-	var step := minf(56.0,188.0/choices.size())
+	var step := minf(56.0,(188.0-below)/choices.size())
 	for i: int in choices.size():
 		var focused: bool = i==game.choice_focus
-		button(choices[i].text,642,174+i*step,554,step-8,game.choose.bind(i),focused,true,"","",str(i+1) if i<9 else "")
+		button(choices[i].text,642,174+below+i*step,554,step-8,game.choose.bind(i),focused,true,"","",str(i+1) if i<9 else "")
 
 func setting_keys() -> Array:
 	var keys: Array = SETTING_KEYS.duplicate()

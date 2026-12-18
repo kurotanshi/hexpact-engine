@@ -386,6 +386,8 @@ def unlocks_errors(value, tag):
         for item in ids:
             if not isinstance(item, str) or ids.count(item) > 1 or item not in known:
                 errors.append(f"{tag}.unlocks.{key}: unknown or repeated ID {item!r}")
+            elif key == "creatures" and CREATURES[item].get("named"):
+                errors.append(f"{tag}.unlocks.creatures: named creature {item!r} can't be summoned")
         count += len(ids)
     if not errors and count == 0:
         errors.append(f"{tag}.unlocks: must name a creature or a collectible")

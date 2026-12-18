@@ -12,7 +12,7 @@ static var defaults: Dictionary = Style.Pack.dictionary("protagonist.json").get(
 # Story state (#61): flags declared in story.json with their defaults.
 static var flags: Dictionary = read_flags()
 # Collectibles that only the story gives (#86), beside each stage's own.
-static var story_collectibles: Variant = B.integers(Style.Pack.json_at(Style.Pack.resolve("collectibles.json")))
+static var story_collectibles: Variant = read_collectibles()
 const OUTCOMES := ["won","lost"]
 
 var progress: Dictionary = {}
@@ -41,6 +41,12 @@ static func read_stages() -> Array:
 	var data: Variant = Style.Pack.json_at(Style.Pack.resolve("campaign.json"))
 	Style.Pack.fill_languages(data)
 	return B.integers(data) if data is Array else []
+
+# collectibles.json with every language of the theme filled in, like campaign.json.
+static func read_collectibles() -> Variant:
+	var data: Variant = Style.Pack.json_at(Style.Pack.resolve("collectibles.json"))
+	Style.Pack.fill_languages(data)
+	return B.integers(data)
 
 static func read_flags() -> Dictionary:
 	var data: Variant = B.integers(Style.Pack.dictionary("story.json"))
@@ -334,6 +340,9 @@ static func unlocks_error(value: Variant) -> String:
 		for id: Variant in ids:
 			if not id is String or ids.count(id)>1 or not (B.creatures if key=="creatures" else known).has(id):
 				return ".%s has an unknown or repeated ID %s" % [key,str(id)]
+			# A named kind joins no summon list, so a save holding it would not load.
+			if key=="creatures" and B.creatures[id].get("named",false):
+				return ".creatures has the named creature %s, which can't be summoned" % id
 		count += ids.size()
 	if count==0:
 		return " must name a creature or a collectible"
