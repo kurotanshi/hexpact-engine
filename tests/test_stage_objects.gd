@@ -98,6 +98,25 @@ func test_battle_shows_marked_objects() -> bool:
 	s.setup(map_with({"objects":[{"id":"gate","image":IMAGE,"at":[4,2],"battle":true},{"id":"cart","image":IMAGE,"at":[1,2]}]}),1,[{"id":"class_00"},{"id":"class_01"}])
 	field.load_board(s,{0:{"id":"master_00"},1:{"id":"master_01"}},false)
 	var shown: Array = field.land.get_children().filter(func(n: Node) -> bool: return n is StageObject).map(func(n: StageObject) -> String: return n.id)
+	# A right-facing gate turns round with the camera.
+	field.refresh()
+	var plain: bool = not field.things[0].flip_h
+	field.rotate_board()
+	var turned: bool = field.things[0].flip_h
 	field.free()
 	# Decoration only: the cells stay free for units.
-	return shown==["gate"] and s.board.contains(Vector2i(4,2))
+	return shown==["gate"] and s.board.contains(Vector2i(4,2)) and plain and turned
+
+# Pictures face right: an object laid out toward the left mirrors, and the
+# camera going round mirrors it again.
+func test_object_mirrors_toward_the_left() -> bool:
+	var thing := StageObject.new()
+	var flips := []
+	for facing: int in 6:
+		thing.facing = facing
+		thing.turn_to(1)
+		var near: bool = thing.flip_h
+		thing.turn_to(-1)
+		flips.append([near,thing.flip_h])
+	thing.free()
+	return flips==[[true,false],[true,false],[false,true],[false,true],[false,true],[true,false]]

@@ -120,6 +120,11 @@ func move_to(board: Board, from: Vector2i) -> void:
 	at = from
 	position = spot(board,from)
 
+# Pictures face right, toward "face". An object laid out toward the screen's
+# left shows mirrored, and turns again when the camera goes round.
+func turn_to(sign_x: int) -> void:
+	flip_h = (facing in [0,1,5])!=(sign_x<0)
+
 # The cell a figure faces when it looks at this object.
 func middle() -> Vector2i:
 	return cover(at)[cells/2]

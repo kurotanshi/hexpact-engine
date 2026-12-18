@@ -1,4 +1,6 @@
 shader_type canvas_item;
+// The layers below build up premultiplied colour.
+render_mode blend_premul_alpha;
 
 // Weather over the field (#71): rain streaks, snow flakes and drifting fog,
 // each with its own weight so one can fade into another. A theme picture,

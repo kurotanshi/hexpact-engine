@@ -488,6 +488,7 @@ func add_thing(entry: Dictionary, toward: int) -> StageObject:
 		old.queue_free()
 	var thing := StageObject.new()
 	thing.setup(board,entry,toward)
+	thing.turn_to(lens.sign_x)
 	land.add_child(thing)
 	things[entry.id] = thing
 	return thing

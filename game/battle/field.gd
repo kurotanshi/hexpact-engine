@@ -89,6 +89,7 @@ var land: Terrain
 var backdrop: Scenery
 var weather: Weather
 var decor_layer: MapDecor
+var things: Array[StageObject] = []
 var pieces: Dictionary[int,Piece]
 var marks: ImmediateMesh
 var pulses: Array[Vector2i]
@@ -181,11 +182,13 @@ func load_board(s: State, names: Dictionary, showcase: bool) -> void:
 	land.add_child(decor_layer)
 	decor_layer.build(s.board)
 	# Map objects marked for the battle stand as decoration and block nothing.
+	things.clear()
 	for entry: Dictionary in StageObject.read(s.board):
 		if entry.get("battle",false):
 			var thing := StageObject.new()
 			thing.setup(s.board,entry,StageObject.facing_to(StageObject.cell(entry.at),StageObject.cell(entry.get("face"))))
 			land.add_child(thing)
+			things.append(thing)
 	backdrop = Scenery.new()
 	backdrop.decor = decor
 	view.add_child(backdrop)
@@ -294,6 +297,8 @@ func refresh() -> void:
 	lens.light(state)
 	land.sync(state.board)
 	decor_layer.sync(state.board)
+	for thing: StageObject in things:
+		thing.turn_to(lens.sign_x)
 	for u: Unit in state.units:
 		if not u.alive():
 			if pieces.has(u.serial) and not pieces[u.serial].fallen:
