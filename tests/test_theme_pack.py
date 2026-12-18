@@ -164,6 +164,25 @@ class ThemeToolsTest(unittest.TestCase):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 packs.check_weather("theme.json", {"weather": bad})
 
+    def test_focus_and_turn_styles(self) -> None:
+        packs.check_motion_styles("theme.json", {})
+        packs.check_motion_styles("theme.json", {"cutscene_focus": "speaker", "turn": "hop"})
+        packs.check_motion_styles("theme.json", {"cutscene_focus": "off", "turn": "instant"})
+        for bad in ({"cutscene_focus": "blur"}, {"cutscene_focus": None}, {"turn": "spin"}, {"turn": 1}):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                packs.check_motion_styles("theme.json", bad)
+
+    def test_prop_light_fields(self) -> None:
+        def scenery(**light):
+            prop = {"image": "art/s/lamp.png", "terrain": ["terrain_plain"], "lit": True, **light}
+            return {"scenery": {"sets": {"night": {"props": [prop]}}}}
+        packs.check_scenery("theme.json", scenery(light_radius=2.5, light_energy=1.5))
+        packs.check_scenery("theme.json", scenery(glow_mask="art/s/lamp_glow.png"))
+        for bad in ({"light_radius": 5}, {"light_radius": -1}, {"light_energy": 9}, {"light_energy": "x"},
+                    {"glow_mask": 3}, {"glow_mask": "lamp_glow.txt"}):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                packs.check_scenery("theme.json", scenery(**bad))
+
     def test_scenery_and_ornaments(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             pack = Path(tmp)

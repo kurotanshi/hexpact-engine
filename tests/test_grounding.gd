@@ -121,6 +121,105 @@ func test_turn_narrows_then_swaps() -> bool:
 	piece.free()
 	return ok
 
+# #76: "hop" and "instant" turns never draw the figure narrower than normal.
+func test_turn_styles_keep_width() -> bool:
+	var piece := grounded_piece(battle().units[0])
+	piece.turn_style = "hop"
+	piece.face(0,1)
+	piece.animate(0.2,0)
+	var rest: float = piece.sprite.position.y
+	piece.face(3,1)
+	var narrowest := 1.0
+	var highest := 0.0
+	var swapped_at := -1.0
+	for i: int in 12:
+		piece.animate(0.01,0)
+		narrowest = minf(narrowest,piece.sprite.scale.x)
+		highest = maxf(highest,piece.sprite.position.y-rest)
+		if swapped_at<0.0 and piece.shown_facing==3:
+			swapped_at = piece.turn_clock
+	var hop_ok: bool = narrowest==1.0 and highest>Piece.TURN_HOP*0.9 and is_equal_approx(piece.sprite.position.y,rest) \
+		and swapped_at>=Piece.TURN_SWAP-0.011 and swapped_at<=Piece.TURN_SWAP+0.011
+	piece.turn_style = "instant"
+	piece.face(0,1)
+	var instant_ok: bool = piece.shown_facing==0 and piece.turn_clock<0 and piece.turn_width()==1.0
+	piece.free()
+	var values: bool = Piece.turn_style_of(null)=="squash" and Piece.turn_style_of("hop")=="hop" \
+		and Piece.turn_style_of("instant")=="instant" and Piece.turn_style_of("spin")=="squash" and Piece.turn_style_of(1)=="squash"
+	return hop_ok and instant_ok and values
+
+# Kuro's pick for #76: a drawn in-between view, <id>_turn.png, replaces the
+# narrowing for the whole turn. Figures without one still narrow.
+func turning_piece(id: String, turn: Texture2D, sheet: Texture2D = null) -> Piece:
+	var saved := Style.textures.duplicate()
+	Style.textures["sprites/"+id+"_turn"] = turn
+	if sheet:
+		Style.textures["sprites/"+id+"_motion"] = sheet
+	var keep: Dictionary = Piece.grounding
+	Piece.grounding = GROUNDING.duplicate()
+	var piece := Piece.new()
+	piece.build(battle().units[0],id,Color.WHITE)
+	piece.face(0,1)
+	Piece.grounding = keep
+	Style.textures = saved
+	return piece
+
+func test_turn_picture_replaces_narrowing() -> bool:
+	var turn := ImageTexture.create_from_image(Image.create(24,36,false,Image.FORMAT_RGBA8))
+	var piece := turning_piece("turner",turn)
+	var front: Texture2D = piece.sprite.texture
+	piece.animate(0.2,0)
+	piece.face(3,1)
+	var view := Piece.pose(3,1)
+	var shown: bool = piece.turning and piece.sprite.texture==turn and piece.sprite.flip_h==bool(view.y) \
+		and piece.body.get_shader_parameter("pose")==turn and piece.mask==piece.turn_mask
+	var widths := 1.0
+	var during := true
+	for i: int in 11:
+		piece.animate(0.01,0)
+		widths = minf(widths,piece.sprite.scale.x)
+		during = during and piece.sprite.texture==turn
+	piece.animate(0.02,0)
+	var after: bool = not piece.turning and piece.shown_facing==3 and piece.sprite.texture!=turn and piece.turn_clock<0
+	# Turning back mid-turn keeps the picture up, then shows the old view.
+	piece.face(0,1)
+	piece.animate(0.03,0)
+	piece.face(3,1)
+	piece.face(0,1)
+	piece.animate(0.2,0)
+	var back: bool = not piece.turning and piece.shown_facing==0 and piece.sprite.texture==front
+	# A camera rotation drops the picture at once.
+	piece.face(3,1)
+	piece.face(3,-1)
+	var rotated: bool = not piece.turning and piece.sprite.texture!=turn
+	piece.free()
+	return shown and during and widths==1.0 and after and back and rotated
+
+func test_turn_picture_beside_motion_sheet() -> bool:
+	var image := Image.create(768,1152,false,Image.FORMAT_RGBA8)
+	for frame: int in 96:
+		var foot := Vector2i(frame%8,frame/8)*96+Piece.MotionSheet.ANCHOR
+		image.fill_rect(Rect2i(foot+Vector2i(-8,-40),Vector2i(16,40)),Color.WHITE)
+	var sheet := ImageTexture.create_from_image(image)
+	var cell := Image.create(96,96,false,Image.FORMAT_RGBA8)
+	cell.fill_rect(Rect2i(Piece.MotionSheet.ANCHOR+Vector2i(-4,-38),Vector2i(14,38)),Color.WHITE)
+	var turn := ImageTexture.create_from_image(cell)
+	var piece := turning_piece("sheet_turner",turn,sheet)
+	var loaded: bool = piece.sheet!=null and piece.turn_art==turn and piece.turn_offset==Vector2(-5,-1)
+	piece.animate(0.2,0)
+	piece.face(3,1)
+	var framed: bool = piece.sprite.texture==turn and piece.sprite.region_rect==Rect2(piece.turn_region)
+	piece.animate(0.06,0.5)
+	framed = framed and piece.sprite.texture==turn
+	piece.animate(0.1,0)
+	var restored: bool = piece.sprite.texture==sheet and piece.shown==piece.sheet and piece.body.get_shader_parameter("pose")==sheet
+	piece.free()
+	# A picture of the wrong size beside a sheet is ignored, so the figure narrows.
+	var wrong := turning_piece("wrong_turner",ImageTexture.create_from_image(Image.create(40,40,false,Image.FORMAT_RGBA8)),sheet)
+	var ignored: bool = wrong.turn_art==null
+	wrong.free()
+	return loaded and framed and restored and ignored
+
 func test_breath_and_hop_stop() -> bool:
 	var s := battle()
 	var piece := grounded_piece(s.units[0])

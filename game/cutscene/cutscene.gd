@@ -34,12 +34,20 @@ const FAST := 4.0
 const TITLE_TIME := 4.0
 const WITHER_TIME := 1.2
 const GEM_COLORS := ["base_color","side_color","tip_color"]
+# Depth of field in cutscenes (#75): "cast" keeps everyone on stage sharp,
+# "speaker" only the one talking, "off" none. The player's depth setting
+# still turns it off entirely.
+const FOCUS_STYLES: Array[String] = ["cast","speaker","off"]
+const FOCUS_RATE := 6.0
 
 var story: Campaign
 var stage_index: int
 var phase: String
 var lang := "zh"
 var depth := true
+var focus_style := "cast"
+var focus_now := Vector4.ZERO
+var focus_set := false
 var scene: Dictionary
 var lines: Array = []
 var board: Board
@@ -123,6 +131,7 @@ func _ready() -> void:
 	lens = Lens.new()
 	view.add_child(lens)
 	lens.configure()
+	focus_style = focus_style_of(Style.Pack.config.get("cutscene_focus"))
 	var screen := TextureRect.new()
 	screen.texture = view.get_texture()
 	screen.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -665,6 +674,7 @@ func tide(level: int) -> void:
 	board.tide(level)
 	land.sync(board)
 	decor_layer.sync(board)
+	backdrop.sync(board)
 	for actor: Dictionary in actors.values():
 		var piece: Piece = actor.piece
 		piece.position = Grid.center(board,actor.cell)
@@ -850,6 +860,9 @@ func _process(delta: float) -> void:
 		piece.animate(clock,actor.t)
 	for piece: Piece in ghosts:
 		piece.animate(clock,1.0)
+	for actor: Dictionary in actors.values():
+		var piece: Piece = actor.piece
+		piece.set_lamp(backdrop.lamp_at(piece.global_position))
 	float_advisor_sprite(delta)
 	sort_pieces()
 	if reading:
@@ -875,18 +888,51 @@ func _process(delta: float) -> void:
 	else:
 		lens.h_offset = 0.0
 		lens.v_offset = 0.0
-	var focus_at := lens.target
-	if spotlight=="advisor" and advisor_sprite.visible:
-		focus_at = advisor_sprite.position
-	var height := 0.0
-	if actors.has(spotlight):
-		var piece: Piece = actors[spotlight].piece
-		focus_at = piece.position
-		if piece.grounded:
-			height = piece.focus_height()
-	lens.focus(focus_at,2 if depth else 0,height)
+	update_focus(delta)
 	update_backdrop()
 	queue_redraw()
+
+static func focus_style_of(value: Variant) -> String:
+	if value==null:
+		return "cast"
+	if value is String and value in FOCUS_STYLES:
+		return value
+	push_warning("theme.json cutscene_focus must be cast, speaker or off, using cast")
+	return "cast"
+
+# Feet and heads of the figures that should stay sharp: everyone on stage for
+# "cast", the speaker for "speaker", and the camera target when neither shows.
+func focus_points() -> Array[Vector3]:
+	var points: Array[Vector3] = []
+	var figures: Array[Piece] = []
+	if focus_style=="cast":
+		for actor: Dictionary in actors.values():
+			figures.append(actor.piece)
+	elif actors.has(spotlight):
+		figures.append(actors[spotlight].piece)
+	for piece: Piece in figures:
+		if piece.visible:
+			points.append(piece.position)
+			points.append(piece.position+Vector3.UP*piece.focus_height())
+	if advisor_sprite.visible and (spotlight=="advisor" or focus_style=="cast"):
+		points.append(advisor_sprite.position)
+	if points.is_empty():
+		points.append(lens.target)
+	return points
+
+func update_focus(delta: float) -> void:
+	if not depth or focus_style=="off":
+		focus_set = false
+		lens.focus(lens.target,0)
+		return
+	var goal := lens.span(focus_points())
+	# Ease toward the new focus rather than snap, unless motion is reduced.
+	if instant or not focus_set:
+		focus_now = goal
+	else:
+		focus_now = focus_now.lerp(goal,1.0-exp(-delta*FOCUS_RATE))
+	focus_set = true
+	lens.hold(focus_now)
 
 # Keep the vista on the camera and fade props that stand in front of a figure.
 func update_backdrop() -> void:

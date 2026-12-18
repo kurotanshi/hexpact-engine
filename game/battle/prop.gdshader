@@ -8,6 +8,10 @@ uniform sampler2D picture : source_color, filter_nearest;
 uniform bool lit = false;
 uniform vec4 glow : source_color = vec4(1.0, 0.85, 0.55, 1.0);
 uniform float night = 0.0;
+// #79: with a mask, only its bright parts glow; white glows fully, black not.
+uniform bool masked = false;
+// Plain data, not a colour: mid grey glows at half strength.
+uniform sampler2D glow_mask : hint_default_white, filter_nearest;
 varying float fade;
 
 void vertex() {
@@ -30,6 +34,11 @@ void fragment() {
 	ALBEDO = tex.rgb;
 	ALPHA = tex.a * fade;
 	if (lit) {
-		EMISSION = glow.rgb * night * tex.a;
+		float amount = tex.a;
+		if (masked) {
+			vec4 mask = texture(glow_mask, UV);
+			amount *= dot(mask.rgb, vec3(0.299, 0.587, 0.114)) * mask.a;
+		}
+		EMISSION = glow.rgb * night * amount;
 	}
 }

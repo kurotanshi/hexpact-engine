@@ -297,6 +297,7 @@ func refresh() -> void:
 	lens.light(state)
 	land.sync(state.board)
 	decor_layer.sync(state.board)
+	backdrop.sync(state.board)
 	for thing: StageObject in things:
 		thing.turn_to(lens.sign_x)
 	for u: Unit in state.units:
@@ -423,6 +424,8 @@ func _process(delta: float) -> void:
 	# Lights come on gradually as the clock turns to night.
 	var night := night_target()
 	backdrop.night = night if instant else move_toward(backdrop.night,night,delta*0.5)
+	for piece: Piece in pieces.values():
+		piece.set_lamp(backdrop.lamp_at(piece.global_position))
 	update_occlusion()
 	update_focus()
 	if dirty:

@@ -2,6 +2,8 @@ shader_type canvas_item;
 uniform bool blur;
 uniform bool edge = false;
 uniform float focus = 0.5;
+// Half the height of the sharp band around focus, for a cutscene cast.
+uniform float spread = 0.0;
 uniform vec4 board = vec4(0.0, 0.0, 1.0, 1.0);
 
 void fragment() {
@@ -10,7 +12,7 @@ void fragment() {
 	float amount = 0.0;
 	float cover = 1.0;
 	if (blur) {
-		amount = 2.2 * smoothstep(0.13, 0.54, abs(UV.y - focus));
+		amount = 2.2 * smoothstep(0.13, 0.54, max(0.0, abs(UV.y - focus) - spread));
 	} else if (edge) {
 		vec2 past = max(board.xy - UV, UV - board.zw);
 		cover = smoothstep(0.0, 0.045, max(past.x, past.y));

@@ -13,6 +13,8 @@ uniform vec4 glint : source_color;
 uniform vec4 moss : source_color;
 // World height of the water a figure wades in. Nothing below it is drawn.
 uniform float water_line = -1.0e6;
+// Glow from lit props nearby at night (#77), already scaled by the night.
+uniform vec3 lamp = vec3(0.0);
 varying float world_y;
 
 void vertex() {
@@ -109,6 +111,7 @@ void fragment() {
 	ALBEDO *= min(tint.rgb, vec3(1.0));
 	vec3 fill = 0.14 * (ALBEDO + sqrt(ALBEDO * paint));
 	EMISSION = outline.rgb * (1.0 - paint) + fill + flash * (paint * 0.42 + ALBEDO);
+	EMISSION += lamp * ALBEDO * paint;
 	ALBEDO *= 0.82;
 }
 
