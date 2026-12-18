@@ -182,6 +182,70 @@ func test_skirmish_self_play() -> bool:
 	var replay := demo_log(true)
 	return not replay.is_empty() and replay==FileAccess.get_file_as_string("res://tests/golden/demo_skirmish.json") and replay==demo_log(true)
 
+# #91: on the demo ford the second master would cast Harden on the first
+# master and its creature in turn forever; the CPU stops after two control
+# casts in a row and the battle ends.
+func test_cpu_breaks_a_cast_lock() -> bool:
+	const Campaign = preload("../game/campaign.gd")
+	const Style = preload("../game/battle/skin.gd")
+	var board: Board = Board.new()
+	board.read(Style.Pack.resolve("maps/ford.json"))
+	var s: State = State.new()
+	var ids: Array = Style.Pack.skirmish_ids
+	assert(s.setup_skirmish(board,1,Campaign.masters[ids[0]],Campaign.masters[ids[1]],Style.Pack.skirmish_adjustment))
+	var session := Session.new(s)
+	var longest := 0
+	for turn: int in 400:
+		session.advance()
+		if session.actor == null:
+			break
+		assert(session.submit(CPU.choose(s,session.actor.serial)).ok)
+		for u: Unit in s.units:
+			longest = maxi(longest,u.control_streak)
+		if s.winner != State.ONGOING:
+			break
+	print("Ford self-play clock ",s.clock," winner ",s.winner," longest streak ",longest)
+	return longest == CPU.CONTROL_CASTS and s.winner != State.ONGOING
+
+# The CPU drops a barred cast from its candidates, but not for an opponent it predicts.
+func test_barred_casts_leave_the_candidates() -> bool:
+	var s := battle()
+	var session := Session.new(s)
+	session.advance()
+	var u: Unit = session.actor
+	var binds := func(limited: bool) -> int:
+		return CPU.generate(s,u.serial,[],limited).filter(func(r: Dictionary) -> bool: return r.cmd.kind == "cast" and r.cmd.id == "spell_bind").size()
+	var free: int = binds.call(true)
+	u.control_streak = CPU.CONTROL_CASTS
+	var held: int = binds.call(true)
+	var predicted: int = binds.call(false)
+	u.control_streak = 0
+	u.cast_id = "spell_bind"
+	u.cast_streak = CPU.REPEAT_CASTS
+	return free > 0 and held == 0 and predicted == free and binds.call(true) == 0
+
+func test_cast_streak() -> bool:
+	var s := battle()
+	var u: Unit = s.units[0]
+	u.cast_id = "spell_bind"
+	u.cast_streak = 3
+	var copy: Unit = u.clone()
+	A._resolve(s,[{"type":"action","unit":0,"kind":"wait","id":"","target":null}])
+	u.control_streak = 2
+	var barred := CPU.barred(u,"spell_bind") and CPU.barred(u,"skill_water_4") and not CPU.barred(u,"spell_burst")
+	u.control_streak = 0
+	u.cast_id = "spell_burst"
+	u.cast_streak = 5
+	barred = barred and CPU.barred(u,"spell_burst") and not CPU.barred(u,"spell_bind")
+	u.control_streak = 1
+	var burst := battle()
+	burst.units[0].control_streak = 1
+	A._resolve(burst,[{"type":"action","unit":0,"kind":"cast","id":"spell_burst","target":Vector2i(5,1)}])
+	barred = barred and burst.units[0].control_streak == 0 and burst.units[0].cast_streak == 1 and burst.units[0].cast_id == "spell_burst"
+	A._resolve(s,[{"type":"action","unit":0,"kind":"wait","id":"","target":null}])
+	return barred and u.cast_streak == 0 and u.cast_id.is_empty() and u.control_streak == 0 \
+		and copy.cast_streak == 3 and copy.cast_id == "spell_bind"
+
 func test_random_legal() -> bool:
 	var random: State = arena()
 	for trial: int in 100:
