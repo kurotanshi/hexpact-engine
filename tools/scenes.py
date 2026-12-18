@@ -48,7 +48,7 @@ FILTERS = {"none": "原色", "gray": "灰階", "sepia": "泛黃"}
 LIGHTS = {"dusk": "黃昏", "day": "白天", "night": "夜晚"}
 FOCUS_MODES = {"cast": "焦點回到全體角色", "speaker": "焦點只留在說話的人", "off": "景深關閉，整個畫面清楚"}
 WEATHER = {"none": "放晴", "rain": "下起雨來", "snow": "飄起雪來", "fog": "起了霧"}
-PHASES = {"pre": "戰前", "post": "戰後", "defeat": "敗北"}
+PHASES = {"pre": "戰前", "post": "戰後", "defeat": "敗北", "post_defeat": "敗北後劇情繼續"}
 STORY = theme_pack.content(PACK, "story.json") if theme_pack.resolve(PACK, "story.json").is_file() else {}
 OUTCOMES = ("won", "lost")
 
@@ -381,6 +381,11 @@ def story_errors(flags, stage_ids):
             errors.append(f"{tag}.on_win: expected an object")
         elif "sets" in on_win:
             errors.extend(sets_errors(on_win["sets"], f"{tag}.on_win", flags))
+        on_defeat = stage.get("on_defeat", {})
+        if not isinstance(on_defeat, dict):
+            errors.append(f"{tag}.on_defeat: expected an object")
+        elif "sets" in on_defeat:
+            errors.extend(sets_errors(on_defeat["sets"], f"{tag}.on_defeat", flags))
         for ending in stage.get("endings", []) if isinstance(stage.get("endings", []), list) else []:
             errors.extend(gate_errors(ending, f"{tag}.endings {ending.get('id') if isinstance(ending, dict) else ending}", flags, stage_ids))
         file = f"dialogue/{stage['id']}.json"
@@ -401,7 +406,7 @@ def story_errors(flags, stage_ids):
                 for j, line in enumerate(lines if isinstance(lines, list) else []):
                     errors.extend(gate_errors(line, f"{label}.lines[{j}]", flags, stage_ids))
                     if isinstance(line, dict) and "choices" in line:
-                        errors.append(f"{label}.lines[{j}]: choices are only for pre, post and defeat dialogue")
+                        errors.append(f"{label}.lines[{j}]: choices are only for pre, post, defeat and post_defeat dialogue")
         board = theme_pack.resolve(PACK, f"maps/{stage['id']}.json")
         if board.is_file():
             teams = json.loads(board.read_text(encoding="utf-8")).get("third_parties", [])

@@ -297,6 +297,16 @@ class StoryCheckTest(unittest.TestCase):
             with self.subTest(bad=bad):
                 self.assertTrue(scenes.sets_errors(bad, "t", self.FLAGS))
 
+    def test_on_defeat_sets(self):
+        # A loss that moves the story on (#54): its sets and its post_defeat lines are checked too.
+        stages = [{"id": "ford", "on_defeat": {"continue": True, "sets": [{"flag": "missing", "to": 1}]}},
+                  {"id": "pass", "on_defeat": "yes"}]
+        with patch.object(scenes, "STAGES", stages):
+            errors = scenes.story_errors(self.FLAGS, self.STAGES)
+        self.assertTrue(any("ford.on_defeat" in error for error in errors), errors)
+        self.assertTrue(any("pass.on_defeat" in error for error in errors), errors)
+        self.assertIn("post_defeat", scenes.PHASES)
+
     def test_choices(self):
         text = {"zh": "放他走", "en": "Let him go"}
         good = [{"text": text, "sets": [{"flag": "xuzhou_lost", "to": True}]},

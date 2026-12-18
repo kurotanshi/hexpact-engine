@@ -389,11 +389,12 @@ func stages() -> void:
 		txt(stage.name[lang],192,256,704,30,"accent",true,"display")
 		txt(player.name[lang]+"    ×    "+opponent.name[lang],192,311,704,20,"paper",true)
 		txt(stage.victory_condition[lang],192,356,704,17,"mist",true)
-		button(t("retry" if defeat else "start"),376,489,336,60,game.dialogue.bind("pre"),true)
+		if defeat:
+			defeat_buttons()
+		else:
+			button(t("start"),376,489,336,60,game.dialogue.bind("pre"),true)
 		if not defeat and game.story.progress.next_id=="" and not game.story.open_endings().is_empty():
 			button(t("cleared"),732,489,240,60,game.stages)
-		if defeat:
-			button(t("back"),200,489,156,60,game.stages,false,true,"","",Style.terms.hotkeys.back)
 	var labels: PackedStringArray = []
 	for id: String in game.unlocked:
 		labels.append(creatures[id].name[lang])
@@ -405,6 +406,18 @@ func stages() -> void:
 		for item: Dictionary in game.acquired:
 			labels.append(item.name[lang])
 		txt(t("album")+"   ·   "+t("unlocked")+"   ·   "+"   /   ".join(labels),46,455,996,20,"move",true)
+
+# The defeat page's offers (#54), the first one highlighted, beside going back.
+func defeat_buttons() -> void:
+	button(t("back"),200,489,156,60,game.stages,false,true,"","",Style.terms.hotkeys.back)
+	var actions := {"continue":game.continue_lost,"retry":game.retry.bind(false),"easier":game.retry.bind(true)}
+	var labels := {"continue":"continue_story","retry":"retry","easier":"easier_retry"}
+	var offers := Campaign.defeat_offers(game.story.selected)
+	if offers.size()==1:
+		button(t(labels[offers[0]]),376,489,336,60,actions[offers[0]],true)
+		return
+	for i: int in offers.size():
+		button(t(labels[offers[i]]),376+i*228,489,212,60,actions[offers[i]],i==0)
 
 func turn_ending(step: int) -> void:
 	ending_index = clampi(ending_index+step,0,(game.story.open_endings().size()-1)/3*3)
