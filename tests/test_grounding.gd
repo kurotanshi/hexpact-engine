@@ -121,6 +121,33 @@ func test_turn_narrows_then_swaps() -> bool:
 	piece.free()
 	return ok
 
+# #76: "hop" and "instant" turns never draw the figure narrower than normal.
+func test_turn_styles_keep_width() -> bool:
+	var piece := grounded_piece(battle().units[0])
+	piece.turn_style = "hop"
+	piece.face(0,1)
+	piece.animate(0.2,0)
+	var rest: float = piece.sprite.position.y
+	piece.face(3,1)
+	var narrowest := 1.0
+	var highest := 0.0
+	var swapped_at := -1.0
+	for i: int in 12:
+		piece.animate(0.01,0)
+		narrowest = minf(narrowest,piece.sprite.scale.x)
+		highest = maxf(highest,piece.sprite.position.y-rest)
+		if swapped_at<0.0 and piece.shown_facing==3:
+			swapped_at = piece.turn_clock
+	var hop_ok: bool = narrowest==1.0 and highest>Piece.TURN_HOP*0.9 and is_equal_approx(piece.sprite.position.y,rest) \
+		and swapped_at>=Piece.TURN_SWAP-0.011 and swapped_at<=Piece.TURN_SWAP+0.011
+	piece.turn_style = "instant"
+	piece.face(0,1)
+	var instant_ok: bool = piece.shown_facing==0 and piece.turn_clock<0 and piece.turn_width()==1.0
+	piece.free()
+	var values: bool = Piece.turn_style_of(null)=="squash" and Piece.turn_style_of("hop")=="hop" \
+		and Piece.turn_style_of("instant")=="instant" and Piece.turn_style_of("spin")=="squash" and Piece.turn_style_of(1)=="squash"
+	return hop_ok and instant_ok and values
+
 func test_breath_and_hop_stop() -> bool:
 	var s := battle()
 	var piece := grounded_piece(s.units[0])

@@ -316,6 +316,14 @@ def check_weather(path, data):
             raise ValueError(f"{path}: weather.{key} must be rain, snow or fog with a picture path")
 
 
+def check_motion_styles(path, data):
+    """#75 and #76: cutscene depth of field and how figures turn."""
+    if data.get("cutscene_focus", "cast") not in ("cast", "speaker", "off"):
+        raise ValueError(f"{path}: cutscene_focus must be 'cast', 'speaker' or 'off'")
+    if data.get("turn", "squash") not in ("squash", "hop", "instant"):
+        raise ValueError(f"{path}: turn must be 'squash', 'hop' or 'instant'")
+
+
 def content(pack, file):
     """Merge dictionaries by key. Lists such as campaigns are replaced."""
     path = resolve(pack, file)
@@ -331,6 +339,7 @@ def content(pack, file):
         check_presentation(path, value)
         check_scenery(path, value)
         check_weather(path, value)
+        check_motion_styles(path, value)
         check_ornaments(path, value)
         check_gauges(path, value)
         check_menu(path, value)

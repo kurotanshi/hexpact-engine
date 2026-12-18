@@ -164,6 +164,14 @@ class ThemeToolsTest(unittest.TestCase):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 packs.check_weather("theme.json", {"weather": bad})
 
+    def test_focus_and_turn_styles(self) -> None:
+        packs.check_motion_styles("theme.json", {})
+        packs.check_motion_styles("theme.json", {"cutscene_focus": "speaker", "turn": "hop"})
+        packs.check_motion_styles("theme.json", {"cutscene_focus": "off", "turn": "instant"})
+        for bad in ({"cutscene_focus": "blur"}, {"cutscene_focus": None}, {"turn": "spin"}, {"turn": 1}):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                packs.check_motion_styles("theme.json", bad)
+
     def test_scenery_and_ornaments(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             pack = Path(tmp)

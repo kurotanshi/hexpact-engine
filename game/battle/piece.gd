@@ -18,6 +18,11 @@ static var grounding: Dictionary = Style.Pack.grounding()
 const TURN_SWAP := 0.06
 const TURN_END := 0.12
 const TURN_NARROW := 0.06
+# How a grounded figure turns (#76), from theme.json "turn": "squash" narrows
+# and widens as above, "hop" hops and swaps the view at the top of the hop at
+# full width, "instant" swaps the view at once.
+const TURN_STYLES: Array[String] = ["squash","hop","instant"]
+const TURN_HOP := 0.12
 const BREATH_PERIOD := 2.6
 # Standing height above the tile, and how far a wading figure sits in the water.
 const STAND := 0.05
@@ -140,6 +145,7 @@ var shown_facing := -1
 var shown_sign := 0
 var pending_facing := -1
 var turn_clock := -1.0
+var turn_style := "squash"
 var last_stride := 1.0
 # The cast shadow lays the current frame on the ground along the light.
 var caster: Sprite3D
@@ -286,6 +292,7 @@ func build(u: Unit, id: String, tint: Color) -> void:
 	halo_time = elapsed
 	ground = grounding.duplicate()
 	grounded = not ground.is_empty()
+	turn_style = turn_style_of(Style.config.get("turn"))
 	if grounded:
 		build_grounding()
 
@@ -432,12 +439,26 @@ func hop() -> float:
 	return height*sin(PI*stride)
 
 func ground_offset() -> float:
-	return hop()-(WADE if wading else 0.0)
+	return hop()+turn_hop()-(WADE if wading else 0.0)
+
+static func turn_style_of(value: Variant) -> String:
+	if value==null:
+		return "squash"
+	if value is String and value in TURN_STYLES:
+		return value
+	push_warning("theme.json turn must be squash, hop or instant, using squash")
+	return "squash"
 
 func turn_width() -> float:
-	if turn_clock<0.0:
+	if turn_clock<0.0 or turn_style!="squash":
 		return 1.0
 	return clampf(absf(turn_clock-TURN_SWAP)/TURN_SWAP,TURN_NARROW,1.0)
+
+# The hop of a "hop" turn, highest at the swap halfway through.
+func turn_hop() -> float:
+	if turn_clock<0.0 or turn_style!="hop":
+		return 0.0
+	return TURN_HOP*sin(PI*clampf(turn_clock/TURN_END,0.0,1.0))
 
 # Keep the figure sharp from its feet to the top of its head, hops and flight included.
 func focus_height() -> float:
@@ -547,7 +568,7 @@ func face(facing: int, sign_x: int) -> void:
 	arrow.rotation.y = atan2(dir.x,dir.z)
 	# Grounded figures turn over TURN_END seconds instead of flipping at once.
 	# A camera rotation or reduced motion still swaps the view immediately.
-	if grounded and not calm and shown_facing>=0 and sign_x==shown_sign:
+	if grounded and not calm and turn_style!="instant" and shown_facing>=0 and sign_x==shown_sign:
 		if pose(facing,sign_x)!=pose(shown_facing,sign_x):
 			if turn_clock<0.0:
 				turn_clock = 0.0
