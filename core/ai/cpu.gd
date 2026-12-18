@@ -13,6 +13,9 @@ const Scoring = preload("scoring.gd")
 static func higher(a: Dictionary, b: Dictionary) -> bool:
 	return a.score > b.score or (a.score == b.score and a.order < b.order)
 
+# #91: a CPU unit casts one spell at most this many turns in a row.
+const REPEAT_CASTS := 5
+
 static func generate(state: State, actor: int, extras: Array[Dictionary]) -> Array[Dictionary]:
 	var records: Array[Dictionary] = []
 	var active: Unit = Timeline.ready(state)
@@ -23,6 +26,9 @@ static func generate(state: State, actor: int, extras: Array[Dictionary]) -> Arr
 		costs = {active.pos:0}
 	var scoring: Scoring = Scoring.new(state.clone(), actor)
 	var commands: Array[Dictionary] = Actions.legal_actions(state, actor, costs, false, scoring.area_targets())
+	# #91: no sixth cast in a row of one spell, on any target.
+	if active.cast_streak >= REPEAT_CASTS:
+		commands = commands.filter(func(cmd: Dictionary) -> bool: return cmd.kind != "cast" or cmd.id != active.cast_id)
 	var u: Unit = scoring.u
 	var original: int = scoring.position(u.pos, 0)
 	var species: Dictionary = scoring.species_scores()

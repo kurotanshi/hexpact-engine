@@ -182,6 +182,40 @@ func test_skirmish_self_play() -> bool:
 	var replay := demo_log(true)
 	return not replay.is_empty() and replay==FileAccess.get_file_as_string("res://tests/golden/demo_skirmish.json") and replay==demo_log(true)
 
+# #91: on the demo ford the second master would cast Harden on the first
+# master and its creature in turn forever; the CPU stops after five casts in
+# a row and the battle ends.
+func test_cpu_breaks_a_cast_lock() -> bool:
+	const Campaign = preload("../game/campaign.gd")
+	const Style = preload("../game/battle/skin.gd")
+	var board: Board = Board.new()
+	board.read(Style.Pack.resolve("maps/ford.json"))
+	var s: State = State.new()
+	var ids: Array = Style.Pack.skirmish_ids
+	assert(s.setup_skirmish(board,1,Campaign.masters[ids[0]],Campaign.masters[ids[1]],Style.Pack.skirmish_adjustment))
+	var session := Session.new(s)
+	var longest := 0
+	for turn: int in 400:
+		session.advance()
+		if session.actor == null:
+			break
+		assert(session.submit(CPU.choose(s,session.actor.serial)).ok)
+		for u: Unit in s.units:
+			longest = maxi(longest,u.cast_streak)
+		if s.winner != State.ONGOING:
+			break
+	print("Ford self-play clock ",s.clock," winner ",s.winner," longest streak ",longest)
+	return longest == CPU.REPEAT_CASTS and s.winner != State.ONGOING
+
+func test_cast_streak() -> bool:
+	var s := battle()
+	var u: Unit = s.units[0]
+	u.cast_id = "spell_bind"
+	u.cast_streak = 3
+	var copy: Unit = u.clone()
+	A._resolve(s,[{"type":"action","unit":0,"kind":"wait","id":"","target":null}])
+	return u.cast_streak == 0 and u.cast_id.is_empty() and copy.cast_streak == 3 and copy.cast_id == "spell_bind"
+
 func test_random_legal() -> bool:
 	var random: State = arena()
 	for trial: int in 100:
