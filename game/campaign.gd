@@ -639,9 +639,12 @@ func complete(index: int, battle_effects: Array = [], lost: bool = false) -> Arr
 	return added
 
 # Clear rewards first, in stage order, then what the story gave (#86), each once.
+# An item the story gave names the stage it came from, even if a later clear
+# offers it too.
 func collection() -> Array[Dictionary]:
 	var items: Array[Dictionary] = []
 	var seen := {}
+	var given: Dictionary = progress.get("collected",{})
 	for id: String in progress.cleared_ids:
 		var index := stage_index(id)
 		var stage: Dictionary = stages[index]
@@ -649,9 +652,10 @@ func collection() -> Array[Dictionary]:
 		for item: Dictionary in rewards(index,lost).get("collectibles",[]):
 			if not seen.has(item.creature):
 				seen[item.creature] = true
-				items.append(item.merged({"stage":stage.name},true))
+				var source := stage_index(str(given.get(item.creature,id)))
+				var from: Dictionary = stages[source] if source>=0 and source<stages.size() else stage
+				items.append(item.merged({"stage":from.name},true))
 	var known := catalog()
-	var given: Dictionary = progress.get("collected",{})
 	for id: String in given:
 		var index := stage_index(given[id])
 		if not seen.has(id) and known.has(id) and index>=0 and index<stages.size():

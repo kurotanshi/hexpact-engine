@@ -152,6 +152,17 @@ func test_dialogue_page_unlocks() -> bool:
 		game.free()
 		return first and second and skipped and once)
 
+# A later stage's reward that the story gave early keeps the stage it came from.
+func test_story_gift_keeps_its_stage() -> bool:
+	var original := Campaign.stages
+	Campaign.stages = [original[0],{"id":"yard","name":words("Yard"),"opponent_id":"master_01","unlock_creatures":[],"collectibles":[seal("earth_5")]}]
+	var record := story()
+	record.unlock({"collectibles":["earth_5"]},0)
+	record.progress.cleared_ids = ["ford","yard"]
+	var items := record.collection()
+	Campaign.stages = original
+	return items.size()==1 and items[0].creature=="earth_5" and items[0].stage.en=="Reedwater Ford"
+
 # An option's unlocks come when it is picked; with a notice the line waits.
 func test_option_unlocks() -> bool:
 	return with_catalog(func() -> bool:
