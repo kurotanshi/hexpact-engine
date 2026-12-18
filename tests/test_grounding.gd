@@ -220,6 +220,33 @@ func test_turn_picture_beside_motion_sheet() -> bool:
 	wrong.free()
 	return loaded and framed and restored and ignored
 
+# A guide sprite with no turn picture gets none: no placeholder token and no
+# size warning (#82), with or without a motion sheet.
+func test_guide_without_turn_picture() -> bool:
+	var id: String = Style.config.advisor+"guide_turn_test"
+	var saved := Style.textures.duplicate()
+	var stand_ins := Style.stand_ins.duplicate()
+	var image := Image.create(768,1152,false,Image.FORMAT_RGBA8)
+	Style.textures["sprites/"+id+"_motion"] = ImageTexture.create_from_image(image)
+	var keep: Dictionary = Piece.grounding
+	Piece.grounding = GROUNDING.duplicate()
+	var piece := Piece.new()
+	piece.build(battle().units[0],id,Color.WHITE)
+	var with_sheet: bool = piece.sheet!=null and piece.turn_art==null
+	piece.free()
+	Style.textures.erase("sprites/"+id+"_motion")
+	var still := Piece.new()
+	still.build(battle().units[0],id,Color.WHITE)
+	var without_sheet: bool = still.sheet==null and still.turn_art==null
+	still.free()
+	# art() still draws its stand-in for other callers; own_art never does.
+	var token: bool = Style.art(id+"_turn","sprites")!=null and Style.own_art(id+"_turn","sprites")==null
+	Piece.grounding = keep
+	Style.textures = saved
+	Style.stand_ins = stand_ins
+	var quiet: bool = not Piece.warned.keys().any(func(m: String) -> bool: return m.contains(id))
+	return with_sheet and without_sheet and token and quiet
+
 func test_breath_and_hop_stop() -> bool:
 	var s := battle()
 	var piece := grounded_piece(s.units[0])
