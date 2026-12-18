@@ -1120,3 +1120,31 @@ func test_status_materials_and_recovery() -> bool:
 	for suffix: String in ["_front","_back"]:
 		Battle.Style.textures.erase("sprites/static_test"+suffix)
 	return true
+
+# #93: summon tiles join the ground marks, and figures hide the marks behind them.
+func test_marks_stay_under_figures() -> bool:
+	const Style = Battle.Style
+	assert(not Style.read_marks_on_top(null) and not Style.read_marks_on_top({}))
+	assert(Style.read_marks_on_top({"marks_on_top":true}) and not Style.read_marks_on_top({"marks_on_top":"yes"}))
+	var ui := Battle.new()
+	ui.size = Vector2(1280,720)
+	(Engine.get_main_loop() as SceneTree).root.add_child(ui)
+	ui.field.instant = true
+	ui.choose_map(1)
+	for unit: Battle.Unit in ui.state.units:
+		unit.wait = 100
+	ui.state.units[0].wait = 0
+	ui.begin()
+	var field = ui.field
+	assert(field.hidden_marks != null)
+	ui.select_cell(ui.actor.pos)
+	ui.change(Battle.Phase.SUMMON)
+	ui.choose("summon","earth_1")
+	assert(ui.phase == Battle.Phase.TARGET and field.summoning and not field.stops.is_empty())
+	field.draw_marks()
+	var ground: int = field.marks.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size()
+	var hidden: int = field.hidden_marks.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size()
+	# Each summon tile has two rings, and the fill stays on the ground only.
+	var ok: bool = hidden >= field.stops.size()*72 and ground > hidden
+	ui.free()
+	return ok
