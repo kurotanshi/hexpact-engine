@@ -39,6 +39,9 @@ const GEM_COLORS := ["base_color","side_color","tip_color"]
 # still turns it off entirely.
 const FOCUS_STYLES: Array[String] = ["cast","speaker","off"]
 const FOCUS_RATE := 6.0
+# A span wide enough that nothing blurs: a "focus" beat with mode "off" blends
+# toward it, then turns depth of field off.
+const FOCUS_OPEN := Vector4(0.0,1000.0,0.5,2.0)
 
 var story: Campaign
 var stage_index: int
@@ -48,6 +51,13 @@ var depth := true
 var focus_style := "cast"
 var focus_now := Vector4.ZERO
 var focus_set := false
+# A script's "focus" beat (#80) holds until the next one or the scene's end:
+# a mode in place of the theme's, and names to keep sharp.
+var shot_focus := ""
+var focus_on: Array[String] = []
+var focus_from := Vector4.ZERO
+var focus_time := 0.0
+var focus_progress := 0.0
 var scene: Dictionary
 var lines: Array = []
 var board: Board
@@ -225,7 +235,7 @@ func run() -> void:
 	var beats: Array = scene.get("beats",[])
 	var start := 0
 	# Opening camera cuts, filters and weather happen behind the fade.
-	while start<beats.size() and beats[start].get("do") in ["camera","filter","weather"] and float(beats[start].get("time",1.0))<=0.0:
+	while start<beats.size() and beats[start].get("do") in ["camera","filter","weather","focus"] and float(beats[start].get("time",1.0))<=0.0:
 		perform(beats[start])
 		start += 1
 	# A script that opens on black keeps the field hidden from the first frame.
@@ -255,6 +265,8 @@ func perform(beat: Dictionary) -> void:
 			await filter(beat)
 		"weather":
 			await change_weather(beat)
+		"focus":
+			await set_focus(beat)
 		"place":
 			await place_thing(beat)
 		"slide":
@@ -892,6 +904,27 @@ func _process(delta: float) -> void:
 	update_backdrop()
 	queue_redraw()
 
+# The look the scene uses now: a script's mode, else the theme's.
+func current_focus() -> String:
+	return shot_focus if shot_focus!="" else focus_style
+
+# A "focus" beat: a mode or the names to keep sharp, blended over time.
+func set_focus(beat: Dictionary) -> void:
+	focus_on.clear()
+	for name: Variant in beat.get("on",[]):
+		focus_on.append(str(name))
+	if beat.has("mode"):
+		shot_focus = str(beat.mode)
+	var time := float(beat.get("time",0.6))
+	if instant or time<=0.0:
+		focus_time = 0.0
+		focus_set = false
+		return
+	focus_from = focus_now if focus_set else FOCUS_OPEN
+	focus_time = time
+	focus_progress = 0.0
+	await pause(time)
+
 static func focus_style_of(value: Variant) -> String:
 	if value==null:
 		return "cast"
@@ -905,7 +938,16 @@ static func focus_style_of(value: Variant) -> String:
 func focus_points() -> Array[Vector3]:
 	var points: Array[Vector3] = []
 	var figures: Array[Piece] = []
-	if focus_style=="cast":
+	var style := current_focus()
+	if not focus_on.is_empty():
+		for name: String in focus_on:
+			if actors.has(name):
+				figures.append(actors[name].piece)
+			elif name=="advisor" and advisor_sprite.visible:
+				points.append(advisor_sprite.position)
+			elif things.has(name):
+				points.append_array(thing_points(things[name]))
+	elif style=="cast":
 		for actor: Dictionary in actors.values():
 			figures.append(actor.piece)
 	elif actors.has(spotlight):
@@ -914,22 +956,43 @@ func focus_points() -> Array[Vector3]:
 		if piece.visible:
 			points.append(piece.position)
 			points.append(piece.position+Vector3.UP*piece.focus_height())
-	if advisor_sprite.visible and (spotlight=="advisor" or focus_style=="cast"):
+	if focus_on.is_empty() and advisor_sprite.visible and (spotlight=="advisor" or style=="cast"):
 		points.append(advisor_sprite.position)
 	if points.is_empty():
 		points.append(lens.target)
 	return points
 
+# Every cell an object covers, at its feet and its top, while it slides too.
+func thing_points(thing: StageObject) -> Array[Vector3]:
+	var points: Array[Vector3] = []
+	var shift := thing.position-thing.spot(board,thing.at)
+	var tall := Vector3.UP*(thing.texture.get_height()*thing.pixel_size*thing.scale.y if thing.texture else 1.0)
+	for p: Vector2i in thing.cover(thing.at):
+		var foot := Grid.center(board,p)+shift
+		points.append(foot)
+		points.append(foot+tall)
+	return points
+
 func update_focus(delta: float) -> void:
-	if not depth or focus_style=="off":
+	var off := focus_on.is_empty() and current_focus()=="off"
+	var blending := focus_time>0.0 and not instant
+	# The theme's "off" and a finished blend to "off" leave depth of field off.
+	if not depth or off and not blending:
 		focus_set = false
+		focus_time = 0.0
 		lens.focus(lens.target,0)
 		return
-	var goal := lens.span(focus_points())
-	# Ease toward the new focus rather than snap, unless motion is reduced.
-	if instant or not focus_set:
+	var goal := FOCUS_OPEN if off else lens.span(focus_points())
+	if blending:
+		# A beat's blend runs over its time, then focus follows as usual.
+		focus_progress = minf(1.0,focus_progress+delta*speed/focus_time)
+		focus_now = focus_from.lerp(goal,smoothstep(0.0,1.0,focus_progress))
+		if focus_progress>=1.0:
+			focus_time = 0.0
+	elif instant or not focus_set:
 		focus_now = goal
 	else:
+		# Ease toward the new focus rather than snap, unless motion is reduced.
 		focus_now = focus_now.lerp(goal,1.0-exp(-delta*FOCUS_RATE))
 	focus_set = true
 	lens.hold(focus_now)

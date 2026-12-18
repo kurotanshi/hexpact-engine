@@ -19,10 +19,12 @@ const COMMANDS := {
 	"face":["who","to"], "act":["who","motion"], "emote":["who","icon"],
 	"summon":["who","by","at"], "dismiss":["who"], "sparkle":["at"], "shake":[],
 	"wait":["time"], "say":["line"], "tide":["level"], "wither":["at"], "filter":["to"],
-	"weather":["to"], "place":["id","image","at"], "slide":["id","to"], "remove":["id"],
+	"weather":["to"], "place":["id","image","at"], "slide":["id","to"], "remove":["id"], "focus":[],
 }
 const FILTERS: Array[String] = ["none","gray","sepia"]
 const WEATHER: Array[String] = ["none","rain","snow","fog"]
+# Depth of field for one shot (#80); the theme's cutscene_focus takes the same values.
+const FOCUS_MODES: Array[String] = ["cast","speaker","off"]
 const ON_STAGE: Array[String] = ["walk","leave","face","act","emote","dismiss"]
 const NONE := Vector2i(-1,-1)
 
@@ -211,6 +213,22 @@ static func check(scene: Dictionary, lines: Array, board: Board, characters: Dic
 			"remove":
 				if not things.erase(str(beat.id)):
 					errors.append(tag+": %s is not placed" % beat.id)
+			"focus":
+				if not beat.has("mode") and not beat.has("on"):
+					errors.append(tag+": focus needs mode or on")
+				if beat.has("mode") and (not beat.mode is String or beat.mode not in FOCUS_MODES):
+					errors.append(tag+": mode is cast, speaker or off")
+				if beat.has("on"):
+					if not beat.on is Array or beat.on.is_empty():
+						errors.append(tag+": on lists the names to keep sharp")
+					else:
+						for name: Variant in beat.on:
+							if not name is String or not (here.has(name) or things.has(name) or floats(here,name)):
+								errors.append(tag+": %s is not on stage" % name)
+					if beat.get("mode")=="off":
+						errors.append(tag+": on needs depth of field, not mode off")
+				if not amount(beat.get("time",0.6),INF):
+					errors.append(tag+": time must be a number from 0")
 			"weather":
 				if not beat.to is String or beat.to not in WEATHER:
 					errors.append(tag+": weather goes to none, rain, snow or fog")

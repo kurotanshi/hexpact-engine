@@ -42,9 +42,10 @@ COMMANDS = {
     "face": ["who", "to"], "act": ["who", "motion"], "emote": ["who", "icon"],
     "summon": ["who", "by", "at"], "dismiss": ["who"], "sparkle": ["at"], "shake": [],
     "wait": ["time"], "say": ["line"], "tide": ["level"], "wither": ["at"], "filter": ["to"],
-    "weather": ["to"], "place": ["id", "image", "at"], "slide": ["id", "to"], "remove": ["id"],
+    "weather": ["to"], "place": ["id", "image", "at"], "slide": ["id", "to"], "remove": ["id"], "focus": [],
 }
 FILTERS = {"none": "原色", "gray": "灰階", "sepia": "泛黃"}
+FOCUS_MODES = {"cast": "焦點回到全體角色", "speaker": "焦點只留在說話的人", "off": "景深關閉，整個畫面清楚"}
 WEATHER = {"none": "放晴", "rain": "下起雨來", "snow": "飄起雪來", "fog": "起了霧"}
 PHASES = {"pre": "戰前", "post": "戰後", "defeat": "敗北"}
 STORY = theme_pack.content(PACK, "story.json") if theme_pack.resolve(PACK, "story.json").is_file() else {}
@@ -547,6 +548,22 @@ def check(scene, lines, board):
         elif kind == "remove":
             if things.pop(beat["id"], None) is None:
                 errors.append(f"{tag}: {beat['id']} is not placed")
+        elif kind == "focus":
+            if "mode" not in beat and "on" not in beat:
+                errors.append(f"{tag}: focus needs mode or on")
+            if "mode" in beat and (not isinstance(beat["mode"], str) or beat["mode"] not in FOCUS_MODES):
+                errors.append(f"{tag}: mode is cast, speaker or off")
+            if "on" in beat:
+                if not isinstance(beat["on"], list) or not beat["on"]:
+                    errors.append(f"{tag}: on lists the names to keep sharp")
+                else:
+                    for name in beat["on"]:
+                        if not isinstance(name, str) or not (name in here or name in things or floats(here, name)):
+                            errors.append(f"{tag}: {name} is not on stage")
+                if beat.get("mode") == "off":
+                    errors.append(f"{tag}: on needs depth of field, not mode off")
+            if not amount(beat.get("time", 0.6), float("inf")):
+                errors.append(f"{tag}: time must be a number from 0")
         elif kind == "weather":
             if not isinstance(beat["to"], str) or beat["to"] not in WEATHER:
                 errors.append(f"{tag}: weather goes to none, rain, snow or fog")
@@ -644,6 +661,10 @@ def direction(beat, board):
         return f"「{beat['id']}」被移走。"
     if kind == "weather":
         return f"{'天氣' if beat['to'] == 'none' else ''}{WEATHER[beat['to']]}。"
+    if kind == "focus":
+        if "on" in beat:
+            return f"焦點對準{'、'.join(display(name) for name in beat['on'])}。"
+        return f"{FOCUS_MODES[beat['mode']]}。"
     return ""
 
 
@@ -658,7 +679,7 @@ def render(scripts):
         f"腳本格式：每關一個 `themes/{PACK.name}/scenes/stage_XX.json`，內含 `pre`（戰前）與 `post`（戰後）。"
         "每段有 `clock`（光線時刻）、`cast`（開場站位與朝向）與依序執行的 `beats`。"
         "指令有 fade、camera、enter、walk、leave、face、act（attack／cast／hit）、emote、summon、dismiss、"
-        "sparkle、shake、wait、say、tide、wither、filter（none／gray／sepia）、weather（none／rain／snow／fog）、place／slide／remove（場上物件）；`say` 以 `line` 序號引用對話檔，每句恰好用一次且照順序；"
+        "sparkle、shake、wait、say、tide、wither、filter（none／gray／sepia）、weather（none／rain／snow／fog）、place／slide／remove（場上物件）、focus（景深：mode cast／speaker／off，或用 on 指定保持清楚的角色與物件）；`say` 以 `line` 序號引用對話檔，每句恰好用一次且照順序；"
         f"加上 `nowait` 的指令和下一步同時進行。畫面轉暗時台詞照樣顯示在黑幕上，可用來交代換場。{ADVISOR}{presence}座標是地圖格位 [x, y]。",
         "",
     ]

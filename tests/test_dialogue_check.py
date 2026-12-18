@@ -74,6 +74,20 @@ class DialogueCheckTest(unittest.TestCase):
             with self.subTest(beat=beat):
                 self.assertTrue(scenes.check({"beats": [beat]}, [], self.board))
 
+    def test_focus_command(self):
+        image = "art/portraits/master_00.png"
+        place = {"do": "place", "id": "train", "image": image, "at": [2, 3], "cells": 2}
+        beats = [place, {"do": "focus", "mode": "off"}, {"do": "focus", "mode": "speaker", "time": 0.6},
+                 {"do": "focus", "on": ["hero", "train"]}, {"do": "focus", "mode": "cast", "on": ["train"], "time": 0}]
+        scene = {"cast": {"hero": {"at": [1, 1]}}, "beats": beats}
+        self.assertEqual(scenes.check(scene, [], self.board), [])
+        self.assertIn("焦點對準", scenes.direction(beats[3], self.board))
+        for beat in ({"do": "focus"}, {"do": "focus", "mode": "blurry"}, {"do": "focus", "on": []},
+                     {"do": "focus", "on": ["nobody"]}, {"do": "focus", "mode": "off", "on": ["hero"]},
+                     {"do": "focus", "mode": "cast", "time": -1}, {"do": "focus", "on": "hero"}):
+            with self.subTest(beat=beat):
+                self.assertTrue(scenes.check({"cast": {"hero": {"at": [1, 1]}}, "beats": [beat]}, [], self.board))
+
     def test_stage_objects(self):
         image = "art/portraits/master_00.png"
         scene = {"cast": {"hero": {"at": [1, 1]}}, "beats": [

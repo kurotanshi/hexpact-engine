@@ -199,7 +199,7 @@ godot --script res://tools/capture_lighting.gd -- "$PWD/baseline.png" "$PWD/comp
 "cutscene_focus": "speaker"
 ```
 
-玩家在設定裡關閉景深時，不論這裡怎麼設都不模糊。戰鬥的景深不受影響。開啟「減少動態效果」時焦點直接切換，不做過渡。
+玩家在設定裡關閉景深時，不論這裡怎麼設都不模糊。戰鬥的景深不受影響。開啟「減少動態效果」時焦點直接切換，不做過渡。過場腳本可以用 `focus` 指令逐鏡改變這個設定，或讓物件保持清楚，見 [CAMPAIGN.md](CAMPAIGN.md#逐鏡景深)。
 
 ### 戰場場景組
 

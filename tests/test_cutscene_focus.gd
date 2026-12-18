@@ -96,3 +96,67 @@ func test_focus_eases_and_can_be_off() -> bool:
 func test_focus_style_values() -> bool:
 	return Cutscene.focus_style_of(null)=="cast" and Cutscene.focus_style_of("speaker")=="speaker" \
 		and Cutscene.focus_style_of("off")=="off" and Cutscene.focus_style_of("blurry")=="cast" and Cutscene.focus_style_of(2)=="cast"
+
+# A script picks focus per shot (#80): off for a wide shot, on objects by their cells.
+const SceneScript = preload("../game/cutscene/scene_script.gd")
+const Grid = preload("../game/battle/grid.gd")
+const IMAGE := "art/portraits/master_00.png"
+
+func test_focus_beat_turns_blur_off_and_back() -> bool:
+	var scene := cast_scene("cast")
+	scene.instant = false
+	scene.update_focus(0.016)
+	scene.set_focus({"do":"focus","mode":"off","time":1.0})
+	scene.update_focus(0.5)
+	# Halfway through the blend the blur is still on, but wider.
+	var blending: bool = scene.lens.post.get_shader_parameter("blur")==not scene.lens.desktop and scene.focus_now.w>0.2
+	scene.update_focus(0.6)
+	scene.update_focus(0.016)
+	var off: bool = scene.focus_set==false and scene.lens.post.get_shader_parameter("blur")==false
+	scene.set_focus({"do":"focus","mode":"cast","time":0.6})
+	var from_open: bool = scene.focus_from.is_equal_approx(Cutscene.FOCUS_OPEN)
+	for i: int in 20:
+		scene.update_focus(0.05)
+	var back: bool = scene.focus_now.is_equal_approx(scene.lens.span(scene.focus_points())) and scene.focus_time==0.0
+	# Reduced motion switches at once.
+	scene.instant = true
+	scene.set_focus({"do":"focus","mode":"off","time":2.0})
+	scene.update_focus(0.016)
+	var at_once: bool = scene.lens.post.get_shader_parameter("blur")==false
+	# The player's setting still wins.
+	scene.set_focus({"do":"focus","mode":"cast","time":0})
+	scene.depth = false
+	scene.update_focus(0.016)
+	var player: bool = scene.lens.post.get_shader_parameter("blur")==false
+	scene.free()
+	return blending and off and from_open and back and at_once and player
+
+func test_focus_on_keeps_objects_sharp() -> bool:
+	var scene := cast_scene("speaker")
+	scene.place_thing({"do":"place","id":"train","image":IMAGE,"at":[1,3],"cells":2})
+	scene.set_focus({"do":"focus","on":["train","earth_1"],"time":0})
+	var points := scene.focus_points()
+	var cells: bool = points.has(Grid.center(scene.board,Vector2i(1,3))) and points.has(Grid.center(scene.board,Vector2i(2,3)))
+	var actor: bool = points.has(scene.actors.earth_1.piece.position)
+	var speaker_left: bool = not points.has(scene.actors.water_1.piece.position)
+	scene.update_focus(0.016)
+	var area: Vector4 = scene.focus_now
+	var depth := depth_of(scene.lens,Grid.center(scene.board,Vector2i(2,3)))
+	var sharp: bool = area.x<=depth+0.01 and area.y>=depth-0.01
+	# A mode alone drops the names.
+	scene.set_focus({"do":"focus","mode":"cast","time":0})
+	var cleared: bool = scene.focus_on.is_empty() and scene.focus_points().has(scene.actors.water_1.piece.position)
+	scene.free()
+	return cells and actor and speaker_left and sharp and cleared
+
+func test_focus_beat_checks() -> bool:
+	var board := battle().board
+	var lines: Array = []
+	var good := SceneScript.check({"cast":{"hero":{"at":[0,1]}},"beats":[
+		{"do":"place","id":"train","image":IMAGE,"at":[1,3],"cells":2},
+		{"do":"focus","mode":"off"},{"do":"focus","mode":"speaker","time":0.6},
+		{"do":"focus","on":["hero","train"]},{"do":"focus","mode":"cast","on":["train"],"time":0}]},lines,board,{})
+	var bad := SceneScript.check({"cast":{"hero":{"at":[0,1]}},"beats":[
+		{"do":"focus"},{"do":"focus","mode":"blurry"},{"do":"focus","on":[]},{"do":"focus","on":["nobody"]},
+		{"do":"focus","mode":"off","on":["hero"]},{"do":"focus","mode":"cast","time":-1},{"do":"focus","on":"hero"}]},lines,board,{})
+	return good.is_empty() and bad.size()==7
