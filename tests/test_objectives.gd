@@ -172,7 +172,49 @@ func test_cpu_heads_for_objectives() -> bool:
 	var keeper := Scoring.new(hunt, 1)
 	var none := Scoring.new(battle(), 0)
 	return Vector2i(3, 3) in hunter.goals and hunter.marked.has(2) and Vector2i(3, 3) in keeper.goals \
-		and keeper.marked.has(2) and none.marked.is_empty()
+		and not keeper.marked.has(2) and keeper.spared.has(2) and none.marked.is_empty()
+
+# Whichever side the CPU plays, it spares a unit whose death makes it lose and
+# hunts an enemy that would make it lose by arriving.
+func test_cpu_spares_a_losing_kill_and_hunts_a_threat() -> bool:
+	var bandits := {"allied_with":null, "units":[{"creature":"earth_1","x":2,"y":3,"id":"bandit"}]}
+	var s := fight({"lose":[{"type":"unit_dead","unit":"bandit"}]}, [], [bandits])
+	var bandit: Unit = s.units[2]
+	bandit.hp = 1
+	var mine := Scoring.new(s, 0)
+	var theirs := Scoring.new(s, 1)
+	var spared: bool = mine.spared.has(bandit.serial) and not mine.marked.has(bandit.serial) \
+		and mine.hp_value(bandit, s.units[0].basic()) < 0
+	var hunted: bool = theirs.marked.has(bandit.serial) and theirs.hp_value(bandit, s.units[1].basic()) > 0
+	# The gate reaching [0, 3] makes side 0 lose: side 0 hunts it, side 1 does not.
+	var runner := fight({"lose":[{"type":"reach","tiles":[[0,3]],"unit":"gate"}]}, [GATE])
+	var hunter := Scoring.new(runner, 0)
+	var escort := Scoring.new(runner, 1)
+	var threat: bool = hunter.marked.has(2) and runner.units[2].pos in hunter.goals and Vector2i(0, 3) in hunter.goals \
+		and not escort.marked.has(2)
+	# A unit of its own whose arrival would lose keeps away from the tiles.
+	var own := fight({"lose":[{"type":"reach","tiles":[[0,3]],"unit":"escort"}]}, [ESCORT])
+	var away: bool = Vector2i(0, 3) not in Scoring.new(own, 2).goals and Vector2i(0, 3) in Scoring.new(own, 0).goals
+	return spared and hunted and threat and away
+
+# A member with no free tile never arrives; objectives still find the others by id.
+func test_a_member_left_out_is_not_mistaken() -> bool:
+	var late := {"allied_with":0, "arrive_after":600, "units":[
+		{"creature":"fire_1","x":0,"y":3,"id":"cart"},{"creature":"earth_1","x":3,"y":2,"id":"guard"}]}
+	var s := fight({"lose":[{"type":"unit_dead","unit":"guard"}]}, [], [late])
+	# Fill every tile a fire creature stands on, so only the guard finds room.
+	for y: int in s.board.size.y:
+		for x: int in s.board.size.x:
+			var p := Vector2i(x, y)
+			if s.at(p) == null and M.cost(s.board.tile(p), B.creatures["fire_1"], true) >= 0:
+				s.create(1, "earth_1", p)
+	var events: Array = []
+	s.arrive(0, events)
+	var guard: Unit = Objectives.unit_for(s, "guard")
+	var ok: bool = Objectives.unit_for(s, "cart") == null and guard != null and guard.id == "earth_1" and guard.pos == Vector2i(3, 2)
+	# The id survives a save.
+	var copy := Snapshot.decode(Snapshot.encode(s))
+	return ok and copy != null and Objectives.unit_for(copy, "guard").serial == guard.serial
 
 func test_stages_replace_the_map_objectives() -> bool:
 	var original := Campaign.stages
@@ -186,9 +228,14 @@ func test_stages_replace_the_map_objectives() -> bool:
 	var invalid := Campaign.validation_error()
 	stage.objectives = {"win":[{"type":"survive_until","minutes":60,"text":{"zh":"只有中文"}}]}
 	var untranslated := Campaign.validation_error()
+	# Objectives that are no object are reported, not crashed on.
+	var shapes: Array = []
+	for value: Variant in ["hold the bridge", null, 3]:
+		stage.objectives = value
+		shapes.append(Campaign.validation_error())
 	Campaign.stages = original
 	return map.objectives.win[0].minutes == 180 and valid.is_empty() and invalid.contains("unknown unit") \
-		and untranslated.contains("zh and en")
+		and untranslated.contains("zh and en") and shapes.all(func(e: String) -> bool: return e.contains("must be an object"))
 
 func test_objective_text() -> bool:
 	var ui := Battle.new()

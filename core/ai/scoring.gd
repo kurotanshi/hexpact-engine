@@ -24,8 +24,11 @@ var upkeep: int = 0
 var elements: Dictionary = {}
 var counts: Dictionary = {}
 var area_scores: Dictionary = {}
-# Serials of units whose death meets an objective for this side (#55).
+# Serials of enemy units worth a master's kill to this side (#55): one whose
+# death wins, or one that would make this side lose by reaching its tiles.
 var marked: Dictionary = {}
+# Serials of enemy units whose death would make this side lose; never killed.
+var spared: Dictionary = {}
 
 static func coordinates(p: Vector2i) -> Vector2i:
 	return Vector2i(2 * p.x + (p.y & 1), 2 * p.y)
@@ -70,6 +73,8 @@ func _init(state: State, actor: int) -> void:
 
 # #55: the side a met condition favours heads for its tiles and targets; the
 # other side guards them. A unit an objective sends somewhere goes only there.
+# Whichever side the CPU plays, it hunts the enemy units that could make it
+# lose and spares those whose death would; it never turns on its own camp.
 func objective_goals() -> void:
 	var camp: int = s.camp(u.side)
 	if camp < 0:
@@ -82,30 +87,42 @@ func objective_goals() -> void:
 				var tiles: Array[Vector2i] = []
 				for tile: Array in condition.tiles:
 					tiles.append(Vector2i(tile[0], tile[1]))
+				# The list, not the unit's camp, says who gains when it arrives.
 				var reacher: Unit = null
-				var group: int = -1
 				if condition.has("unit"):
 					reacher = Objectives.unit_for(s, condition.unit)
 					if reacher == null or not reacher.alive():
 						continue
-					group = s.camp(reacher.side)
 				else:
-					group = condition.side
+					if condition.side != gainer:
+						continue
 					if condition.get("master", false):
 						reacher = s.units[condition.side]
-				if group != gainer:
+				if camp == gainer:
+					if reacher == u:
+						only.append_array(tiles)
+					elif reacher == null:
+						goals.append_array(tiles)
 					continue
+				# Its arrival would make this side lose: the unit itself keeps
+				# away; others guard the tiles and hunt it if it is an enemy.
 				if reacher == u:
-					only.append_array(tiles)
-				elif camp != gainer or reacher == null:
-					goals.append_array(tiles)
+					continue
+				goals.append_array(tiles)
+				if reacher != null and not s.allied(reacher.side, u.side):
+					goals.append(reacher.pos)
+					marked[reacher.serial] = true
 			elif condition.type == "unit_dead":
 				var target: Unit = Objectives.unit_for(s, condition.unit)
 				if target == null or not target.alive() or s.camp(target.side) == gainer:
 					continue
+				if camp != gainer:
+					# Its death would make this side lose: guard it, never kill it.
+					spared[target.serial] = true
 				if target != u:
 					goals.append(target.pos)
-				marked[target.serial] = true
+				if camp == gainer:
+					marked[target.serial] = true
 	if not only.is_empty():
 		goals = only
 
@@ -199,6 +216,8 @@ func hp_value(v: Unit, effect: Dictionary) -> int:
 	var amount: int = maxi(v.hp - 10, Combat.damage(s, u, v, effect))
 	if amount >= v.hp:
 		amount = v.hp + (weights.master_kill if v.master() or marked.has(v.serial) else weights.creature_kill)
+		if spared.has(v.serial) and not s.allied(v.side, u.side):
+			amount = -amount
 	return weights.hp * (-amount if s.allied(v.side, u.side) else amount)
 
 # Spread ignores intervening units. Only the caster changes tiles.

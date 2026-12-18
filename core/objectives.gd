@@ -98,21 +98,30 @@ static func trim(value: Variant, board: Board) -> Dictionary:
 				result[key] = kept
 	return result
 
-# The unit an id names, alive or dead, or null before a late team arrives.
-# Team members appear in declaration order on their side.
+# Only the conditions that are valid on this board, such as a map editor's
+# preview without its units; {} when none are left.
+static func valid(value: Variant, board: Board) -> Dictionary:
+	var result := {}
+	if not value is Dictionary:
+		return result
+	for key: String in LISTS:
+		if value.get(key) is Array:
+			var kept: Array = value[key].filter(func(condition: Variant) -> bool: return condition_error(condition, board).is_empty())
+			if not kept.is_empty():
+				result[key] = kept
+	return result
+
+# The unit an id names, alive or dead, or null before its team arrives or when
+# it found no free tile on arrival. A member's unit carries its id.
 static func unit_for(s: RefCounted, id: Variant) -> RefCounted:
 	var serial: int = s.board.placed_serial(id)
 	if serial>=2:
 		return s.units[serial] if serial<s.units.size() else null
-	var found := member(s.board.parties, id)
-	if found.is_empty():
+	if not id is String or id.is_empty():
 		return null
-	var count := 0
 	for u: RefCounted in s.units:
-		if u.side==2+found[0]:
-			if count==found[1]:
-				return u
-			count += 1
+		if u.side>=2 and u.member_id==id:
+			return u
 	return null
 
 static func met(s: RefCounted, condition: Dictionary) -> bool:

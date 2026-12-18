@@ -298,6 +298,9 @@ func arrive(index: int, events: Array, strict: bool = false) -> bool:
 			if pos.x < 0:
 				continue
 		var u: Unit = create(side, member.creature, pos)
+		# Objectives name a member by its id; a member with no free tile never arrives.
+		if member.get("id") is String:
+			u.member_id = member.id
 		if member.has("facing"):
 			u.facing = member.facing
 		var owner: int = claimant(side)

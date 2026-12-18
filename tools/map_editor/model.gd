@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Objectives = preload("res://core/objectives.gd")
 const B = preload("res://core/balance.gd")
 const Board = preload("res://core/battle_map.gd")
 const Hex = preload("res://core/hex.gd")

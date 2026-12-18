@@ -183,6 +183,24 @@ func test_editor_canvas_and_playtest() -> bool:
 	editor.free()
 	return ok
 
+# Objectives naming a unit, or a tile a resize cut off, neither crash the
+# preview nor pass validation (#55).
+func test_editor_objectives() -> bool:
+	var editor := make_editor()
+	var m: Model = editor.model
+	var p := Vector2i(3,4)
+	m.stamp(Tool.UNIT,p,{"side":1,"creature":"earth_1","facing":1,"id":"gate"})
+	m.data.objectives = {"win":[{"type":"unit_dead","unit":"gate"}],"lose":[{"type":"reach","tiles":[[8,6]],"side":1}]}
+	editor.refresh(true)
+	var shown: bool = editor.canvas.state != null and Validation.new().check(m).is_empty()
+	m.stamp(Tool.ERASE,p,null)
+	m.properties({"width":6,"height":5})
+	editor.refresh(true)
+	var still: bool = editor.canvas.state != null
+	var errors := Validation.new().check(m)
+	editor.free()
+	return shown and still and errors.any(func(e: Dictionary) -> bool: return "勝敗條件" in e.message)
+
 func test_save_requires_confirmation_and_keeps_extras() -> bool:
 	var handle := FileAccess.create_temp(FileAccess.WRITE,"hex-confirm","json")
 	var path := handle.get_path_absolute()

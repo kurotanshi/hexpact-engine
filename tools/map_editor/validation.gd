@@ -69,6 +69,10 @@ func check(model: Model) -> Array[Dictionary]:
 				issue("高度超出 0–9",p)
 			if board.crystal(p) and not board.owners.has(p):
 				issue("%s 地形缺少記錄" % crystal,p)
+	if not board.objectives.is_empty():
+		var problem := Model.Objectives.error(board.objectives,board)
+		if not problem.is_empty():
+			issue("勝敗條件無效：%s" % problem)
 	var occupied := {}
 	for side: int in 2:
 		var start := board.starts[side]

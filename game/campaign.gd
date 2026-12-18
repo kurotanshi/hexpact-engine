@@ -288,13 +288,19 @@ static func named_teams_error(stage: Dictionary, parties: Array, size: Vector2i)
 				return "has more than %d named units on one side" % NAMED_LIMIT
 	return ""
 
+# A stage's own objectives as written, copied when they are an object; any
+# other value is left for Objectives.error to report (#55).
+static func stage_objectives(stage: Dictionary) -> Variant:
+	var value: Variant = stage.get("objectives")
+	return B.integers(value.duplicate(true)) if value is Dictionary else value
+
 # The stage's objectives, or its map's (#55), checked against the map with
 # every third-party team. A condition's text needs zh and en like other names.
 static func objectives_error(stage: Dictionary, index: int) -> String:
 	if maps.is_empty():
 		return ""
 	var board := board_for(stage,maps[index%maps.size()])
-	var value: Variant = B.integers(stage.objectives.duplicate(true)) if stage.has("objectives") else board.objectives
+	var value: Variant = stage_objectives(stage) if stage.has("objectives") else board.objectives
 	if value is Dictionary and value.is_empty() and not stage.has("objectives"):
 		return ""
 	var problem := Objectives.error(value,board)
@@ -916,7 +922,8 @@ func stage_board(index: int) -> Board:
 	# A stage's own objectives replace the map's (#55). Conditions on a team
 	# that stayed home are dropped with it.
 	if stages[index].has("objectives"):
-		board.objectives = B.integers(stages[index].objectives.duplicate(true))
+		var own: Variant = stage_objectives(stages[index])
+		board.objectives = own if own is Dictionary else {}
 	board.objectives = Objectives.trim(board.objectives,board)
 	return board
 
