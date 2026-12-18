@@ -146,6 +146,16 @@ var shown_sign := 0
 var pending_facing := -1
 var turn_clock := -1.0
 var turn_style := "squash"
+# An optional in-between view, <id>_turn.png, shown for the length of a turn
+# instead of narrowing the figure. It faces screen right and is mirrored
+# toward the new facing. Beside a motion sheet it is one 96×96 cell with the
+# sheet's foot anchor; beside front and back pictures it is drawn like them.
+var turn_art: Texture2D
+var turn_region: Rect2i
+var turn_offset: Vector2
+var turn_mask: BitMap
+var turn_normal: Texture2D
+var turning := false
 var last_stride := 1.0
 # The cast shadow lays the current frame on the ground along the light.
 var caster: Sprite3D
@@ -257,6 +267,7 @@ func build(u: Unit, id: String, tint: Color) -> void:
 			silhouette.create_from_image_alpha(poses.back().get_image(),0.5)
 			masks.append(silhouette)
 		idle_height = poses[0].get_height()
+	load_turn_art(id)
 	body.set_shader_parameter("pixel_size",sprite.pixel_size)
 	xray.set_shader_parameter("pixel_size",sprite.pixel_size)
 	# A 40-texel token is one standard base. Keep the base inside its hex.
@@ -450,7 +461,7 @@ static func turn_style_of(value: Variant) -> String:
 	return "squash"
 
 func turn_width() -> float:
-	if turn_clock<0.0 or turn_style!="squash":
+	if turn_clock<0.0 or turn_style!="squash" or turning:
 		return 1.0
 	return clampf(absf(turn_clock-TURN_SWAP)/TURN_SWAP,TURN_NARROW,1.0)
 
@@ -554,6 +565,56 @@ func mark(u: Unit, bright: bool, choosing: bool, active: bool, located: bool, ho
 	arrow.material_override.albedo_color = Style.c("gold") if active and choosing else Color(Style.side(u.side),1.0 if bright else 0.78)
 	arrow.material_override.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 
+func load_turn_art(id: String) -> void:
+	var art := Style.art(id+"_turn","sprites")
+	if not art:
+		return
+	var image := art.get_image()
+	if sheet:
+		if art.get_size()!=Vector2(MotionSheet.CELL):
+			warn_once("Turn picture beside a motion sheet must be 96x96, ignoring "+id+"_turn")
+			return
+		var box := image.get_used_rect().grow(1).intersection(Rect2i(Vector2i.ZERO,MotionSheet.CELL))
+		if not box.has_area():
+			return
+		turn_region = box
+		turn_offset = Vector2(box.position.x-MotionSheet.ANCHOR.x,MotionSheet.ANCHOR.y-box.end.y)
+		image = image.get_region(box)
+	else:
+		turn_region = Rect2i(Vector2i.ZERO,Vector2i(art.get_size()))
+		turn_offset = Vector2(-art.get_width()*0.5,0)
+	turn_mask = BitMap.new()
+	turn_mask.create_from_image_alpha(image,0.5)
+	turn_normal = normal_for(art)
+	turn_art = art
+
+func show_turn_frame(flip: bool) -> void:
+	turning = true
+	sprite.texture = turn_art
+	sprite.flip_h = flip
+	var rect := Rect2(turn_region)
+	if sheet:
+		sprite.region_rect = rect
+		for material: ShaderMaterial in [body,xray]:
+			material.set_shader_parameter("frame_bounds",Vector4(rect.position.x,rect.position.y,rect.end.x,rect.end.y))
+	var offset := turn_offset
+	if flip:
+		offset.x = -offset.x-rect.size.x
+	sprite.offset = offset
+	body.set_shader_parameter("pose_normal",turn_normal)
+	for material: ShaderMaterial in [body,xray]:
+		material.set_shader_parameter("pose",turn_art)
+		material.set_shader_parameter("mirrored",flip)
+	mask = turn_mask
+
+# Put the figure's own art back; apply_face then shows the right view.
+func end_turn_frame() -> void:
+	turning = false
+	if sheet:
+		var keep := shown
+		shown = null
+		use_sheet(keep)
+
 func use_sheet(next: MotionSheet) -> void:
 	if shown==next:
 		return
@@ -569,6 +630,14 @@ func face(facing: int, sign_x: int) -> void:
 	# Grounded figures turn over TURN_END seconds instead of flipping at once.
 	# A camera rotation or reduced motion still swaps the view immediately.
 	if grounded and not calm and turn_style!="instant" and shown_facing>=0 and sign_x==shown_sign:
+		# With a turn picture the in-between view stays up for the whole turn,
+		# also when the figure turns back before it ends.
+		if turn_art and (turning or pose(facing,sign_x)!=pose(shown_facing,sign_x)):
+			if not turning:
+				turn_clock = 0.0
+				show_turn_frame(bool(pose(facing,sign_x).y))
+			pending_facing = facing
+			return
 		if pose(facing,sign_x)!=pose(shown_facing,sign_x):
 			if turn_clock<0.0:
 				turn_clock = 0.0
@@ -585,6 +654,8 @@ func face(facing: int, sign_x: int) -> void:
 	apply_face(facing,sign_x)
 
 func apply_face(facing: int, sign_x: int) -> void:
+	if turning:
+		end_turn_frame()
 	shown_facing = facing
 	shown_sign = sign_x
 	var view := pose(facing,sign_x)
@@ -609,6 +680,8 @@ func apply_face(facing: int, sign_x: int) -> void:
 
 func show_frame(local_frame: int) -> void:
 	frame_index = pose_index*MotionSheet.PER_VIEW+local_frame
+	if turning:
+		return
 	sprite.region_rect = shown.regions[frame_index]
 	var rect := sprite.region_rect
 	var bounds := Vector4(rect.position.x,rect.position.y,rect.end.x,rect.end.y)
@@ -697,11 +770,13 @@ func animate(delta: float, t: float) -> void:
 		elapsed += delta
 	if turn_clock>=0.0:
 		turn_clock = TURN_END if calm else turn_clock+delta
-		if pending_facing>=0 and turn_clock>=TURN_SWAP:
+		if pending_facing>=0 and turn_clock>=(TURN_END if turning else TURN_SWAP):
 			apply_face(pending_facing,shown_sign)
 			pending_facing = -1
 		if turn_clock>=TURN_END:
 			turn_clock = -1.0
+			if turning:
+				apply_face(shown_facing,shown_sign)
 	if sheet:
 		animate_sheet(t)
 	else:
