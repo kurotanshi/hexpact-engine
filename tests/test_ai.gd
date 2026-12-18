@@ -207,6 +207,23 @@ func test_cpu_breaks_a_cast_lock() -> bool:
 	print("Ford self-play clock ",s.clock," winner ",s.winner," longest streak ",longest)
 	return longest == CPU.CONTROL_CASTS and s.winner != State.ONGOING
 
+# The CPU drops a barred cast from its candidates, but not for an opponent it predicts.
+func test_barred_casts_leave_the_candidates() -> bool:
+	var s := battle()
+	var session := Session.new(s)
+	session.advance()
+	var u: Unit = session.actor
+	var binds := func(limited: bool) -> int:
+		return CPU.generate(s,u.serial,[],limited).filter(func(r: Dictionary) -> bool: return r.cmd.kind == "cast" and r.cmd.id == "spell_bind").size()
+	var free: int = binds.call(true)
+	u.control_streak = CPU.CONTROL_CASTS
+	var held: int = binds.call(true)
+	var predicted: int = binds.call(false)
+	u.control_streak = 0
+	u.cast_id = "spell_bind"
+	u.cast_streak = CPU.REPEAT_CASTS
+	return free > 0 and held == 0 and predicted == free and binds.call(true) == 0
+
 func test_cast_streak() -> bool:
 	var s := battle()
 	var u: Unit = s.units[0]
@@ -221,6 +238,10 @@ func test_cast_streak() -> bool:
 	u.cast_streak = 5
 	barred = barred and CPU.barred(u,"spell_burst") and not CPU.barred(u,"spell_bind")
 	u.control_streak = 1
+	var burst := battle()
+	burst.units[0].control_streak = 1
+	A._resolve(burst,[{"type":"action","unit":0,"kind":"cast","id":"spell_burst","target":Vector2i(5,1)}])
+	barred = barred and burst.units[0].control_streak == 0 and burst.units[0].cast_streak == 1 and burst.units[0].cast_id == "spell_burst"
 	A._resolve(s,[{"type":"action","unit":0,"kind":"wait","id":"","target":null}])
 	return barred and u.cast_streak == 0 and u.cast_id.is_empty() and u.control_streak == 0 \
 		and copy.cast_streak == 3 and copy.cast_id == "spell_bind"

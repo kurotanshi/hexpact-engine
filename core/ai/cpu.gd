@@ -23,7 +23,9 @@ static func barred(u: Unit, id: String) -> bool:
 	return (u.cast_streak >= REPEAT_CASTS and id == u.cast_id) \
 		or (u.control_streak >= CONTROL_CASTS and B.spells[id].kind == 2)
 
-static func generate(state: State, actor: int, extras: Array[Dictionary]) -> Array[Dictionary]:
+# limited: apply the CPU's cast limits (#91). Off when predicting an opponent,
+# who may be a player and is not bound by them.
+static func generate(state: State, actor: int, extras: Array[Dictionary], limited: bool = true) -> Array[Dictionary]:
 	var records: Array[Dictionary] = []
 	var active: Unit = Timeline.ready(state)
 	if active == null or active.serial != actor:
@@ -33,7 +35,8 @@ static func generate(state: State, actor: int, extras: Array[Dictionary]) -> Arr
 		costs = {active.pos:0}
 	var scoring: Scoring = Scoring.new(state.clone(), actor)
 	var commands: Array[Dictionary] = Actions.legal_actions(state, actor, costs, false, scoring.area_targets())
-	commands = commands.filter(func(cmd: Dictionary) -> bool: return cmd.kind != "cast" or not barred(active, cmd.id))
+	if limited:
+		commands = commands.filter(func(cmd: Dictionary) -> bool: return cmd.kind != "cast" or not barred(active, cmd.id))
 	var u: Unit = scoring.u
 	var original: int = scoring.position(u.pos, 0)
 	var species: Dictionary = scoring.species_scores()
@@ -131,7 +134,7 @@ static func simulate(state: State, first: Dictionary) -> int:
 		actor = Timeline.ready(s)
 		if actor == null or depth == ai.reply_depth:
 			break
-		step = generate(s, actor.serial, [])[0]
+		step = generate(s, actor.serial, [], s.allied(actor.side, side))[0]
 	return total
 
 # The caller supplies the serial returned by Timeline.advance_to_turn.
