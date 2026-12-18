@@ -248,13 +248,18 @@ func test_map_objectives_as_written() -> bool:
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	file.store_string(JSON.stringify({"objectives":[{"type":"survive_until","minutes":60}]}))
 	file.close()
-	var listed: Variant = Campaign.map_objectives(path)
+	var listed: Array = Campaign.map_objectives(path)
+	file = FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(JSON.stringify({"objectives":null}))
+	file.close()
+	var empty: Array = Campaign.map_objectives(path)
 	file = FileAccess.open(path, FileAccess.WRITE)
 	file.store_string(JSON.stringify({"width":1}))
 	file.close()
-	var none: Variant = Campaign.map_objectives(path)
+	var none: Array = Campaign.map_objectives(path)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
-	return listed is Array and Objectives.error(listed, board({})).contains("must be an object") and none == null
+	return listed.size() == 1 and Objectives.error(listed[0], board({})).contains("must be an object") \
+		and empty == [null] and Objectives.error(empty[0], board({})).contains("must be an object") and none.is_empty()
 
 # A member with no free tile never arrives; objectives still find the others by id.
 func test_a_member_left_out_is_not_mistaken() -> bool:
