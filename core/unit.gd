@@ -9,6 +9,8 @@ var serial: int
 var side: int
 var id: String
 var master_id: String
+# The map id of the third-party member this unit came from (#55), or "".
+var member_id: String
 var pos: Vector2i
 var facing: int
 var flags: int
@@ -33,6 +35,7 @@ func clone() -> PactUnit:
 	copy.side = side
 	copy.id = id
 	copy.master_id = master_id
+	copy.member_id = member_id
 	copy.pos = pos
 	copy.facing = facing
 	copy.flags = flags

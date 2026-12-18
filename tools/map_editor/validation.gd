@@ -69,6 +69,10 @@ func check(model: Model) -> Array[Dictionary]:
 				issue("高度超出 0–9",p)
 			if board.crystal(p) and not board.owners.has(p):
 				issue("%s 地形缺少記錄" % crystal,p)
+	if not board.objectives.is_empty():
+		var problem := Model.Objectives.error(board.objectives,board)
+		if not problem.is_empty():
+			issue("勝敗條件無效：%s" % problem)
 	var occupied := {}
 	for side: int in 2:
 		var start := board.starts[side]
@@ -116,6 +120,13 @@ func check(model: Model) -> Array[Dictionary]:
 	if parsed is String:
 		issue(parsed)
 	else:
+		# Member ids are unique beside the placement ids checked above, as setup requires.
+		for team: Dictionary in parsed:
+			for member: Dictionary in team.units:
+				if member.has("id"):
+					if not Board.valid_placed_id(member.id,named):
+						issue("第三方單位 ID 無效或重複：%s" % str(member.id),Vector2i(member.x,member.y))
+					named[member.id] = true
 		for team: Dictionary in parsed:
 			if team.arrival > board.start_time:
 				continue

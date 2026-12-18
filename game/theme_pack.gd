@@ -70,6 +70,12 @@ static func _static_init() -> void:
 	terms.get_or_add("select_scenery",{"zh":"選擇戰場場景","en":"Choose the battlefield scenery"})
 	terms.get_or_add("continue_story",{"zh":"繼續劇情","en":"Continue the story"})
 	terms.get_or_add("easier_retry",{"zh":"降低難度再戰","en":"Retry, easier"})
+	terms.get_or_add("objective_win",{"zh":"勝利","en":"Victory"})
+	terms.get_or_add("objective_lose",{"zh":"敗北","en":"Defeat"})
+	terms.get_or_add("objective_time",{"zh":"時間到 %s","en":"Time reaches %s"})
+	terms.get_or_add("objective_reach",{"zh":"%s 抵達目標地點","en":"%s reaches the marked tiles"})
+	terms.get_or_add("objective_dead",{"zh":"%s 陣亡","en":"%s falls"})
+	terms.get_or_add("objective_sides",{"zh":["我方任一單位","敵方任一單位"],"en":["Any of our units","Any enemy unit"]})
 	fill_languages(terms)
 	if not balance_error.is_empty():
 		push_error(balance_error)

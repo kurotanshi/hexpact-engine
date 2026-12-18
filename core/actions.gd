@@ -22,6 +22,8 @@ static func dismiss(state: State, master_serial: int, creature_serial: int) -> D
 		return fail
 	var events: Array = [{"type":"dismiss", "unit":creature_serial, "master":master_serial}]
 	creature.change_hp(-creature.hp, events)
+	# A dismissed unit may be one an objective names (#55).
+	state.check_objectives(master.side, events)
 	return {"ok":true, "events":events}
 
 # One command completes one turn. Call Timeline.advance_to_turn separately.
