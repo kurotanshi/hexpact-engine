@@ -92,6 +92,9 @@ var decor_layer: MapDecor
 var things: Array[StageObject] = []
 var pieces: Dictionary[int,Piece]
 var marks: ImmediateMesh
+# Outlines of marks that a figure stands in front of (#93), or null when the
+# theme draws marks over the figures.
+var hidden_marks: ImmediateMesh
 var pulses: Array[Vector2i]
 var dirty: bool
 var drawing_marks: bool
@@ -129,16 +132,28 @@ func _ready() -> void:
 	var mat := Terrain.paint(Color(Color.WHITE,0.99),true)
 	mat.vertex_color_use_as_albedo = true
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mat.render_priority = -2
-	var overlay := MeshInstance3D.new()
-	overlay.layers = 2
-	overlay.mesh = marks
-	overlay.material_override = mat
-	overlay.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	view.add_child(overlay)
+	# #93: marks lie on the ground under the figures, unless the theme keeps
+	# them on top. Figures use priorities up to 120.
+	mat.render_priority = 121 if Style.marks_on_top else -2
+	mat.no_depth_test = Style.marks_on_top
+	add_overlay(marks,mat)
+	if not Style.marks_on_top:
+		hidden_marks = ImmediateMesh.new()
+		var outline := ShaderMaterial.new()
+		outline.shader = preload("hidden_marks.gdshader")
+		outline.render_priority = 121
+		add_overlay(hidden_marks,outline)
 	mouse_exited.connect(leave_board)
 	resized.connect(resize_view)
 	get_window().size_changed.connect(resize_view)
+
+func add_overlay(mesh: ImmediateMesh, mat: Material) -> void:
+	var overlay := MeshInstance3D.new()
+	overlay.layers = 2
+	overlay.mesh = mesh
+	overlay.material_override = mat
+	overlay.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	view.add_child(overlay)
 
 func leave_board() -> void:
 	# Keep the route and forecast while the player reads a HUD tooltip.
@@ -428,6 +443,9 @@ func _process(delta: float) -> void:
 		piece.set_lamp(backdrop.lamp_at(piece.global_position))
 	update_occlusion()
 	update_focus()
+	# The summon tiles pulse.
+	if summoning and not instant:
+		dirty = true
 	if dirty:
 		draw_marks()
 		dirty = false
@@ -465,6 +483,8 @@ func _gui_input(event: InputEvent) -> void:
 func ring(p: Vector2i, color: Color, radius: float, width: float, fill: float = 0) -> void:
 	if not drawing_marks:
 		marks.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+		if hidden_marks:
+			hidden_marks.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
 		drawing_marks = true
 	var c := Grid.center(state.board,p)+Vector3.UP*0.025
 	for i: int in 6:
@@ -472,8 +492,12 @@ func ring(p: Vector2i, color: Color, radius: float, width: float, fill: float = 
 		var b := Terrain.corner(i+1)
 		var inner: float = radius-width
 		marks.surface_set_color(color)
+		if hidden_marks:
+			hidden_marks.surface_set_color(color)
 		for v: Vector3 in [a*inner,a*radius,b*radius,a*inner,b*radius,b*inner]:
 			marks.surface_add_vertex(c+v)
+			if hidden_marks:
+				hidden_marks.surface_add_vertex(c+v)
 		if fill > 0:
 			marks.surface_set_color(Color(color,fill))
 			marks.surface_add_vertex(c)
@@ -491,6 +515,8 @@ const OVERLAY_RADII := {"move":0.55,"attack":0.72,"magic":0.88,"spread":0.98,"th
 
 func draw_marks() -> void:
 	marks.clear_surfaces()
+	if hidden_marks:
+		hidden_marks.clear_surfaces()
 	if preview:
 		return
 	for i: int in overlays.size():
@@ -532,8 +558,12 @@ func draw_marks() -> void:
 	for p: Vector2i in pulses:
 		var phase: float = fmod(progress*2,1)
 		ring(p,Color(Style.c("move")*3,1-phase),0.25+phase*0.74,0.11,0.38*(1-phase))
+	if summoning:
+		draw_summons()
 	if drawing_marks:
 		marks.surface_end()
+		if hidden_marks:
+			hidden_marks.surface_end()
 		drawing_marks = false
 
 func hop(t: float, id: int, a: Vector2i, b: Vector2i) -> void:
@@ -738,19 +768,18 @@ func summon_color(p: Vector2i) -> Color:
 	var pulse := 0.0 if instant else 0.07*sin(elapsed*TAU/1.8)
 	return Color(Style.c("summon"),0.22+pulse)
 
-# Project onto the canvas above the 3D sprites, including the master's silhouette.
+# #93: summon tiles lie on the ground with the other marks, so the master and
+# creatures beside them stay in front. Only the "×" stays on the canvas.
 func draw_summons() -> void:
-	for p: Vector2i in invalid:
-		caption(at_screen(p),"×",summon_color(p),20)
 	for p: Vector2i in stops:
-		var points := summon_hex(p)
 		var fill := summon_color(p)
 		var chosen := hover==p and targets.has(p)
-		var width := 5.0 if chosen else 3.0
-		draw_colored_polygon(points,fill)
-		points.append(points[0])
-		draw_polyline(points,INK,width+2,true)
-		draw_polyline(points,Style.c("paper") if chosen else Color(fill,1),width,true)
+		ring(p,INK,0.94,0.13 if chosen else 0.1)
+		ring(p,Style.c("paper") if chosen else Color(fill,1),0.92,0.09 if chosen else 0.06,fill.a)
+
+func draw_summon_marks() -> void:
+	for p: Vector2i in invalid:
+		caption(at_screen(p),"×",summon_color(p),20)
 
 func _draw() -> void:
 	badge_tips.clear()
@@ -830,7 +859,7 @@ func _draw() -> void:
 			if hover==u.pos or tile>88:
 				caption(loc+Vector2(0,20),Style.terms.minutes[lang]%u.remaining,Style.c("frost"),14)
 	if summoning:
-		draw_summons()
+		draw_summon_marks()
 	if shot_origin!=Grid.NONE and progress>=0.10 and progress<=Piece.IMPACT:
 		draw_shot()
 	if progress<Piece.IMPACT:

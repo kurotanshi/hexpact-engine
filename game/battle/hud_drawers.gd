@@ -251,6 +251,7 @@ func preview_summon(id: String) -> void:
 		var p := Hex.neighbor(f.destination,i)
 		if f.state.board.contains(p) and not f.stops.has(p):
 			f.invalid.append(p)
+	f.dirty = true
 	f.queue_redraw()
 
 func set_preview(tag: String,id: String) -> void:

@@ -312,6 +312,17 @@ static func read_side_numbers(source: Variant) -> bool:
 		push_warning("terms.json wins.%s shows the winner's number while side numbers are hidden; use %%s for the name"%lang)
 	return value
 
+# Theme option "hud": {"marks_on_top": true} draws tile marks over the figures,
+# as before #93. By default figures stand in front of the marks.
+static var marks_on_top: bool = read_marks_on_top(config.get("hud"))
+
+static func read_marks_on_top(source: Variant) -> bool:
+	var value: Variant = false if source==null else (source.get("marks_on_top",false) if source is Dictionary else null)
+	if not value is bool:
+		push_warning("theme.json hud must be an object and hud.marks_on_top true or false, drawing marks under figures")
+		return false
+	return value
+
 # Languages whose end banner would still show "P1": side numbers hidden (by the
 # hud option or an empty player_number) but wins takes %d and no %s.
 static func numbered_wins(shown: bool) -> PackedStringArray:
