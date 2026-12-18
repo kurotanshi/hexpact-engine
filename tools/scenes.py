@@ -182,6 +182,9 @@ def object_problem(board, entry, goal):
         return f"cells must be a whole number from 1 to {MOST_CELLS}"
     if "face" in entry and (goal is None or not board.contains(goal)):
         return "face must be a cell on the board or someone on stage"
+    scale = entry.get("scale", 1)
+    if not isinstance(scale, (int, float)) or isinstance(scale, bool) or not 0.5 <= scale <= 3:
+        return "scale must be a number from 0.5 to 3"
     if not all(board.contains(p) for p in span(a, size, facing_to(a, goal))):
         return "the object does not fit on the board"
     return ""

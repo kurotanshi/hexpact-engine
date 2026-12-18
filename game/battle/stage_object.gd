@@ -14,11 +14,15 @@ const Piece = preload("piece.gd")
 const FACING := 3
 const MOST_CELLS := 8
 const WIDTH := Grid.HALF*2.0
+# "scale" draws the picture larger or smaller than its cells imply (#83),
+# still standing on the middle of them.
+const SCALES := Vector2(0.5,3.0)
 
 var id := ""
 var at := Grid.NONE
 var cells := 1
 var facing := FACING
+var drawn := 1.0
 
 static func cell(value: Variant) -> Vector2i:
 	if value is Array and value.size()==2 and (value[0] is float or value[0] is int) and (value[1] is float or value[1] is int):
@@ -29,6 +33,11 @@ static func count(value: Variant) -> int:
 	if (value is int or value is float) and value==floorf(value) and value>=1 and value<=MOST_CELLS:
 		return int(value)
 	return 0
+
+static func size_of(value: Variant) -> float:
+	if (value is int or value is float) and value>=SCALES.x and value<=SCALES.y:
+		return float(value)
+	return 0.0
 
 static func span(from: Vector2i, size: int, toward: int) -> Array[Vector2i]:
 	var result: Array[Vector2i] = [from]
@@ -64,6 +73,8 @@ static func problem(board: Board, entry: Dictionary, goal: Vector2i) -> String:
 		return "cells must be a whole number from 1 to %d" % MOST_CELLS
 	if entry.has("face") and goal==Grid.NONE:
 		return "face must be a cell on the board or someone on stage"
+	if entry.has("scale") and size_of(entry.scale)==0.0:
+		return "scale must be a number from %s to %s" % [SCALES.x,SCALES.y]
 	if not fits(board,from,size,facing_to(from,goal)):
 		return "the object does not fit on the board"
 	return ""
@@ -92,6 +103,7 @@ static func read(board: Board) -> Array[Dictionary]:
 func setup(board: Board, entry: Dictionary, toward: int) -> void:
 	id = entry.id
 	cells = count(entry.get("cells",1))
+	drawn = size_of(entry.get("scale",1.0))
 	facing = toward
 	texture = picture(entry.image)
 	billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
@@ -99,7 +111,7 @@ func setup(board: Board, entry: Dictionary, toward: int) -> void:
 	alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
 	shaded = true
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	pixel_size = WIDTH*cells/maxf(1.0,texture.get_width())
+	pixel_size = WIDTH*cells*drawn/maxf(1.0,texture.get_width())
 	scale.y = Piece.upright()
 	# The bottom edge stands on the board.
 	offset = Vector2(0,texture.get_height()*0.5)

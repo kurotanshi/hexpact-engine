@@ -121,6 +121,16 @@ class DialogueCheckTest(unittest.TestCase):
             with self.subTest(after_place=beat):
                 self.assertTrue(scenes.check({"beats": [placed, beat]}, [], self.board))
 
+    def test_object_scale(self):
+        image = "art/portraits/master_00.png"
+        for scale in (0.5, 1, 2.5, 3):
+            beat = {"do": "place", "id": "loco", "image": image, "at": [2, 3], "scale": scale}
+            self.assertEqual(scenes.check({"beats": [beat]}, [], self.board), [], scale)
+        for scale in (0.2, 4, "2", True, None):
+            beat = {"do": "place", "id": "loco", "image": image, "at": [2, 3], "scale": scale}
+            with self.subTest(scale=scale):
+                self.assertTrue(scenes.check({"beats": [beat]}, [], self.board))
+
     def test_map_objects_start_on_stage(self):
         board = scenes.Board("ford")
         board.objects = {"boat": scenes.placed_object({"at": [4, 5], "cells": 2}, None)}
