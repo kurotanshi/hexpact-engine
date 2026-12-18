@@ -1016,33 +1016,47 @@ static func focus_style_of(value: Variant) -> String:
 	push_warning("theme.json cutscene_focus must be cast, speaker or off, using cast")
 	return "cast"
 
-# Feet and heads of the figures that should stay sharp: everyone on stage for
-# "cast", the speaker for "speaker", and the camera target when neither shows.
+# Feet and heads of the figures that should stay sharp: the names a focus beat
+# keeps while any of them is still on stage, else everyone for "cast", the
+# speaker for "speaker", and the camera target when neither shows.
 func focus_points() -> Array[Vector3]:
-	var points: Array[Vector3] = []
+	var points := named_points()
+	if not points.is_empty():
+		return points
 	var figures: Array[Piece] = []
 	var style := current_focus()
-	if not focus_on.is_empty():
-		for name: String in focus_on:
-			if actors.has(name):
-				figures.append(actors[name].piece)
-			elif name=="advisor" and advisor_sprite.visible:
-				points.append(advisor_sprite.position)
-			elif things.has(name):
-				points.append_array(thing_points(things[name]))
-	elif style=="cast":
+	if style=="cast":
 		for actor: Dictionary in actors.values():
 			figures.append(actor.piece)
 	elif actors.has(spotlight):
 		figures.append(actors[spotlight].piece)
+	points = figure_points(figures)
+	if advisor_sprite.visible and (spotlight=="advisor" or style=="cast"):
+		points.append(advisor_sprite.position)
+	if points.is_empty():
+		points.append(lens.target)
+	return points
+
+# The points of a focus beat's names that are still on stage; names that left no longer count.
+func named_points() -> Array[Vector3]:
+	var figures: Array[Piece] = []
+	var points: Array[Vector3] = []
+	for name: String in focus_on:
+		if actors.has(name):
+			figures.append(actors[name].piece)
+		elif name=="advisor" and advisor_sprite.visible:
+			points.append(advisor_sprite.position)
+		elif things.has(name):
+			points.append_array(thing_points(things[name]))
+	points.append_array(figure_points(figures))
+	return points
+
+static func figure_points(figures: Array[Piece]) -> Array[Vector3]:
+	var points: Array[Vector3] = []
 	for piece: Piece in figures:
 		if piece.visible:
 			points.append(piece.position)
 			points.append(piece.position+Vector3.UP*piece.focus_height())
-	if focus_on.is_empty() and advisor_sprite.visible and (spotlight=="advisor" or style=="cast"):
-		points.append(advisor_sprite.position)
-	if points.is_empty():
-		points.append(lens.target)
 	return points
 
 # Every cell an object covers, at its feet and its top, while it slides too.
@@ -1057,7 +1071,7 @@ func thing_points(thing: StageObject) -> Array[Vector3]:
 	return points
 
 func update_focus(delta: float) -> void:
-	var off := focus_on.is_empty() and current_focus()=="off"
+	var off := current_focus()=="off" and named_points().is_empty()
 	var blending := focus_time>0.0 and not instant
 	# The theme's "off" and a finished blend to "off" leave depth of field off.
 	if not depth or off and not blending:

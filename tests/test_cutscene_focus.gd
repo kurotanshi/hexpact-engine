@@ -149,6 +149,21 @@ func test_focus_on_keeps_objects_sharp() -> bool:
 	scene.free()
 	return cells and actor and speaker_left and sharp and cleared
 
+func test_focus_on_falls_back_when_names_leave() -> bool:
+	var scene := cast_scene("cast")
+	scene.place_thing({"do":"place","id":"train","image":IMAGE,"at":[1,3],"cells":2})
+	scene.set_focus({"do":"focus","on":["train"],"time":0})
+	var named: bool = not scene.focus_points().has(scene.actors.water_1.piece.position)
+	scene.remove_thing("train")
+	# With every name gone the shot's mode decides again, not the camera target alone.
+	var points := scene.focus_points()
+	var cast: bool = points.has(scene.actors.water_1.piece.position) and points.has(scene.actors.earth_1.piece.position)
+	scene.set_focus({"do":"focus","mode":"off","on":["train"],"time":0})
+	scene.update_focus(0.016)
+	var off: bool = scene.lens.post.get_shader_parameter("blur")==false
+	scene.free()
+	return named and cast and off
+
 func test_focus_beat_checks() -> bool:
 	var board := battle().board
 	var lines: Array = []
