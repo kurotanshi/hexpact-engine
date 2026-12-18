@@ -825,6 +825,12 @@ func play_dialogue(events: Array, before_strike: bool = false) -> void:
 			field.state = state
 			field.refresh()
 		fired.append(entry.id)
+		# Battle dialogue unlocks as it plays (#86); new creatures join the next battle.
+		var unlocks: Variant = B.integers(entry.get("unlocks"))
+		if unlocks is Dictionary:
+			var words := campaign.notice(unlocks,campaign.unlock(unlocks),lang)
+			if not words.is_empty():
+				lines[0].notice = words
 		exchange = lines
 		line_index = 0
 		dialogue_focus = pos

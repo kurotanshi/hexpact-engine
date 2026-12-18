@@ -350,6 +350,50 @@ def sets_errors(effects, tag, flags):
     return errors
 
 
+def collectible_ids():
+    """Every collectible ID (its creature): stages, their on_defeat and collectibles.json (#86)."""
+    ids = set()
+    lists = []
+    if theme_pack.resolve(PACK, "collectibles.json").is_file():
+        lists.append(theme_pack.content(PACK, "collectibles.json"))
+    for stage in STAGES:
+        lists.append(stage.get("collectibles", []))
+        rules = stage.get("on_defeat", {})
+        lists.append(rules.get("collectibles", []) if isinstance(rules, dict) else [])
+    for items in lists:
+        for item in items if isinstance(items, list) else []:
+            if isinstance(item, dict) and isinstance(item.get("creature"), str):
+                ids.add(item["creature"])
+    return ids
+
+
+def unlocks_errors(value, tag):
+    """Mirrors Campaign.unlocks_error (#86)."""
+    if not isinstance(value, dict):
+        return [f"{tag}.unlocks: must be an object"]
+    extra = set(value) - {"creatures", "collectibles", "notice"}
+    if extra:
+        return [f"{tag}.unlocks: unknown key {sorted(extra)[0]!r}"]
+    if "notice" in value and not isinstance(value["notice"], bool):
+        return [f"{tag}.unlocks.notice: must be true or false"]
+    errors = []
+    count = 0
+    for key, known in (("creatures", set(CREATURES)), ("collectibles", collectible_ids())):
+        ids = value.get(key, [])
+        if not isinstance(ids, list):
+            errors.append(f"{tag}.unlocks.{key}: must be an array")
+            continue
+        for item in ids:
+            if not isinstance(item, str) or ids.count(item) > 1 or item not in known:
+                errors.append(f"{tag}.unlocks.{key}: unknown or repeated ID {item!r}")
+            elif key == "creatures" and CREATURES[item].get("named"):
+                errors.append(f"{tag}.unlocks.creatures: named creature {item!r} can't be summoned")
+        count += len(ids)
+    if not errors and count == 0:
+        errors.append(f"{tag}.unlocks: must name a creature or a collectible")
+    return errors
+
+
 def choices_errors(choices, tag, flags, stage_ids):
     """Mirrors Campaign.choices_error (#81)."""
     if not isinstance(choices, list) or not choices:
@@ -364,6 +408,8 @@ def choices_errors(choices, tag, flags, stage_ids):
         errors.extend(gate_errors(choice, label, flags, stage_ids))
         if "sets" in choice:
             errors.extend(sets_errors(choice["sets"], label, flags))
+        if "unlocks" in choice:
+            errors.extend(unlocks_errors(choice["unlocks"], label))
     if not errors and all("requires" in choice for choice in choices):
         errors.append(f"{tag}: choices need one option without requires")
     return errors
@@ -401,17 +447,23 @@ def story_errors(flags, stage_ids):
                     errors.extend(gate_errors(line, f"{file} {phase}[{j}]", flags, stage_ids))
                     if isinstance(line, dict) and "choices" in line:
                         errors.extend(choices_errors(line["choices"], f"{file} {phase}[{j}]", flags, stage_ids))
+                    if isinstance(line, dict) and "unlocks" in line:
+                        errors.extend(unlocks_errors(line["unlocks"], f"{file} {phase}[{j}]"))
             battle = talk.get("battle", [])
             for i, entry in enumerate(battle if isinstance(battle, list) else []):
                 label = f"{file} battle[{i}]"
                 errors.extend(gate_errors(entry, label, flags, stage_ids))
                 if isinstance(entry, dict) and "sets" in entry:
                     errors.extend(sets_errors(entry["sets"], label, flags))
+                if isinstance(entry, dict) and "unlocks" in entry:
+                    errors.extend(unlocks_errors(entry["unlocks"], label))
                 lines = entry.get("lines", []) if isinstance(entry, dict) else []
                 for j, line in enumerate(lines if isinstance(lines, list) else []):
                     errors.extend(gate_errors(line, f"{label}.lines[{j}]", flags, stage_ids))
                     if isinstance(line, dict) and "choices" in line:
                         errors.append(f"{label}.lines[{j}]: choices are only for pre, post, defeat and post_defeat dialogue")
+                    if isinstance(line, dict) and "unlocks" in line:
+                        errors.append(f"{label}.lines[{j}]: unlocks go on the entry, not its lines")
         board = theme_pack.resolve(PACK, f"maps/{stage['id']}.json")
         if board.is_file():
             teams = json.loads(board.read_text(encoding="utf-8")).get("third_parties", [])

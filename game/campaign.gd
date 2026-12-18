@@ -11,6 +11,8 @@ static var defaults: Dictionary = Style.Pack.dictionary("protagonist.json").get(
 
 # Story state (#61): flags declared in story.json with their defaults.
 static var flags: Dictionary = read_flags()
+# Collectibles that only the story gives (#86), beside each stage's own.
+static var story_collectibles: Variant = read_collectibles()
 const OUTCOMES := ["won","lost"]
 
 var progress: Dictionary = {}
@@ -26,6 +28,11 @@ var chosen_after: Array = []
 # Whether this attempt uses the stage's on_defeat.easier adjustments (#54).
 var easier := false
 
+# Sent when a line, option or battle dialogue unlocks something new (#86), so
+# a theme can stage the moment: creature IDs and collectible records.
+signal unlocked(creatures: Array, collectibles: Array)
+const UNLOCK_KEYS := ["creatures","collectibles","notice"]
+
 # A stage's optional on_defeat (#54). Without it a loss means a retry, as before.
 const DEFEAT_KEYS := ["continue","must_lose","retry","easier","sets","unlock_creatures","collectibles"]
 const ADJUSTMENTS := ["player_adjustment","opponent_adjustment"]
@@ -34,6 +41,12 @@ static func read_stages() -> Array:
 	var data: Variant = Style.Pack.json_at(Style.Pack.resolve("campaign.json"))
 	Style.Pack.fill_languages(data)
 	return B.integers(data) if data is Array else []
+
+# collectibles.json with every language of the theme filled in, like campaign.json.
+static func read_collectibles() -> Variant:
+	var data: Variant = Style.Pack.json_at(Style.Pack.resolve("collectibles.json"))
+	Style.Pack.fill_languages(data)
+	return B.integers(data)
 
 static func read_flags() -> Dictionary:
 	var data: Variant = B.integers(Style.Pack.dictionary("story.json"))
@@ -146,6 +159,10 @@ static func choices_error(choices: Variant) -> String:
 			problem = sets_error(choice.sets)
 			if not problem.is_empty():
 				return " sets"+problem
+		if choice.has("unlocks"):
+			problem = unlocks_error(choice.unlocks)
+			if not problem.is_empty():
+				return " unlocks"+problem
 		open = open or not choice.has("requires")
 	if not open:
 		return " need one option without requires"
@@ -159,7 +176,7 @@ func options(entry: Dictionary, lang: String) -> Array[Dictionary]:
 		choice = B.integers(choice)
 		if choice is Dictionary and choice.get("text") is Dictionary and allows(choice):
 			var words: Variant = choice.text.get(lang,choice.text.get("en"))
-			shown.append({"text":substitute(str(words)),"sets":choice.get("sets",[])})
+			shown.append({"text":substitute(str(words)),"sets":choice.get("sets",[]),"unlocks":choice.get("unlocks",{})})
 	return shown
 
 # Keeps a picked option's sets for this attempt.
@@ -190,6 +207,10 @@ static func stage_story_error(stage: Dictionary) -> String:
 				problem = choices_error(line.choices)
 				if not problem.is_empty():
 					return "dialogue/%s.json %s choices%s" % [stage.id,phase,problem]
+			if line is Dictionary and line.has("unlocks"):
+				problem = unlocks_error(line.unlocks)
+				if not problem.is_empty():
+					return "dialogue/%s.json %s unlocks%s" % [stage.id,phase,problem]
 	var battle: Variant = talk.get("battle",[])
 	for entry: Variant in (battle if battle is Array else []):
 		entry = B.integers(entry)
@@ -202,12 +223,18 @@ static func stage_story_error(stage: Dictionary) -> String:
 			problem = sets_error(entry.sets)
 			if not problem.is_empty():
 				return "dialogue/%s.json battle %s sets%s" % [stage.id,str(entry.get("id")),problem]
+		if entry.has("unlocks"):
+			problem = unlocks_error(entry.unlocks)
+			if not problem.is_empty():
+				return "dialogue/%s.json battle %s unlocks%s" % [stage.id,str(entry.get("id")),problem]
 		for line: Variant in entry.get("lines",[]) if entry.get("lines") is Array else []:
 			problem = gate_error(line)
 			if not problem.is_empty():
 				return "dialogue/%s.json battle %s requires%s" % [stage.id,str(entry.get("id")),problem]
 			if line is Dictionary and line.has("choices"):
 				return "dialogue/%s.json battle %s: choices are only for pre, post, defeat and post_defeat dialogue" % [stage.id,str(entry.get("id"))]
+			if line is Dictionary and line.has("unlocks"):
+				return "dialogue/%s.json battle %s: unlocks go on the entry, not its lines" % [stage.id,str(entry.get("id"))]
 	var board: Variant = B.integers(Style.Pack.json_at(Style.Pack.resolve("maps/%s.json" % stage.id)))
 	if board is Dictionary and board.get("third_parties") is Array:
 		for team: Variant in board.third_parties:
@@ -276,6 +303,55 @@ static func collectible_error(item: Variant) -> String:
 	if not item.get("image") is String or item.image.ends_with(".json") or Style.Pack.asset("ui",item.image).is_empty():
 		return "collectibles image missing"
 	return ""
+
+# Every collectible by its ID (its creature): each stage's, its on_defeat's and
+# collectibles.json's.
+static func catalog() -> Dictionary:
+	var found := {}
+	for item: Variant in (story_collectibles if story_collectibles is Array else []):
+		if item is Dictionary and item.get("creature") is String:
+			found[item.creature] = item
+	for stage: Variant in stages:
+		if not stage is Dictionary:
+			continue
+		var rules: Variant = stage.get("on_defeat",{})
+		for list: Variant in [stage.get("collectibles",[]),rules.get("collectibles",[]) if rules is Dictionary else []]:
+			for item: Variant in (list if list is Array else []):
+				if item is Dictionary and item.get("creature") is String:
+					found.get_or_add(item.creature,item)
+	return found
+
+# What a line, option or battle dialogue unlocks (#86): known creatures and
+# collectibles, at least one, and whether to show the notice.
+static func unlocks_error(value: Variant) -> String:
+	if not value is Dictionary:
+		return " must be an object"
+	for key: Variant in value:
+		if key not in UNLOCK_KEYS:
+			return " has an unknown key "+str(key)
+	if value.has("notice") and not value.notice is bool:
+		return ".notice must be true or false"
+	var known := catalog()
+	var count := 0
+	for key: String in ["creatures","collectibles"]:
+		var ids: Variant = value.get(key,[])
+		if not ids is Array:
+			return "."+key+" must be an array"
+		for id: Variant in ids:
+			if not id is String or ids.count(id)>1 or not (B.creatures if key=="creatures" else known).has(id):
+				return ".%s has an unknown or repeated ID %s" % [key,str(id)]
+			# A named kind joins no summon list, so a save holding it would not load.
+			if key=="creatures" and B.creatures[id].get("named",false):
+				return ".creatures has the named creature %s, which can't be summoned" % id
+		count += ids.size()
+	if count==0:
+		return " must name a creature or a collectible"
+	return ""
+
+# Whether an unlock shows its notice: its own notice, else the theme's.
+static func shows_notice(rules: Dictionary) -> bool:
+	var fallback: Variant = Style.Pack.config.get("unlock_notice",false)
+	return rules.get("notice",fallback is bool and fallback)
 
 # on_defeat (#54): continue moves the story on after a loss, with its own sets
 # and rewards, which are empty unless the stage names them. must_lose plays a
@@ -444,6 +520,18 @@ static func validation_error() -> String:
 			for entry: Variant in ending.lines:
 				if not entry is Dictionary or not translated(entry.get("text")) or (entry.get("speaker") not in ["hero","advisor","narrator"] and not masters.has(entry.get("speaker"))):
 					return path+"endings has an invalid speaker or text"
+	if story_collectibles!=null:
+		if not story_collectibles is Array:
+			return "collectibles.json must be an array"
+		for item: Variant in story_collectibles:
+			var item_problem := collectible_error(item)
+			if item_problem.is_empty() and items.has(item.creature):
+				item_problem = "collectibles requires a unique creature ID"
+			if not item_problem.is_empty():
+				return "collectibles.json "+item_problem
+			items[item.creature] = ""
+	if not Style.Pack.config.get("unlock_notice",false) is bool:
+		return "theme.json unlock_notice must be true or false"
 	# Story checks run after every stage ID is known, for outcome conditions.
 	for stage: Dictionary in stages:
 		var problem := stage_story_error(stage)
@@ -550,15 +638,85 @@ func complete(index: int, battle_effects: Array = [], lost: bool = false) -> Arr
 	selected = stage_index(progress.next_id)
 	return added
 
+# Clear rewards first, in stage order, then what the story gave (#86), each once.
+# An item the story gave names the stage it came from, even if a later clear
+# offers it too.
 func collection() -> Array[Dictionary]:
 	var items: Array[Dictionary] = []
+	var seen := {}
+	var given: Dictionary = progress.get("collected",{})
 	for id: String in progress.cleared_ids:
 		var index := stage_index(id)
 		var stage: Dictionary = stages[index]
 		var lost: bool = progress.get("outcomes",{}).get(id)=="lost"
 		for item: Dictionary in rewards(index,lost).get("collectibles",[]):
-			items.append(item.merged({"stage":stage.name},true))
+			if not seen.has(item.creature):
+				seen[item.creature] = true
+				var source := stage_index(str(given.get(item.creature,id)))
+				var from: Dictionary = stages[source] if source>=0 and source<stages.size() else stage
+				items.append(item.merged({"stage":from.name},true))
+	var known := catalog()
+	for id: String in given:
+		var index := stage_index(given[id])
+		if not seen.has(id) and known.has(id) and index>=0 and index<stages.size():
+			seen[id] = true
+			items.append(known[id].merged({"stage":stages[index].name},true))
 	return items
+
+# Whether the player already has a collectible, from a clear or the story.
+func owns(id: String) -> bool:
+	return collection().any(func(item: Dictionary) -> bool: return item.creature==id)
+
+# Unlocks at once (#86), whatever happens in the battle after; what the player
+# already has is skipped, so a retry or a replay gives nothing twice.
+# Returns what was new.
+func unlock(rules: Dictionary, index: int = selected) -> Dictionary:
+	var gained := {"creatures":[],"collectibles":[]}
+	if index<0 or index>=stages.size():
+		return gained
+	var known := catalog()
+	for id: Variant in rules.get("creatures",[]):
+		if id is String and B.creatures.has(id) and id not in progress.unlocked:
+			progress.unlocked.append(id)
+			gained.creatures.append(id)
+	for id: Variant in rules.get("collectibles",[]):
+		if id is String and known.has(id) and not owns(id):
+			progress.get_or_add("collected",{})[id] = stages[index].id
+			gained.collectibles.append(known[id])
+	if not outlook.is_empty():
+		outlook.unlocked = progress.unlocked.duplicate()
+		if progress.has("collected"):
+			outlook.collected = progress.collected.duplicate()
+	if not gained.creatures.is_empty() or not gained.collectibles.is_empty():
+		unlocked.emit(gained.creatures,gained.collectibles)
+	return gained
+
+# The words of an unlock's notice, or "" when it shows none.
+func notice(rules: Dictionary, gained: Dictionary, lang: String) -> String:
+	if not shows_notice(rules):
+		return ""
+	var parts: PackedStringArray = []
+	var names: PackedStringArray = []
+	var records: Dictionary = Style.Pack.records("creatures")
+	for id: String in gained.creatures:
+		var title: Variant = records.get(id,{}).get("name")
+		names.append(title.get(lang,title.get("en",id)) if title is Dictionary else id)
+	if not names.is_empty():
+		parts.append(Style.terms.unlocked[lang]+" · "+" / ".join(names))
+	names.clear()
+	for item: Dictionary in gained.collectibles:
+		names.append(item.name.get(lang,item.name.get("en","")))
+	if not names.is_empty():
+		parts.append(Style.terms.album[lang]+" · "+" / ".join(names))
+	return "   ".join(parts)
+
+# The notice once an option is picked (#86): the option's gains beside those the
+# line's own notice already named, each heading once; "" when the option shows none.
+func option_notice(before: Dictionary, rules: Dictionary, gained: Dictionary, lang: String) -> String:
+	if not shows_notice(rules):
+		return ""
+	var both := {"creatures":before.get("creatures",[])+gained.creatures,"collectibles":before.get("collectibles",[])+gained.collectibles}
+	return notice({"notice":true},both,lang)
 
 static func endings() -> Array:
 	return stages[-1].get("endings",[])
@@ -699,6 +857,8 @@ func localized(entries: Array, lang: String, gated: bool = true, choosing: bool 
 				row.speaker_alias = entry.speaker_alias
 			if entry.has("portrait"):
 				row.portrait = entry.portrait
+			if entry.get("unlocks") is Dictionary:
+				row.unlocks = B.integers(entry.unlocks)
 			if choosing and entry.has("choices"):
 				var shown := options(B.integers(entry),lang)
 				if not shown.is_empty():

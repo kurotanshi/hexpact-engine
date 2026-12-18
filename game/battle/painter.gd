@@ -313,6 +313,10 @@ func dialogue_box(story: Story, lang: String, line: Dictionary, shown: int, wait
 	if id!="narrator":
 		plate(Rect2(left-10,-24,300,44),"panel")
 		txt(story.speaker_name(id,lang,line.get("speaker_alias")),left+4,-2,276,20,"accent",false,"display")
+	# What this line unlocked, when the theme or the line shows it (#86).
+	if line.has("notice"):
+		plate(Rect2(width-430,-24,410,44),"panel")
+		txt(line.notice,width-420,-2,390,16,"move",true)
 	paragraph(text.substr(0,shown),left,34,width-left-40,4,22,"mist" if id=="narrator" else "paper")
 	if waiting and shown>=text.length():
 		var tip := offset+Vector2(width-34,BOX-24+3*sin(elapsed*6))

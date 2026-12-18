@@ -201,6 +201,14 @@ godot --script res://tools/capture_lighting.gd -- "$PWD/baseline.png" "$PWD/comp
 
 玩家在設定裡關閉景深時，不論這裡怎麼設都不模糊。戰鬥的景深不受影響。開啟「減少動態效果」時焦點直接切換，不做過渡。過場腳本可以用 `focus` 指令逐鏡改變這個設定，或讓物件保持清楚，見 [CAMPAIGN.md](CAMPAIGN.md#逐鏡景深)。
 
+### 劇情解鎖提示
+
+台詞、選項或戰鬥對話用 `unlocks` 解鎖陣獸或收藏品時，預設不顯示任何提示，演出交給主題自己安排（例如寫一句某角色把東西交給主角的台詞）。`theme.json` 加上下面這行，就會在那句台詞旁顯示「解鎖・名稱」或「收藏冊・名稱」；個別 `unlocks` 的 `notice` 可以覆蓋這個設定。詳見 [CAMPAIGN.md](CAMPAIGN.md#劇情中解鎖unlocks)。
+
+```json
+"unlock_notice": true
+```
+
 ### 戰場場景組
 
 `scenery` 可以定義多組戰場場景，省略時畫面與舊版相同。戰場依序採用關卡（`campaign.json` 的 `scenery`）、自由對戰時玩家選的場景組、地圖（地圖 JSON 的 `scenery`）、`default`。名稱不存在時跳到下一層，全部沒有時維持現有畫面。主題有場景組時，自由對戰的設定畫面會多一個場景選單，預設為「依地圖」。存檔會記下這場戰鬥用的場景組。
