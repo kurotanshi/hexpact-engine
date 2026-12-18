@@ -128,6 +128,16 @@ class DialogueCheckTest(unittest.TestCase):
         self.board.lighting = "outdoor"
         self.assertTrue(scenes.check({"light": "night"}, [], self.board))
 
+    def test_fallback_map_lighting_follows_stage(self):
+        # On a fallback map the stage's map_features set indoor or outdoor, as Campaign.board_for does.
+        indoor = scenes.Board("ford", {"id": "extra", "map_features": {"lighting": "indoor_dim"}})
+        self.assertEqual(indoor.lighting, "indoor_dim")
+        self.assertEqual(scenes.check({"light": "night"}, [], indoor), [])
+        for features in ({}, {"lighting": "outdoor"}, {"lighting": "cave"}):
+            board = scenes.Board("ford", {"id": "extra", "map_features": features})
+            self.assertEqual(board.lighting, "outdoor", features)
+            self.assertTrue(scenes.check({"light": "night"}, [], board))
+
     def test_object_scale(self):
         image = "art/portraits/master_00.png"
         for scale in (0.5, 1, 2.5, 3):

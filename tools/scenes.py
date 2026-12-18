@@ -81,6 +81,11 @@ class Board:
         self.name = data.get("name_zh", stage_id)
         self.start_time = data.get("start_time", "")
         self.lighting = data.get("lighting", "")
+        if self.stage.get("id", stage_id) != stage_id:
+            # On a fallback map the stage's map_features set the lighting, as Campaign.board_for does.
+            features = self.stage.get("map_features", {})
+            lighting = features.get("lighting", "outdoor") if isinstance(features, dict) else "outdoor"
+            self.lighting = lighting if isinstance(lighting, str) and lighting.startswith("indoor_") else "outdoor"
         # Placed units that dialogue conditions and cameras can name.
         self.placed = [u["id"] for u in data.get("units", []) if isinstance(u, dict) and isinstance(u.get("id"), str)]
         # Named third-party units stand for a character ("as"), which triggers can name too.
