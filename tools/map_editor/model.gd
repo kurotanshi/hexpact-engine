@@ -312,6 +312,7 @@ func board() -> Board:
 	for row: Array in data.terrain:
 		b.terrain.append(row.map(func(tile: String) -> int: return B.tiles[tile]))
 	b.parties = B.integers(data.get("third_parties",[]).duplicate(true))
+	b.objectives = B.integers(data.objectives.duplicate(true)) if data.get("objectives") is Dictionary else {}
 	for g: Array in data.crystals:
 		b.owners[point(g)] = clampi(g[2],-1,1)
 	for start: Array in data.starts:

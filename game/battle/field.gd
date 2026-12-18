@@ -506,6 +506,12 @@ func draw_marks() -> void:
 					ring(p,color,radius,0.058,0.2 if key=="move" else 0)
 					if key=="attack":
 						stripe(p)
+	# Tiles a reach condition names (#55): gold to win, red to lose.
+	for key: String in ["win","lose"]:
+		for condition: Dictionary in state.board.objectives.get(key,[]):
+			if condition.type=="reach":
+				for tile: Array in condition.tiles:
+					ring(Vector2i(tile[0],tile[1]),Style.c("accent" if key=="win" else "attack"),0.68,0.05,0.14)
 	for p: Vector2i in reach:
 		ring(p,Style.c("reach"),0.81,0.036)
 	if not summoning:

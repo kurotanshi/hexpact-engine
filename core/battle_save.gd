@@ -4,6 +4,7 @@ const State = preload("battle_state.gd")
 const Board = preload("battle_map.gd")
 const Unit = preload("unit.gd")
 const B = preload("balance.gd")
+const Objectives = preload("objectives.gd")
 const STATE_KEYS := ["clock","fixed_period","rng","winner","multiplier"]
 const UNIT_KEYS := ["serial","side","id","facing","flags","hp","level","sat","wait","remaining","adjustment","skills","species"]
 
@@ -24,6 +25,9 @@ static func encode(s: State) -> Dictionary:
 	# Omit the key without third parties so older snapshots and hashes stay identical.
 	if not b.parties.is_empty():
 		board.parties = b.parties
+	# The same for objectives (#55).
+	if not b.objectives.is_empty():
+		board.objectives = b.objectives
 	var data := {"board":board,"units":[],"mp":s.mp,"created":s.created}
 	for key: String in STATE_KEYS:
 		data[key] = s.get(key)
@@ -156,6 +160,7 @@ static func decode(snapshot: Dictionary) -> State:
 	s.board = b
 	s.teams.assign(teams)
 	b.parties = map.get("parties",[])
+	b.objectives = map.get("objectives",{}) if map.get("objectives") is Dictionary else {}
 	b.lighting = map.lighting
 	b.scenery = map.get("scenery","")
 	b.start_time = map.start_time
@@ -173,6 +178,8 @@ static func decode(snapshot: Dictionary) -> State:
 	for p: Array in map.starts:
 		b.starts.append(Vector2i(p[0],p[1]))
 	b.starts.make_read_only()
+	if map.has("objectives") and not Objectives.error(map.objectives,b).is_empty():
+		return null
 	for p: Array in map.owners:
 		b.owners[Vector2i(p[0],p[1])] = p[2]
 	for key: String in STATE_KEYS:
@@ -205,6 +212,7 @@ static func decode(snapshot: Dictionary) -> State:
 		if not matches_zero(data.mp[side]) or not data.created[side] is int or data.created[side] != s.created[side]:
 			return null
 		s.mp.append(data.mp[side])
-	if s.winner != State.ONGOING and s.units[1-s.winner].alive():
+	# Without objectives only a master's death ends a battle.
+	if s.winner != State.ONGOING and s.units[1-s.winner].alive() and b.objectives.is_empty():
 		return null
 	return s

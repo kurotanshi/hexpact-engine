@@ -22,6 +22,8 @@ var starts: Array[Vector2i] = []
 var placements: Array = []
 # Optional third-party teams. Each team gets side 2, 3, … in declaration order.
 var parties: Array = []
+# Optional win and lose conditions (#55). Empty keeps the master-only rule.
+var objectives: Dictionary = {}
 var owners: Dictionary[Vector2i, int] = {}
 var offset: int = 0
 var remaining: int = 0
@@ -35,6 +37,7 @@ func read(path: String) -> void:
 	remaining = 0
 	placements = data.get("units", [])
 	parties = data.get("third_parties", [])
+	objectives = data.objectives if data.get("objectives") is Dictionary else {}
 	lighting = data.get("lighting", "outdoor")
 	scenery = data.scenery if data.get("scenery") is String else ""
 	weather = data.get("weather")
@@ -79,6 +82,7 @@ func clone() -> PactMap:
 	copy.starts = starts
 	copy.placements = placements
 	copy.parties = parties
+	copy.objectives = objectives
 	copy.owners = owners.duplicate()
 	copy.offset = offset
 	copy.remaining = remaining

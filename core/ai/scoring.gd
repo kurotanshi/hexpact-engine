@@ -8,6 +8,7 @@ const Hex = preload("../hex.gd")
 const Movement = preload("../movement.gd")
 const Combat = preload("../combat.gd")
 const Spells = preload("../spells.gd")
+const Objectives = preload("../objectives.gd")
 static var duplicates: Array = B.table("ai_duplicates")
 
 # Per generation. The actor moves only on this private preview.
@@ -23,6 +24,8 @@ var upkeep: int = 0
 var elements: Dictionary = {}
 var counts: Dictionary = {}
 var area_scores: Dictionary = {}
+# Serials of units whose death meets an objective for this side (#55).
+var marked: Dictionary = {}
 
 static func coordinates(p: Vector2i) -> Vector2i:
 	return Vector2i(2 * p.x + (p.y & 1), 2 * p.y)
@@ -62,6 +65,49 @@ func _init(state: State, actor: int) -> void:
 			var p: Vector2i = Vector2i(x, y)
 			if contested(p):
 				goals.append(p)
+	if not s.board.objectives.is_empty():
+		objective_goals()
+
+# #55: the side a met condition favours heads for its tiles and targets; the
+# other side guards them. A unit an objective sends somewhere goes only there.
+func objective_goals() -> void:
+	var camp: int = s.camp(u.side)
+	if camp < 0:
+		return
+	var only: Array[Vector2i] = []
+	for key: String in Objectives.LISTS:
+		var gainer: int = 0 if key == "win" else 1
+		for condition: Dictionary in s.board.objectives.get(key, []):
+			if condition.type == "reach":
+				var tiles: Array[Vector2i] = []
+				for tile: Array in condition.tiles:
+					tiles.append(Vector2i(tile[0], tile[1]))
+				var reacher: Unit = null
+				var group: int = -1
+				if condition.has("unit"):
+					reacher = Objectives.unit_for(s, condition.unit)
+					if reacher == null or not reacher.alive():
+						continue
+					group = s.camp(reacher.side)
+				else:
+					group = condition.side
+					if condition.get("master", false):
+						reacher = s.units[condition.side]
+				if group != gainer:
+					continue
+				if reacher == u:
+					only.append_array(tiles)
+				elif camp != gainer or reacher == null:
+					goals.append_array(tiles)
+			elif condition.type == "unit_dead":
+				var target: Unit = Objectives.unit_for(s, condition.unit)
+				if target == null or not target.alive() or s.camp(target.side) == gainer:
+					continue
+				if target != u:
+					goals.append(target.pos)
+				marked[target.serial] = true
+	if not only.is_empty():
+		goals = only
 
 func contested(p: Vector2i) -> bool:
 	var owner: int = s.claimant(u.side)
@@ -152,7 +198,7 @@ func species_scores() -> Dictionary:
 func hp_value(v: Unit, effect: Dictionary) -> int:
 	var amount: int = maxi(v.hp - 10, Combat.damage(s, u, v, effect))
 	if amount >= v.hp:
-		amount = v.hp + (weights.master_kill if v.master() else weights.creature_kill)
+		amount = v.hp + (weights.master_kill if v.master() or marked.has(v.serial) else weights.creature_kill)
 	return weights.hp * (-amount if s.allied(v.side, u.side) else amount)
 
 # Spread ignores intervening units. Only the caster changes tiles.
