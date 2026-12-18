@@ -36,6 +36,10 @@ static func generate(state: State, actor: int, extras: Array[Dictionary]) -> Arr
 			records.append(best)
 			continue
 		var skill: bool = cmd.kind == "cast"
+		# #91: after five casts of one spell on one target, try something else.
+		if skill and u.streak >= Unit.STREAK_LIMIT and cmd.id == u.streak_spell \
+				and u.worn_out(cmd.id, Unit.aim(scoring.s, cmd.target)):
+			continue
 		var effect: Dictionary = B.spells[cmd.id] if skill else u.basic()
 		if effect.mode == 5 and u.master():
 			extras.append({"cmd":cmd, "base":base, "original":original})

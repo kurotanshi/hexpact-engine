@@ -22,6 +22,11 @@ var remaining: int
 var adjustment: int
 var skills: Array = []
 var species: Array = []
+# The spell this unit cast on its last consecutive turns, what it aimed at
+# (a unit serial, a tile or null) and how many times in a row (#91).
+var streak_spell: String = ""
+var streak_target: Variant = null
+var streak: int = 0
 
 func clone() -> PactUnit:
 	var copy: PactUnit = get_script().new()
@@ -41,7 +46,39 @@ func clone() -> PactUnit:
 	copy.adjustment = adjustment
 	copy.skills = skills.duplicate()
 	copy.species = species.duplicate()
+	copy.streak_spell = streak_spell
+	copy.streak_target = streak_target
+	copy.streak = streak
 	return copy
+
+# #91: the CPU may cast one spell on one target this many times in a row.
+const STREAK_LIMIT := 5
+
+# A living unit on the tile is the target, so a target that moves stays the same.
+static func aim(s: RefCounted, target: Variant) -> Variant:
+	if target is Vector2i:
+		var victim: PactUnit = s.at(target)
+		return victim.serial if victim != null else target
+	return target
+
+# GDScript refuses == between an int and a Vector2i.
+static func same(a: Variant, b: Variant) -> bool:
+	return typeof(a) == typeof(b) and a == b
+
+func record_cast(kind: String, spell: String, aimed: Variant) -> void:
+	if kind != "cast":
+		streak_spell = ""
+		streak_target = null
+		streak = 0
+	elif spell == streak_spell and same(aimed, streak_target):
+		streak = mini(streak + 1, STREAK_LIMIT)
+	else:
+		streak_spell = spell
+		streak_target = aimed
+		streak = 1
+
+func worn_out(spell: String, aimed: Variant) -> bool:
+	return streak >= STREAK_LIMIT and spell == streak_spell and same(aimed, streak_target)
 
 func master() -> bool:
 	return (flags & CREATURE) == 0

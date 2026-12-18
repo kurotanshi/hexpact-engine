@@ -40,6 +40,10 @@ static func encode(s: State) -> Dictionary:
 			row.master_id = u.master_id
 		if not u.member_id.is_empty():
 			row.member_id = u.member_id
+		# #91: only the CPU reads the streak, so replay hashes leave it out.
+		if u.streak > 0:
+			var aimed: Variant = u.streak_target
+			row.streak = [u.streak_spell, [aimed.x,aimed.y] if aimed is Vector2i else aimed, u.streak]
 		data.units.append(row)
 	return data.duplicate(true)
 
@@ -54,6 +58,12 @@ static func pair(value: Variant) -> bool:
 
 static func point(pos: Variant, size: Vector2i, fields: int = 2) -> bool:
 	return pos is Array and pos.size() == fields and between(pos[0],0,size.x-1) and between(pos[1],0,size.y-1)
+
+static func valid_streak(streak: Variant, skills: Variant, size: Vector2i) -> bool:
+	if not streak is Array or streak.size() != 3 or not streak[0] is String or not streak[0] in skills:
+		return false
+	var aimed: Variant = streak[1]
+	return (aimed == null or (aimed is int and aimed >= 0) or point(aimed,size)) and between(streak[2],1,Unit.STREAK_LIMIT)
 
 static func valid_board(map: Dictionary) -> bool:
 	if map.get("lighting") not in ["outdoor","indoor_dim","indoor_bright","indoor_dark"]:
@@ -132,6 +142,8 @@ static func valid_unit(row: Dictionary, serial: int, size: Vector2i, sides: int 
 		return false
 	if row.has("member_id") and (serial<2 or not row.member_id is String or row.member_id.is_empty()):
 		return false
+	if row.has("streak") and not valid_streak(row.streak,row.skills,size):
+		return false
 	if serial < 2:
 		if row.side != serial or row.flags & Unit.CREATURE or not B.classes.has(row.id):
 			return false
@@ -197,6 +209,11 @@ static func decode(snapshot: Dictionary) -> State:
 		var u := Unit.new()
 		u.master_id = row.get("master_id","")
 		u.member_id = row.get("member_id","")
+		if row.has("streak"):
+			var aimed: Variant = row.streak[1]
+			u.streak_spell = row.streak[0]
+			u.streak_target = Vector2i(aimed[0],aimed[1]) if aimed is Array else aimed
+			u.streak = row.streak[2]
 		u.pos = Vector2i(row.pos[0],row.pos[1])
 		for key: String in UNIT_KEYS:
 			u.set(key,row[key])

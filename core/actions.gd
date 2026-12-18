@@ -133,6 +133,7 @@ static func _resolve(s: State, events: Array) -> void:
 	var target: Variant = action.target
 	var moved: bool = events[0].type == "move"
 	var gain: int = 0
+	var aimed: Variant = Unit.aim(s, target) if kind == "cast" else null
 	if kind == "summon":
 		s.mp[u.side] -= B.creatures[id].summon_mp
 		var summoned: Unit = s.create(u.side, id, target)
@@ -142,6 +143,7 @@ static func _resolve(s: State, events: Array) -> void:
 		s.mp[u.side] -= s.price(u.side, effect)
 		gain = Spells.resolve(s, u, effect, target, events)
 	Growth.award(u, gain, events)
+	u.record_cast(kind, id, aimed)
 	# D-2: only the actor's final tile triggers terrain effects.
 	if u.alive():
 		if s.board.crystal(u.pos):

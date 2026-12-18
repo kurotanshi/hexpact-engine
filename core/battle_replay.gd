@@ -24,6 +24,9 @@ static func state_hash(battle: Session) -> String:
 		return ""
 	# An active actor distinguishes waiting for a command from awaiting advance.
 	snapshot.actor = battle.actor.serial if battle.actor != null else -1
+	# #91: the CPU's cast streak is not part of the rules.
+	for row: Dictionary in snapshot.units:
+		row.erase("streak")
 	snapshot.board.owners.sort_custom(func(a: Array, b: Array) -> bool:
 		return a[1] < b[1] or (a[1] == b[1] and a[0] < b[0]))
 	return JSON.stringify(snapshot, "", true).sha256_text()
