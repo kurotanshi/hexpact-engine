@@ -68,6 +68,8 @@ static func _static_init() -> void:
 	terms.get_or_add("scenery",{"zh":"場景","en":"Scenery"})
 	terms.get_or_add("scenery_from_map",{"zh":"依地圖","en":"Map default"})
 	terms.get_or_add("select_scenery",{"zh":"選擇戰場場景","en":"Choose the battlefield scenery"})
+	terms.get_or_add("continue_story",{"zh":"繼續劇情","en":"Continue the story"})
+	terms.get_or_add("easier_retry",{"zh":"降低難度再戰","en":"Retry, easier"})
 	fill_languages(terms)
 	if not balance_error.is_empty():
 		push_error(balance_error)

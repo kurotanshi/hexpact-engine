@@ -19,12 +19,25 @@ const COMMANDS := {
 	"face":["who","to"], "act":["who","motion"], "emote":["who","icon"],
 	"summon":["who","by","at"], "dismiss":["who"], "sparkle":["at"], "shake":[],
 	"wait":["time"], "say":["line"], "tide":["level"], "wither":["at"], "filter":["to"],
-	"weather":["to"], "place":["id","image","at"], "slide":["id","to"], "remove":["id"],
+	"weather":["to"], "place":["id","image","at"], "slide":["id","to"], "remove":["id"], "focus":[],
 }
 const FILTERS: Array[String] = ["none","gray","sepia"]
 const WEATHER: Array[String] = ["none","rain","snow","fog"]
+# Depth of field for one shot (#80); the theme's cutscene_focus takes the same values.
+const FOCUS_MODES: Array[String] = ["cast","speaker","off"]
+# How an indoor map looks in one phase (#84), by the period it shows. The
+# battle keeps the period its lighting sets.
+const INDOOR := {"indoor_dim":0,"indoor_bright":1,"indoor_dark":2}
+const LIGHTS := {"dusk":0,"day":1,"night":2}
 const ON_STAGE: Array[String] = ["walk","leave","face","act","emote","dismiss"]
 const NONE := Vector2i(-1,-1)
+
+# The fixed period a phase lights the board with: its "light" on an indoor
+# map, else the map's own indoor lighting, else -1 (the clock decides).
+static func fixed_period(scene: Dictionary, board: Board) -> int:
+	if not INDOOR.has(board.lighting):
+		return -1
+	return LIGHTS.get(scene.get("light"),INDOOR[board.lighting])
 
 static func read(stage_id: String, phase: String) -> Dictionary:
 	var data: Variant = Pack.json_at(Pack.resolve("scenes/%s.json" % stage_id))
@@ -105,6 +118,11 @@ static func check(scene: Dictionary, lines: Array, board: Board, characters: Dic
 		var size := StageObject.count(entry.get("cells",1))
 		var toward := StageObject.facing_to(cell(entry.at),StageObject.cell(entry.get("face")))
 		things[entry.id] = {"cells":size,"facing":toward,"middle":StageObject.span(cell(entry.at),size,toward)[size/2]}
+	if scene.has("light"):
+		if not scene.light is String or not LIGHTS.has(scene.light):
+			errors.append("light is dusk, day or night")
+		elif not INDOOR.has(board.lighting):
+			errors.append("light is only for indoor maps; outdoors the clock sets the light")
 	var expected := 0
 	var beats: Array = scene.get("beats",[])
 	for i: int in beats.size():
@@ -211,6 +229,22 @@ static func check(scene: Dictionary, lines: Array, board: Board, characters: Dic
 			"remove":
 				if not things.erase(str(beat.id)):
 					errors.append(tag+": %s is not placed" % beat.id)
+			"focus":
+				if not beat.has("mode") and not beat.has("on"):
+					errors.append(tag+": focus needs mode or on")
+				if beat.has("mode") and (not beat.mode is String or beat.mode not in FOCUS_MODES):
+					errors.append(tag+": mode is cast, speaker or off")
+				if beat.has("on"):
+					if not beat.on is Array or beat.on.is_empty():
+						errors.append(tag+": on lists the names to keep sharp")
+					else:
+						for name: Variant in beat.on:
+							if not name is String or not (here.has(name) or things.has(name) or floats(here,name)):
+								errors.append(tag+": %s is not on stage" % name)
+					if beat.get("mode")=="off":
+						errors.append(tag+": on needs depth of field, not mode off")
+				if not amount(beat.get("time",0.6),INF):
+					errors.append(tag+": time must be a number from 0")
 			"weather":
 				if not beat.to is String or beat.to not in WEATHER:
 					errors.append(tag+": weather goes to none, rain, snow or fog")

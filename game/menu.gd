@@ -73,7 +73,10 @@ func reset() -> void:
 		log_box.add_theme_color_override("default_color",c("paper"))
 		log_box.add_theme_font_size_override("normal_font_size",19)
 		for line: Dictionary in game.lines.slice(0,game.index+1):
-			log_box.text += speaker(line)+"\n"+line.text+"\n\n"
+			log_box.text += speaker(line)+"\n"+line.text+"\n"
+			if line.has("picked"):
+				log_box.text += "› "+line.picked+"\n"
+			log_box.text += "\n"
 		log_box.scroll_following = true
 		add_child(log_box)
 		log_box.scroll_to_line.call_deferred(log_box.get_line_count()-1)
@@ -386,11 +389,12 @@ func stages() -> void:
 		txt(stage.name[lang],192,256,704,30,"accent",true,"display")
 		txt(player.name[lang]+"    ×    "+opponent.name[lang],192,311,704,20,"paper",true)
 		txt(stage.victory_condition[lang],192,356,704,17,"mist",true)
-		button(t("retry" if defeat else "start"),376,489,336,60,game.dialogue.bind("pre"),true)
+		if defeat:
+			defeat_buttons()
+		else:
+			button(t("start"),376,489,336,60,game.dialogue.bind("pre"),true)
 		if not defeat and game.story.progress.next_id=="" and not game.story.open_endings().is_empty():
 			button(t("cleared"),732,489,240,60,game.stages)
-		if defeat:
-			button(t("back"),200,489,156,60,game.stages,false,true,"","",Style.terms.hotkeys.back)
 	var labels: PackedStringArray = []
 	for id: String in game.unlocked:
 		labels.append(creatures[id].name[lang])
@@ -402,6 +406,18 @@ func stages() -> void:
 		for item: Dictionary in game.acquired:
 			labels.append(item.name[lang])
 		txt(t("album")+"   ·   "+t("unlocked")+"   ·   "+"   /   ".join(labels),46,455,996,20,"move",true)
+
+# The defeat page's offers (#54), the first one highlighted, beside going back.
+func defeat_buttons() -> void:
+	button(t("back"),200,489,156,60,game.stages,false,true,"","",Style.terms.hotkeys.back)
+	var actions := {"continue":game.continue_lost,"retry":game.retry.bind(false),"easier":game.retry.bind(true)}
+	var labels := {"continue":"continue_story","retry":"retry","easier":"easier_retry"}
+	var offers := Campaign.defeat_offers(game.story.selected)
+	if offers.size()==1:
+		button(t(labels[offers[0]]),376,489,336,60,actions[offers[0]],true)
+		return
+	for i: int in offers.size():
+		button(t(labels[offers[i]]),376+i*228,489,212,60,actions[offers[i]],i==0)
 
 func turn_ending(step: int) -> void:
 	ending_index = clampi(ending_index+step,0,(game.story.open_endings().size()-1)/3*3)
@@ -446,7 +462,19 @@ func dialogue() -> void:
 	txt(speaker(line),46,-1,362,21,"accent",true,"display")
 	paragraph(line.text,46,46,1036,4,22)
 	txt("%02d  /  %02d"%[game.index+1,game.lines.size()],50,183,200,15,"mist")
-	button(t("next")+"   ›",872,160,214,46,game.advance,true,true,"","",Style.terms.hotkeys.next)
+	var choosing := game.choosing()
+	button(t("next")+"   ›",872,160,214,46,game.advance,not choosing,not choosing,"","",Style.terms.hotkeys.next)
+	if choosing:
+		choice_buttons(line.choices)
+
+# A line's options (#81), stacked to the right of the portrait above the text
+# box. The highlighted one follows the keys or the controller; a click picks.
+func choice_buttons(choices: Array) -> void:
+	offset = Vector2.ZERO
+	var step := minf(56.0,188.0/choices.size())
+	for i: int in choices.size():
+		var focused: bool = i==game.choice_focus
+		button(choices[i].text,642,174+i*step,554,step-8,game.choose.bind(i),focused,true,"","",str(i+1) if i<9 else "")
 
 func setting_keys() -> Array:
 	var keys: Array = SETTING_KEYS.duplicate()

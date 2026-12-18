@@ -803,6 +803,14 @@
     "zh": "再戰",
     "en": "Retry"
   },
+  "continue_story": {
+    "zh": "繼續劇情",
+    "en": "Continue the story"
+  },
+  "easier_retry": {
+    "zh": "降低難度再戰",
+    "en": "Retry, easier"
+  },
   "narrator": {
     "zh": "旁白",
     "en": "Narrator"

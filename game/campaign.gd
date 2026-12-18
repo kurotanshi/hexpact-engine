@@ -18,6 +18,17 @@ var selected: int = 0
 # The story as it will stand once a first win completes, so the post dialogue
 # already sees that win's outcome and sets (#61). Empty otherwise.
 var outlook: Dictionary = {}
+# Dialogue choices made in this attempt at the selected stage (#81): those in
+# the pre dialogue count once the stage is first won, those after it (post,
+# defeat, post_defeat) at once. Lines after a choice already see both.
+var chosen_before: Array = []
+var chosen_after: Array = []
+# Whether this attempt uses the stage's on_defeat.easier adjustments (#54).
+var easier := false
+
+# A stage's optional on_defeat (#54). Without it a loss means a retry, as before.
+const DEFEAT_KEYS := ["continue","must_lose","retry","easier","sets","unlock_creatures","collectibles"]
+const ADJUSTMENTS := ["player_adjustment","opponent_adjustment"]
 
 static func read_stages() -> Array:
 	var data: Variant = Style.Pack.json_at(Style.Pack.resolve("campaign.json"))
@@ -106,16 +117,79 @@ static func gate_error(entry: Variant) -> String:
 	return ""
 
 func allows(entry: Variant) -> bool:
-	return not entry is Dictionary or not entry.has("requires") or holds(entry.requires,progress if outlook.is_empty() else outlook)
+	return not entry is Dictionary or not entry.has("requires") or holds(entry.requires,view())
+
+# The story as lines see it now: the foreseen win, else the save, with the
+# choices made so far in this attempt.
+func view() -> Dictionary:
+	var state := progress if outlook.is_empty() else outlook
+	var later := chosen_after if not outlook.is_empty() else chosen_before+chosen_after
+	if later.is_empty():
+		return state
+	state = state.duplicate(true)
+	apply(state,later)
+	return state
+
+# A line's choices (#81): two or more is not required, but at least one must
+# show whatever the flags say, so one option needs no requires.
+static func choices_error(choices: Variant) -> String:
+	if not choices is Array or choices.is_empty():
+		return " must be a nonempty array"
+	var open := false
+	for choice: Variant in choices:
+		if not choice is Dictionary or not translated(choice.get("text")):
+			return " need text in zh and en"
+		var problem := gate_error(choice)
+		if not problem.is_empty():
+			return " requires"+problem
+		if choice.has("sets"):
+			problem = sets_error(choice.sets)
+			if not problem.is_empty():
+				return " sets"+problem
+		open = open or not choice.has("requires")
+	if not open:
+		return " need one option without requires"
+	return ""
+
+# The options a choice line shows now, in its order, with their text in lang.
+func options(entry: Dictionary, lang: String) -> Array[Dictionary]:
+	var shown: Array[Dictionary] = []
+	var choices: Variant = entry.get("choices",[])
+	for choice: Variant in (choices if choices is Array else []):
+		choice = B.integers(choice)
+		if choice is Dictionary and choice.get("text") is Dictionary and allows(choice):
+			var words: Variant = choice.text.get(lang,choice.text.get("en"))
+			shown.append({"text":substitute(str(words)),"sets":choice.get("sets",[])})
+	return shown
+
+# Keeps a picked option's sets for this attempt.
+func choose(phase: String, effects: Array) -> void:
+	if phase=="pre":
+		chosen_before.append_array(effects)
+	else:
+		chosen_after.append_array(effects)
+
+func forget_choices() -> void:
+	chosen_before.clear()
+	chosen_after.clear()
+
+# The dialogue phases around a battle. post_defeat plays when a loss moves the
+# story on (#54).
+const PHASES := ["pre","post","defeat","post_defeat"]
 
 # Requires and sets in a stage's dialogue file and map, checked at startup.
 static func stage_story_error(stage: Dictionary) -> String:
 	var talk: Dictionary = Style.Pack.dictionary("dialogue/%s.json" % stage.id)
-	for phase: String in ["pre","post","defeat"]:
+	for phase: String in PHASES:
 		for line: Variant in talk.get(phase,[]):
-			var problem := gate_error(B.integers(line))
+			line = B.integers(line)
+			var problem := gate_error(line)
 			if not problem.is_empty():
 				return "dialogue/%s.json %s requires%s" % [stage.id,phase,problem]
+			if line is Dictionary and line.has("choices"):
+				problem = choices_error(line.choices)
+				if not problem.is_empty():
+					return "dialogue/%s.json %s choices%s" % [stage.id,phase,problem]
 	var battle: Variant = talk.get("battle",[])
 	for entry: Variant in (battle if battle is Array else []):
 		entry = B.integers(entry)
@@ -132,6 +206,8 @@ static func stage_story_error(stage: Dictionary) -> String:
 			problem = gate_error(line)
 			if not problem.is_empty():
 				return "dialogue/%s.json battle %s requires%s" % [stage.id,str(entry.get("id")),problem]
+			if line is Dictionary and line.has("choices"):
+				return "dialogue/%s.json battle %s: choices are only for pre, post, defeat and post_defeat dialogue" % [stage.id,str(entry.get("id"))]
 	var board: Variant = B.integers(Style.Pack.json_at(Style.Pack.resolve("maps/%s.json" % stage.id)))
 	if board is Dictionary and board.get("third_parties") is Array:
 		for team: Variant in board.third_parties:
@@ -192,6 +268,89 @@ static func adjustment_error(stage: Dictionary) -> String:
 				return "%s.%s must be an integer from 0 to 39" % [stage.id,key]
 	return ""
 
+static func collectible_error(item: Variant) -> String:
+	if not item is Dictionary or not B.creatures.has(item.get("creature")):
+		return "collectibles requires a unique creature ID"
+	if not translated(item.get("name")) or not translated(item.get("description")):
+		return "collectibles requires translated name and description"
+	if not item.get("image") is String or item.image.ends_with(".json") or Style.Pack.asset("ui",item.image).is_empty():
+		return "collectibles image missing"
+	return ""
+
+# on_defeat (#54): continue moves the story on after a loss, with its own sets
+# and rewards, which are empty unless the stage names them. must_lose plays a
+# win the same way. retry and easier choose the offers on the defeat page.
+static func on_defeat_error(stage: Dictionary) -> String:
+	var rules: Variant = stage.get("on_defeat",{})
+	if not rules is Dictionary:
+		return " must be an object"
+	for key: Variant in rules:
+		if key not in DEFEAT_KEYS:
+			return " has an unknown key "+str(key)
+	for key: String in ["continue","must_lose","retry"]:
+		if rules.has(key) and not rules[key] is bool:
+			return "."+key+" must be true or false"
+	var moves_on: bool = rules.get("continue",false)
+	if rules.get("must_lose",false) and not moves_on:
+		return ".must_lose needs continue"
+	for key: String in ["sets","unlock_creatures","collectibles"]:
+		if rules.has(key) and not moves_on:
+			return "."+key+" needs continue"
+	if rules.has("sets") and not sets_error(rules.sets).is_empty():
+		return ".sets"+sets_error(rules.sets)
+	if rules.has("unlock_creatures"):
+		var error := B.roster_error(rules.unlock_creatures)
+		if not error.is_empty():
+			return ".unlock_creatures "+error
+	if not rules.get("collectibles",[]) is Array:
+		return ".collectibles must be an array"
+	for item: Variant in rules.get("collectibles",[]):
+		var error := collectible_error(item)
+		if not error.is_empty():
+			return "."+error
+	if rules.has("easier"):
+		var easier_rules: Variant = B.integers(rules.easier)
+		if not easier_rules is Dictionary or easier_rules.is_empty():
+			return ".easier must name player_adjustment or opponent_adjustment"
+		for key: Variant in easier_rules:
+			if key not in ADJUSTMENTS:
+				return ".easier has an unknown key "+str(key)
+			if not easier_rules[key] is int or B.adjustment(easier_rules[key])<0:
+				return ".easier.%s must be an integer from 0 to 39" % key
+	return ""
+
+static func defeat_rules(index: int) -> Dictionary:
+	return stages[index].get("on_defeat",{})
+
+# Whether a loss here moves the story on.
+static func continues(index: int) -> bool:
+	return defeat_rules(index).get("continue",false)
+
+# Whether a win here plays as the scripted loss (#54).
+static func must_lose(index: int) -> bool:
+	return defeat_rules(index).get("must_lose",false)
+
+# What the defeat page offers besides going back: retry and easier, and
+# continue on a stage whose loss moves on. Retry is offered by default only
+# where the loss does not move on, as before.
+static func defeat_offers(index: int) -> Array[String]:
+	var rules := defeat_rules(index)
+	var offers: Array[String] = []
+	if continues(index):
+		offers.append("continue")
+	if rules.get("retry",not continues(index)):
+		offers.append("retry")
+	if rules.has("easier"):
+		offers.append("easier")
+	return offers
+
+# A side's adjustment in this attempt: easier's, when chosen, else the stage's.
+func adjustment(stage: Dictionary, key: String) -> int:
+	var rules: Dictionary = B.integers(stage.get("on_defeat",{}).get("easier",{}))
+	if easier and rules.has(key):
+		return rules[key]
+	return int(stage.get(key,B.tuning.adjustment))
+
 static func translated(value: Variant) -> bool:
 	for lang: String in ["zh","en"]:
 		if not value is Dictionary or not value.get(lang) is String or value[lang].strip_edges().is_empty():
@@ -239,6 +398,9 @@ static func validation_error() -> String:
 		var on_win: Variant = stage.get("on_win",{})
 		if not on_win is Dictionary or (on_win.has("sets") and not sets_error(on_win.sets).is_empty()):
 			return path+"on_win.sets"+(sets_error(on_win.sets) if on_win is Dictionary else " must be in an object")
+		var defeat_problem := on_defeat_error(stage)
+		if not defeat_problem.is_empty():
+			return path+"on_defeat"+defeat_problem
 		if not stage.get("dialogue_background","") is String:
 			return path+"dialogue_background must name a UI picture"
 		for key: String in ["reinforcements","collectibles","endings"]:
@@ -253,13 +415,20 @@ static func validation_error() -> String:
 		if not features is Dictionary or not features.get("lighting","") is String or not features.get("start_time","") is String or not features.get("day_cycle_hours",24) is int:
 			return path+"map_features invalid lighting, start_time or day_cycle_hours"
 		for item: Variant in stage.get("collectibles",[]):
-			if not item is Dictionary or not B.creatures.has(item.get("creature")) or items.has(item.creature):
-				return path+"collectibles requires a unique creature ID"
-			if not translated(item.get("name")) or not translated(item.get("description")):
-				return path+"collectibles requires translated name and description"
-			if not item.get("image") is String or item.image.ends_with(".json") or Style.Pack.asset("ui",item.image).is_empty():
-				return path+"collectibles image missing"
-			items[item.creature] = true
+			var item_problem := collectible_error(item)
+			if item_problem.is_empty() and items.has(item.creature):
+				item_problem = "collectibles requires a unique creature ID"
+			if not item_problem.is_empty():
+				return path+item_problem
+			items[item.creature] = stage.id
+		# A loss may give the same item as this stage's win, but no other stage's.
+		var lost_items := {}
+		for item: Dictionary in stage.get("on_defeat",{}).get("collectibles",[]):
+			if lost_items.has(item.creature) or items.get(item.creature,stage.id)!=stage.id:
+				return path+"on_defeat.collectibles requires a unique creature ID"
+			lost_items[item.creature] = true
+		for id: String in lost_items:
+			items[id] = stage.id
 		var choices := {}
 		for ending: Variant in stage.get("endings",[]):
 			if i!=stages.size()-1:
@@ -337,31 +506,44 @@ func select(index: int) -> bool:
 func first_clear(index: int) -> bool:
 	return index>=0 and index<stages.size() and stages[index].id==progress.next_id
 
-# A win's outcome, its stage's on_win.sets, then the sets of its battle dialogue.
-static func settle(state: Dictionary, index: int, battle_effects: Array) -> void:
-	state.get_or_add("outcomes",{})[stages[index].id] = "won"
-	apply(state,stages[index].get("on_win",{}).get("sets",[]))
+# A clear's outcome, its stage's on_win.sets (on_defeat.sets for a loss that
+# moves on), the pre dialogue's choices, then the sets of its battle dialogue,
+# in the order they happened.
+static func settle(state: Dictionary, index: int, battle_effects: Array, before: Array = [], lost: bool = false) -> void:
+	state.get_or_add("outcomes",{})[stages[index].id] = "lost" if lost else "won"
+	apply(state,stages[index].get("on_defeat" if lost else "on_win",{}).get("sets",[]))
+	apply(state,before)
 	apply(state,battle_effects)
 
-# Called when a stage is won, before its post dialogue. A replay foresees nothing.
-func foresee(index: int, battle_effects: Array) -> void:
+# Called when a stage is won, or lost where the loss moves on, before the lines
+# after it. A replay foresees nothing.
+func foresee(index: int, battle_effects: Array, lost: bool = false) -> void:
 	outlook = {}
 	if first_clear(index):
 		outlook = progress.duplicate(true)
-		settle(outlook,index,battle_effects)
+		settle(outlook,index,battle_effects,chosen_before,lost)
+
+# The creatures and collectibles a first clear gives: on_defeat's for a loss.
+static func rewards(index: int, lost: bool) -> Dictionary:
+	return defeat_rules(index) if lost else stages[index]
 
 # Only the first clear counts: a replay changes no flags or outcomes.
-# battle_effects are the sets of the battle dialogue that played in this win.
-func complete(index: int, battle_effects: Array = []) -> Array:
+# battle_effects are the sets of the battle dialogue that played in this battle.
+func complete(index: int, battle_effects: Array = [], lost: bool = false) -> Array:
 	var added: Array = []
 	outlook = {}
+	easier = false
+	var before := chosen_before.duplicate()
+	var after := chosen_after.duplicate()
+	forget_choices()
 	if not first_clear(index):
 		return added
-	for id: String in stages[index].unlock_creatures:
+	for id: String in rewards(index,lost).get("unlock_creatures",[]):
 		if id not in progress.unlocked:
 			progress.unlocked.append(id)
 			added.append(id)
-	settle(progress,index,battle_effects)
+	settle(progress,index,battle_effects,before,lost)
+	apply(progress,after)
 	progress.cleared_ids.append(stages[index].id)
 	progress.cleared = progress.cleared_ids.size()
 	progress.next_id = next_id(progress)
@@ -371,8 +553,10 @@ func complete(index: int, battle_effects: Array = []) -> Array:
 func collection() -> Array[Dictionary]:
 	var items: Array[Dictionary] = []
 	for id: String in progress.cleared_ids:
-		var stage: Dictionary = stages[stage_index(id)]
-		for item: Dictionary in stage.get("collectibles",[]):
+		var index := stage_index(id)
+		var stage: Dictionary = stages[index]
+		var lost: bool = progress.get("outcomes",{}).get(id)=="lost"
+		for item: Dictionary in rewards(index,lost).get("collectibles",[]):
 			items.append(item.merged({"stage":stage.name},true))
 	return items
 
@@ -500,9 +684,10 @@ func dialogue(index: int) -> Dictionary:
 	return Style.Pack.dictionary("dialogue/%s.json" % stages[index].id)
 
 # Lines whose requires fail are left out unless gated is false.
-func localized(entries: Array, lang: String, gated: bool = true) -> Array[Dictionary]:
+func localized(entries: Array, lang: String, gated: bool = true, choosing: bool = false, from: int = 0) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
-	for entry: Variant in entries:
+	for i: int in entries.size():
+		var entry: Variant = entries[i]
 		if not entry is Dictionary or not entry.get("speaker") is String or not entry.get("text") is Dictionary:
 			continue
 		if gated and not allows(B.integers(entry)):
@@ -514,13 +699,23 @@ func localized(entries: Array, lang: String, gated: bool = true) -> Array[Dictio
 				row.speaker_alias = entry.speaker_alias
 			if entry.has("portrait"):
 				row.portrait = entry.portrait
+			if choosing and entry.has("choices"):
+				var shown := options(B.integers(entry),lang)
+				if not shown.is_empty():
+					row.choices = shown
+			row.source = i+from
 			result.append(row)
 	return result
 
-func lines(index: int, phase: String, lang: String) -> Array[Dictionary]:
-	var result := localized(dialogue(index).get(phase,[]),lang)
+# A phase's lines from its from-th entry on, with their choices (#81).
+func lines(index: int, phase: String, lang: String, from: int = 0) -> Array[Dictionary]:
+	var entries: Array = dialogue(index).get(phase,[])
+	var result := localized(entries.slice(from),lang,true,true,from)
+	if from>0:
+		return result
 	if result.is_empty():
-		result.append({"speaker":"hero","text":substitute(Style.terms[phase][lang])})
+		var key := "defeat" if phase=="post_defeat" else phase
+		result.append({"speaker":"hero","text":substitute(Style.terms[key][lang])})
 	return result
 
 func substitute(line: String) -> String:

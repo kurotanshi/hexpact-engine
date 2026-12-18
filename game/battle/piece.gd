@@ -574,7 +574,7 @@ func set_lamp(light: Vector3) -> void:
 	body.set_shader_parameter("lamp",light)
 
 func load_turn_art(id: String) -> void:
-	var art := Style.art(id+"_turn","sprites")
+	var art := Style.own_art(id+"_turn","sprites")
 	if not art:
 		return
 	var image := art.get_image()

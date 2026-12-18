@@ -218,9 +218,9 @@ func setup() -> bool:
 		if stage.get("player_master","hero")!="hero":
 			allies = stage.get("player_creatures",allies)
 		players.append({"id":names[0].class_id,"species":allies,
-			"adjustment":int(stage.get("player_adjustment",B.tuning.adjustment))})
+			"adjustment":campaign.adjustment(stage,"player_adjustment")})
 		players.append({"id":names[1].class_id,"species":stage.get("opponent_creatures",names[1].creatures),
-			"adjustment":int(stage.get("opponent_adjustment",B.tuning.adjustment))})
+			"adjustment":campaign.adjustment(stage,"opponent_adjustment")})
 		for side: int in 2:
 			if B.added_master(names[side].id):
 				players[side].master_id = names[side].id

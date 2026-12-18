@@ -5,6 +5,8 @@ static var config: Dictionary = Pack.config
 static var terms: Dictionary = Pack.terms
 static var margins: Dictionary = frame_margins()
 static var textures: Dictionary = {}
+# Keys in textures that hold a stand-in, not a picture of the theme.
+static var stand_ins: Dictionary = {}
 static var fonts: Dictionary = {}
 static var colors: Dictionary = {}
 const ELEMENTS := ["neutral","earth","water","fire","sky"]
@@ -403,7 +405,19 @@ static func art(id: String, group: String = "ui") -> Texture2D:
 				textures[key] = token(0)
 			elif group=="ui" and id.begins_with("glyph_"):
 				textures[key] = token(-1)
+			if textures[key]:
+				stand_ins[key] = true
 	return textures[key]
+
+# The theme's own picture, or null: never the stand-in art() draws for a
+# missing guide sprite, portrait or glyph (#82).
+static func own_art(id: String, group: String = "ui") -> Texture2D:
+	var key := group+"/"+id
+	if textures.has(key):
+		return null if stand_ins.has(key) else textures[key]
+	if Pack.asset(group,id).is_empty():
+		return null
+	return art(id,group)
 
 static func icon(id: String) -> Texture2D:
 	var tex := art("icon_"+id)

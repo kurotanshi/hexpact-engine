@@ -50,6 +50,27 @@ func test_object_problems() -> bool:
 	var kept := StageObject.read(map).map(func(e: Dictionary) -> String: return e.id)
 	return kept==["cart","gate"] and StageObject.read(battle().board).is_empty() and map.clone().objects==map.objects
 
+# "scale" draws an object taller (or smaller) without spanning more cells (#83).
+func test_object_scale() -> bool:
+	var board := battle().board
+	var plain := StageObject.new()
+	plain.setup(board,{"id":"loco","image":IMAGE,"at":[1,1],"cells":2},0)
+	var tall := StageObject.new()
+	tall.setup(board,{"id":"loco","image":IMAGE,"at":[1,1],"cells":2,"scale":2.5},0)
+	var drawn: bool = is_equal_approx(tall.pixel_size*tall.texture.get_width(),StageObject.WIDTH*2*2.5)
+	# Same cells, same feet, same mirroring toward the left.
+	tall.turn_to(1)
+	plain.turn_to(1)
+	var stands: bool = tall.position.is_equal_approx(plain.position) and tall.offset==plain.offset and tall.cover(tall.at)==plain.cover(plain.at)
+	var mirrored: bool = tall.flip_h and tall.flip_h==plain.flip_h
+	plain.free()
+	tall.free()
+	var good := {"id":"loco","image":IMAGE,"at":[1,1]}
+	assert(StageObject.problem(board,good.merged({"scale":0.5}),Grid.NONE)=="" and StageObject.problem(board,good.merged({"scale":3}),Grid.NONE)=="")
+	for bad: Variant in [0.2,4,"2",true,null]:
+		assert(StageObject.problem(board,good.merged({"scale":bad}),Grid.NONE)!="",str(bad))
+	return drawn and stands and mirrored
+
 func test_cutscene_objects() -> bool:
 	var root := (Engine.get_main_loop() as SceneTree).root
 	var scene := Cutscene.new()

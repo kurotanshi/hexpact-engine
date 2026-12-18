@@ -42,11 +42,13 @@ COMMANDS = {
     "face": ["who", "to"], "act": ["who", "motion"], "emote": ["who", "icon"],
     "summon": ["who", "by", "at"], "dismiss": ["who"], "sparkle": ["at"], "shake": [],
     "wait": ["time"], "say": ["line"], "tide": ["level"], "wither": ["at"], "filter": ["to"],
-    "weather": ["to"], "place": ["id", "image", "at"], "slide": ["id", "to"], "remove": ["id"],
+    "weather": ["to"], "place": ["id", "image", "at"], "slide": ["id", "to"], "remove": ["id"], "focus": [],
 }
 FILTERS = {"none": "原色", "gray": "灰階", "sepia": "泛黃"}
+LIGHTS = {"dusk": "黃昏", "day": "白天", "night": "夜晚"}
+FOCUS_MODES = {"cast": "焦點回到全體角色", "speaker": "焦點只留在說話的人", "off": "景深關閉，整個畫面清楚"}
 WEATHER = {"none": "放晴", "rain": "下起雨來", "snow": "飄起雪來", "fog": "起了霧"}
-PHASES = {"pre": "戰前", "post": "戰後", "defeat": "敗北"}
+PHASES = {"pre": "戰前", "post": "戰後", "defeat": "敗北", "post_defeat": "敗北後劇情繼續"}
 STORY = theme_pack.content(PACK, "story.json") if theme_pack.resolve(PACK, "story.json").is_file() else {}
 OUTCOMES = ("won", "lost")
 
@@ -78,6 +80,12 @@ class Board:
         self.starts = [tuple(p) for p in data["starts"]]
         self.name = data.get("name_zh", stage_id)
         self.start_time = data.get("start_time", "")
+        self.lighting = data.get("lighting", "")
+        if self.stage.get("id", stage_id) != stage_id:
+            # On a fallback map the stage's map_features set the lighting, as Campaign.board_for does.
+            features = self.stage.get("map_features", {})
+            lighting = features.get("lighting", "outdoor") if isinstance(features, dict) else "outdoor"
+            self.lighting = lighting if isinstance(lighting, str) and lighting.startswith("indoor_") else "outdoor"
         # Placed units that dialogue conditions and cameras can name.
         self.placed = [u["id"] for u in data.get("units", []) if isinstance(u, dict) and isinstance(u.get("id"), str)]
         # Named third-party units stand for a character ("as"), which triggers can name too.
@@ -181,6 +189,9 @@ def object_problem(board, entry, goal):
         return f"cells must be a whole number from 1 to {MOST_CELLS}"
     if "face" in entry and (goal is None or not board.contains(goal)):
         return "face must be a cell on the board or someone on stage"
+    scale = entry.get("scale", 1)
+    if not isinstance(scale, (int, float)) or isinstance(scale, bool) or not 0.5 <= scale <= 3:
+        return "scale must be a number from 0.5 to 3"
     if not all(board.contains(p) for p in span(a, size, facing_to(a, goal))):
         return "the object does not fit on the board"
     return ""
@@ -339,6 +350,25 @@ def sets_errors(effects, tag, flags):
     return errors
 
 
+def choices_errors(choices, tag, flags, stage_ids):
+    """Mirrors Campaign.choices_error (#81)."""
+    if not isinstance(choices, list) or not choices:
+        return [f"{tag}: choices must be a nonempty array"]
+    errors = []
+    for k, choice in enumerate(choices):
+        label = f"{tag}.choices[{k}]"
+        text = choice.get("text") if isinstance(choice, dict) else None
+        if not isinstance(text, dict) or not all(isinstance(text.get(lang), str) and text[lang].strip() for lang in ("zh", "en")):
+            errors.append(f"{label}: needs text in zh and en")
+            continue
+        errors.extend(gate_errors(choice, label, flags, stage_ids))
+        if "sets" in choice:
+            errors.extend(sets_errors(choice["sets"], label, flags))
+    if not errors and all("requires" in choice for choice in choices):
+        errors.append(f"{tag}: choices need one option without requires")
+    return errors
+
+
 def gate_errors(entry, tag, flags, stage_ids):
     if isinstance(entry, dict) and "requires" in entry:
         return condition_errors(entry["requires"], f"{tag}.requires", flags, stage_ids)
@@ -356,6 +386,11 @@ def story_errors(flags, stage_ids):
             errors.append(f"{tag}.on_win: expected an object")
         elif "sets" in on_win:
             errors.extend(sets_errors(on_win["sets"], f"{tag}.on_win", flags))
+        on_defeat = stage.get("on_defeat", {})
+        if not isinstance(on_defeat, dict):
+            errors.append(f"{tag}.on_defeat: expected an object")
+        elif "sets" in on_defeat:
+            errors.extend(sets_errors(on_defeat["sets"], f"{tag}.on_defeat", flags))
         for ending in stage.get("endings", []) if isinstance(stage.get("endings", []), list) else []:
             errors.extend(gate_errors(ending, f"{tag}.endings {ending.get('id') if isinstance(ending, dict) else ending}", flags, stage_ids))
         file = f"dialogue/{stage['id']}.json"
@@ -364,6 +399,8 @@ def story_errors(flags, stage_ids):
             for phase in PHASES:
                 for j, line in enumerate(talk.get(phase, []) if isinstance(talk.get(phase, []), list) else []):
                     errors.extend(gate_errors(line, f"{file} {phase}[{j}]", flags, stage_ids))
+                    if isinstance(line, dict) and "choices" in line:
+                        errors.extend(choices_errors(line["choices"], f"{file} {phase}[{j}]", flags, stage_ids))
             battle = talk.get("battle", [])
             for i, entry in enumerate(battle if isinstance(battle, list) else []):
                 label = f"{file} battle[{i}]"
@@ -373,6 +410,8 @@ def story_errors(flags, stage_ids):
                 lines = entry.get("lines", []) if isinstance(entry, dict) else []
                 for j, line in enumerate(lines if isinstance(lines, list) else []):
                     errors.extend(gate_errors(line, f"{label}.lines[{j}]", flags, stage_ids))
+                    if isinstance(line, dict) and "choices" in line:
+                        errors.append(f"{label}.lines[{j}]: choices are only for pre, post, defeat and post_defeat dialogue")
         board = theme_pack.resolve(PACK, f"maps/{stage['id']}.json")
         if board.is_file():
             teams = json.loads(board.read_text(encoding="utf-8")).get("third_parties", [])
@@ -407,6 +446,12 @@ def check(scene, lines, board):
             errors.append(f"cast {actor}: bad position {entry.get('at')}")
         else:
             here[actor] = p
+
+    if "light" in scene:
+        if not isinstance(scene["light"], str) or scene["light"] not in LIGHTS:
+            errors.append("light is dusk, day or night")
+        elif getattr(board, "lighting", "") not in ("indoor_dim", "indoor_bright", "indoor_dark"):
+            errors.append("light is only for indoor maps; outdoors the clock sets the light")
 
     things = {name: dict(entry) for name, entry in board.objects.items()}
 
@@ -547,6 +592,22 @@ def check(scene, lines, board):
         elif kind == "remove":
             if things.pop(beat["id"], None) is None:
                 errors.append(f"{tag}: {beat['id']} is not placed")
+        elif kind == "focus":
+            if "mode" not in beat and "on" not in beat:
+                errors.append(f"{tag}: focus needs mode or on")
+            if "mode" in beat and (not isinstance(beat["mode"], str) or beat["mode"] not in FOCUS_MODES):
+                errors.append(f"{tag}: mode is cast, speaker or off")
+            if "on" in beat:
+                if not isinstance(beat["on"], list) or not beat["on"]:
+                    errors.append(f"{tag}: on lists the names to keep sharp")
+                else:
+                    for name in beat["on"]:
+                        if not isinstance(name, str) or not (name in here or name in things or floats(here, name)):
+                            errors.append(f"{tag}: {name} is not on stage")
+                if beat.get("mode") == "off":
+                    errors.append(f"{tag}: on needs depth of field, not mode off")
+            if not amount(beat.get("time", 0.6), float("inf")):
+                errors.append(f"{tag}: time must be a number from 0")
         elif kind == "weather":
             if not isinstance(beat["to"], str) or beat["to"] not in WEATHER:
                 errors.append(f"{tag}: weather goes to none, rain, snow or fog")
@@ -644,6 +705,10 @@ def direction(beat, board):
         return f"「{beat['id']}」被移走。"
     if kind == "weather":
         return f"{'天氣' if beat['to'] == 'none' else ''}{WEATHER[beat['to']]}。"
+    if kind == "focus":
+        if "on" in beat:
+            return f"焦點對準{'、'.join(display(name) for name in beat['on'])}。"
+        return f"{FOCUS_MODES[beat['mode']]}。"
     return ""
 
 
@@ -658,7 +723,7 @@ def render(scripts):
         f"腳本格式：每關一個 `themes/{PACK.name}/scenes/stage_XX.json`，內含 `pre`（戰前）與 `post`（戰後）。"
         "每段有 `clock`（光線時刻）、`cast`（開場站位與朝向）與依序執行的 `beats`。"
         "指令有 fade、camera、enter、walk、leave、face、act（attack／cast／hit）、emote、summon、dismiss、"
-        "sparkle、shake、wait、say、tide、wither、filter（none／gray／sepia）、weather（none／rain／snow／fog）、place／slide／remove（場上物件）；`say` 以 `line` 序號引用對話檔，每句恰好用一次且照順序；"
+        "sparkle、shake、wait、say、tide、wither、filter（none／gray／sepia）、weather（none／rain／snow／fog）、place／slide／remove（場上物件）、focus（景深：mode cast／speaker／off，或用 on 指定保持清楚的角色與物件）；`say` 以 `line` 序號引用對話檔，每句恰好用一次且照順序；"
         f"加上 `nowait` 的指令和下一步同時進行。畫面轉暗時台詞照樣顯示在黑幕上，可用來交代換場。{ADVISOR}{presence}座標是地圖格位 [x, y]。",
         "",
     ]
@@ -675,7 +740,8 @@ def render(scripts):
             out.append(f"### {title}")
             out.append("")
             cast = "、".join(display(a) for a in scene.get("cast", {})) or "無"
-            out.append(f"場景：{board.name}　時刻 {clock}　開場在場：{cast}")
+            shown = f"（室內光線：{LIGHTS[scene['light']]}）" if scene.get("light") in LIGHTS else ""
+            out.append(f"場景：{board.name}　時刻 {clock}{shown}　開場在場：{cast}")
             out.append("")
             if scene.get("note"):
                 out.append(scene["note"])

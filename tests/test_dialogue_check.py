@@ -74,6 +74,20 @@ class DialogueCheckTest(unittest.TestCase):
             with self.subTest(beat=beat):
                 self.assertTrue(scenes.check({"beats": [beat]}, [], self.board))
 
+    def test_focus_command(self):
+        image = "art/portraits/master_00.png"
+        place = {"do": "place", "id": "train", "image": image, "at": [2, 3], "cells": 2}
+        beats = [place, {"do": "focus", "mode": "off"}, {"do": "focus", "mode": "speaker", "time": 0.6},
+                 {"do": "focus", "on": ["hero", "train"]}, {"do": "focus", "mode": "cast", "on": ["train"], "time": 0}]
+        scene = {"cast": {"hero": {"at": [1, 1]}}, "beats": beats}
+        self.assertEqual(scenes.check(scene, [], self.board), [])
+        self.assertIn("焦點對準", scenes.direction(beats[3], self.board))
+        for beat in ({"do": "focus"}, {"do": "focus", "mode": "blurry"}, {"do": "focus", "on": []},
+                     {"do": "focus", "on": ["nobody"]}, {"do": "focus", "mode": "off", "on": ["hero"]},
+                     {"do": "focus", "mode": "cast", "time": -1}, {"do": "focus", "on": "hero"}):
+            with self.subTest(beat=beat):
+                self.assertTrue(scenes.check({"cast": {"hero": {"at": [1, 1]}}, "beats": [beat]}, [], self.board))
+
     def test_stage_objects(self):
         image = "art/portraits/master_00.png"
         scene = {"cast": {"hero": {"at": [1, 1]}}, "beats": [
@@ -106,6 +120,33 @@ class DialogueCheckTest(unittest.TestCase):
                      dict(placed)):
             with self.subTest(after_place=beat):
                 self.assertTrue(scenes.check({"beats": [placed, beat]}, [], self.board))
+
+    def test_indoor_phase_light(self):
+        self.board.lighting = "indoor_bright"
+        self.assertEqual(scenes.check({"light": "night"}, [], self.board), [])
+        self.assertTrue(scenes.check({"light": "midnight"}, [], self.board))
+        self.board.lighting = "outdoor"
+        self.assertTrue(scenes.check({"light": "night"}, [], self.board))
+
+    def test_fallback_map_lighting_follows_stage(self):
+        # On a fallback map the stage's map_features set indoor or outdoor, as Campaign.board_for does.
+        indoor = scenes.Board("ford", {"id": "extra", "map_features": {"lighting": "indoor_dim"}})
+        self.assertEqual(indoor.lighting, "indoor_dim")
+        self.assertEqual(scenes.check({"light": "night"}, [], indoor), [])
+        for features in ({}, {"lighting": "outdoor"}, {"lighting": "cave"}):
+            board = scenes.Board("ford", {"id": "extra", "map_features": features})
+            self.assertEqual(board.lighting, "outdoor", features)
+            self.assertTrue(scenes.check({"light": "night"}, [], board))
+
+    def test_object_scale(self):
+        image = "art/portraits/master_00.png"
+        for scale in (0.5, 1, 2.5, 3):
+            beat = {"do": "place", "id": "loco", "image": image, "at": [2, 3], "scale": scale}
+            self.assertEqual(scenes.check({"beats": [beat]}, [], self.board), [], scale)
+        for scale in (0.2, 4, "2", True, None):
+            beat = {"do": "place", "id": "loco", "image": image, "at": [2, 3], "scale": scale}
+            with self.subTest(scale=scale):
+                self.assertTrue(scenes.check({"beats": [beat]}, [], self.board))
 
     def test_map_objects_start_on_stage(self):
         board = scenes.Board("ford")
@@ -265,3 +306,24 @@ class StoryCheckTest(unittest.TestCase):
                     [{"flag": "xuzhou_lost", "to": "yes"}], [{"flag": "turns", "to": 1, "x": 0}]):
             with self.subTest(bad=bad):
                 self.assertTrue(scenes.sets_errors(bad, "t", self.FLAGS))
+
+    def test_on_defeat_sets(self):
+        # A loss that moves the story on (#54): its sets and its post_defeat lines are checked too.
+        stages = [{"id": "ford", "on_defeat": {"continue": True, "sets": [{"flag": "missing", "to": 1}]}},
+                  {"id": "pass", "on_defeat": "yes"}]
+        with patch.object(scenes, "STAGES", stages):
+            errors = scenes.story_errors(self.FLAGS, self.STAGES)
+        self.assertTrue(any("ford.on_defeat" in error for error in errors), errors)
+        self.assertTrue(any("pass.on_defeat" in error for error in errors), errors)
+        self.assertIn("post_defeat", scenes.PHASES)
+
+    def test_choices(self):
+        text = {"zh": "放他走", "en": "Let him go"}
+        good = [{"text": text, "sets": [{"flag": "xuzhou_lost", "to": True}]},
+                {"text": text, "requires": {"flag": "turns", "is": 1}}]
+        self.assertEqual(scenes.choices_errors(good, "t", self.FLAGS, self.STAGES), [])
+        for bad in ([], {"text": text}, [{"text": {"zh": "走"}}], [{"text": text, "sets": [{"flag": "missing", "to": 1}]}],
+                    [{"text": text, "sets": [{"flag": "turns", "to": "1"}]}],
+                    [{"text": text, "requires": {"flag": "turns", "is": 1}}]):
+            with self.subTest(bad=bad):
+                self.assertTrue(scenes.choices_errors(bad, "t", self.FLAGS, self.STAGES))
