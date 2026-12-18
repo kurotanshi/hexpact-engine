@@ -3,6 +3,7 @@ extends RefCounted
 const B = preload("balance.gd")
 const State = preload("battle_state.gd")
 const Unit = preload("unit.gd")
+const Objectives = preload("objectives.gd")
 
 static func delay(kind: String, moved: bool, speed: int) -> int:
 	# D-4
@@ -86,6 +87,11 @@ static func advance(s: State, minutes: int, events: Array, stop_at_turn: bool = 
 		for team: Dictionary in s.teams:
 			if team.arrival > s.clock:
 				step = mini(step, team.arrival - s.clock)
+		# #55: stop on the minute a time condition comes due.
+		if not s.board.objectives.is_empty():
+			var due: int = Objectives.deadline(s)
+			if due > s.clock:
+				step = mini(step, due - s.clock)
 		var old: int = s.period()
 		s.clock += step
 		minutes -= step
@@ -117,3 +123,5 @@ static func advance(s: State, minutes: int, events: Array, stop_at_turn: bool = 
 				settle(s, side, events)
 		if old != s.period():
 			events.append({"type":"period", "period":s.period()})
+		# Arrears and arrivals can meet a condition too (#55).
+		s.check_objectives(0, events)

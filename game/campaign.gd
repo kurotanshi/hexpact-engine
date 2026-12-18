@@ -3,6 +3,7 @@ extends RefCounted
 const B = preload("../core/balance.gd")
 const Board = preload("../core/battle_map.gd")
 const State = preload("../core/battle_state.gd")
+const Objectives = preload("../core/objectives.gd")
 const Style = preload("battle/skin.gd")
 static var maps: Array = Style.Pack.array("skirmish.json")
 static var stages: Array = read_stages()
@@ -287,6 +288,48 @@ static func named_teams_error(stage: Dictionary, parties: Array, size: Vector2i)
 				return "has more than %d named units on one side" % NAMED_LIMIT
 	return ""
 
+# A stage's own objectives as written, copied when they are an object; any
+# other value is left for Objectives.error to report (#55).
+static func stage_objectives(stage: Dictionary) -> Variant:
+	var value: Variant = stage.get("objectives")
+	return B.integers(value.duplicate(true)) if value is Dictionary else value
+
+# A map file's objectives as written, in a one-item array, or [] without the
+# key. Board.read drops a value that is no object, so the check reads the file.
+static func map_objectives(path: String) -> Array:
+	var raw: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if not raw is Dictionary or not raw.has("objectives"):
+		return []
+	return [B.integers(raw.objectives) if raw.objectives is Dictionary else raw.objectives]
+
+# The stage's objectives, or its map's (#55), checked against the map with
+# every third-party team. A condition's text needs zh and en like other names.
+static func objectives_error(stage: Dictionary, index: int) -> String:
+	if maps.is_empty():
+		return ""
+	var fallback: String = maps[index%maps.size()]
+	var board := board_for(stage,fallback)
+	var ids := Board.ids_error(board.placements,board.parties)
+	if not ids.is_empty():
+		return "map "+ids
+	var value: Variant = stage_objectives(stage)
+	if not stage.has("objectives"):
+		# The map's value as written: Board.read drops one that is no object.
+		var path := Style.Pack.resolve("maps/%s.json" % stage.id)
+		if not FileAccess.file_exists(path):
+			path = Style.Pack.resolve("maps/%s.json" % fallback)
+		var written := map_objectives(path)
+		if written.is_empty():
+			return ""
+		value = written[0]
+	var problem := Objectives.error(value,board)
+	if problem.is_empty():
+		for key: String in Objectives.LISTS:
+			for condition: Dictionary in value.get(key,[]):
+				if condition.has("text") and not translated(condition.text):
+					problem = "objectives.%s text requires zh and en text" % key
+	return problem
+
 static func adjustment_error(stage: Dictionary) -> String:
 	for key: String in ["player_adjustment","opponent_adjustment"]:
 		if stage.has(key):
@@ -490,6 +533,9 @@ static func validation_error() -> String:
 		var features: Variant = stage.get("map_features",{})
 		if not features is Dictionary or not features.get("lighting","") is String or not features.get("start_time","") is String or not features.get("day_cycle_hours",24) is int:
 			return path+"map_features invalid lighting, start_time or day_cycle_hours"
+		var objectives_problem := objectives_error(stage,i)
+		if not objectives_problem.is_empty():
+			return path+objectives_problem
 		for item: Variant in stage.get("collectibles",[]):
 			var item_problem := collectible_error(item)
 			if item_problem.is_empty() and items.has(item.creature):
@@ -892,9 +938,15 @@ func stage_board(index: int) -> Board:
 	# Third-party teams whose requires fail stay home, decided before core sees them.
 	if board.parties is Array:
 		board.parties = board.parties.filter(func(team: Variant) -> bool: return allows(B.integers(team)))
+	# A stage's own objectives replace the map's (#55). Conditions on a team
+	# that stayed home are dropped with it.
+	if stages[index].has("objectives"):
+		var own: Variant = stage_objectives(stages[index])
+		board.objectives = own if own is Dictionary else {}
+	board.objectives = Objectives.trim(board.objectives,board)
 	return board
 
-func board_for(stage: Dictionary, fallback: String) -> Board:
+static func board_for(stage: Dictionary, fallback: String) -> Board:
 	var board := Board.new()
 	var path := Style.Pack.resolve("maps/%s.json" % stage.id)
 	if FileAccess.file_exists(path):

@@ -376,6 +376,12 @@ func unpin(key: Vector2i) -> void:
 
 func capsules() -> void:
 	var y := 80
+	# Win and lose conditions come first (#55), at most four.
+	for line: Dictionary in game.objective_lines().slice(0,4):
+		panel(8,y,396,28)
+		zone(Rect2(6,2,384,24),Callable(),line.text)
+		txt(line.text,14,14,376,13,"accent" if line.key=="win" else "attack")
+		y += 32
 	for key: Vector2i in game.visible_layers():
 		panel(8,y,396,32)
 		icon("pin" if game.pins.has(key) else ICONS[key.y],8,6,20)
@@ -428,6 +434,8 @@ func advisor_content() -> PackedStringArray:
 				text = game.tip("crystal")
 			elif s.board.tile(cell)==5:
 				warning = t("hazard")
+			if not u and not game.objective_at(cell).is_empty():
+				text = game.objective_at(cell)
 			if game.phase==Phase.MOVE and game.field.zoc_stops.has(cell):
 				text = game.tip("zoc")
 		if game.favorable:
@@ -523,6 +531,10 @@ func dialog() -> void:
 	if game.phase==Phase.END:
 		panel(size.x/2-220,size.y/2-130,440,260,"drawer")
 		txt(game.winner_text(),15,56,410,28,game.winner_key(),true,"display")
+		# Which win or lose condition ended the battle (#55).
+		var ending: Dictionary = game.objective_end
+		if not ending.is_empty() and ending.index<game.state.board.objectives.get(ending.objective,[]).size():
+			txt(game.objective_line(ending.objective,game.state.board.objectives[ending.objective][ending.index]),15,90,410,14,"mist",true)
 		button(t("rematch"),34,112,372,44,game.restart,true)
 		button(t("setup"),34,171,372,44,game.setup)
 	else:

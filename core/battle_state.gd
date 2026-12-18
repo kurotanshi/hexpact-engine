@@ -6,6 +6,7 @@ const Board = preload("battle_map.gd")
 const Unit = preload("unit.gd")
 const Movement = preload("movement.gd")
 const Hex = preload("hex.gd")
+const Objectives = preload("objectives.gd")
 const ONGOING := -1
 const AI_MODES := ["cpu", "hold"]
 const NO_CLAIM := -2
@@ -29,6 +30,8 @@ func setup_skirmish(map: Board, seed_value: int, first: Variant, second: Variant
 	if not map.parties.is_empty():
 		map = map.clone()
 		map.parties = []
+		# Conditions on third-party units cannot be met without the teams.
+		map.objectives = Objectives.trim(map.objectives, map)
 	var players: Array[Dictionary] = []
 	var keep_ids := (first is Dictionary and B.added_master(first.get("id"))) or (second is Dictionary and B.added_master(second.get("id")))
 	for master: Variant in [first,second]:
@@ -70,6 +73,10 @@ func setup(map: Board, seed_value: int, players: Array, reinforcements: Array = 
 	var parsed: Variant = parse_teams(map.parties, map.start_time, map.size)
 	if parsed is String:
 		return reject_setup(parsed)
+	if not map.objectives.is_empty():
+		var problem := Objectives.error(map.objectives, map)
+		if not problem.is_empty():
+			return reject_setup(problem)
 	units.clear()
 	mp.clear()
 	created = [0, 0]
@@ -109,6 +116,13 @@ func setup(map: Board, seed_value: int, players: Array, reinforcements: Array = 
 			units[-1].facing = facing
 		if entry.side == 0:
 			placed.append(entry.creature)
+	# Third-party members may carry an id too, unique beside the placements.
+	for team: Dictionary in parsed:
+		for member: Dictionary in team.units:
+			if member.has("id"):
+				if not Board.valid_placed_id(member.id,named):
+					return reject_setup("Invalid or duplicate third-party id %s" % str(member.id))
+				named[member.id] = true
 	# Consume explicit matches once, even when several allies send the same species.
 	for group: Variant in reinforcements:
 		if not group is Dictionary or not group.get("creature") is String or not group.get("count") is int or group.count<1:
@@ -242,6 +256,8 @@ static func parse_teams(parties: Variant, start_time: int, size: Vector2i) -> Va
 				return name + " has an invalid facing %s" % str(member)
 			if member.has("as") and not (member.as is String and B.masters.has(member.as)):
 				return name + " has an unknown character %s" % str(member)
+			if member.has("id") and not (member.id is String and not member.id.strip_edges().is_empty()):
+				return name + " has an invalid id %s" % str(member)
 		var team := {"allied":-1 if allied == null else allied, "ai":ai, "arrival":start_time + delay,
 			"captures":entry.get("captures", controlled), "units":members}
 		# Player-controlled teams are a game-layer matter; the key appears only when declared.
@@ -282,6 +298,9 @@ func arrive(index: int, events: Array, strict: bool = false) -> bool:
 			if pos.x < 0:
 				continue
 		var u: Unit = create(side, member.creature, pos)
+		# Objectives name a member by its id; a member with no free tile never arrives.
+		if member.get("id") is String:
+			u.member_id = member.id
 		if member.has("facing"):
 			u.facing = member.facing
 		var owner: int = claimant(side)
@@ -320,5 +339,20 @@ func check_end(acting_side: int, events: Array) -> void:
 	elif not units[1 - acting_side].alive():
 		winner = acting_side
 	else:
+		check_objectives(acting_side, events)
 		return
 	events.append({"type":"end", "winner":winner})
+
+# #55: after the masters, a met win condition makes side 0 the winner and a
+# met lose condition side 1. When both are met at once the acting side loses,
+# as in D-15; a time step counts as side 0 acting, so its lose condition wins.
+func check_objectives(acting_side: int, events: Array) -> void:
+	if board.objectives.is_empty() or winner != ONGOING:
+		return
+	var won := Objectives.first(self, "win")
+	var lost := Objectives.first(self, "lose")
+	if won < 0 and lost < 0:
+		return
+	var key := "win" if lost < 0 or (won >= 0 and acting_side == 1) else "lose"
+	winner = 0 if key == "win" else 1
+	events.append({"type":"end", "winner":winner, "objective":key, "index":won if key == "win" else lost})

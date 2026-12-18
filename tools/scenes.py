@@ -421,6 +421,90 @@ def gate_errors(entry, tag, flags, stage_ids):
     return []
 
 
+OBJECTIVE_KEYS = {
+    "survive_until": {"type", "minutes", "text"},
+    "reach": {"type", "tiles", "side", "unit", "master", "text"},
+    "unit_dead": {"type", "unit", "text"},
+}
+
+
+def translated(text):
+    return isinstance(text, dict) and all(isinstance(text.get(lang), str) and text[lang].strip() for lang in ("zh", "en"))
+
+
+def objective_units(data):
+    """IDs objectives can name: placed units and third-party members (#55)."""
+    ids = {u["id"] for u in data.get("units", []) if isinstance(u, dict) and isinstance(u.get("id"), str)}
+    for team in data.get("third_parties", []) if isinstance(data.get("third_parties"), list) else []:
+        for member in team.get("units", []) if isinstance(team, dict) and isinstance(team.get("units"), list) else []:
+            if isinstance(member, dict) and isinstance(member.get("id"), str):
+                ids.add(member["id"])
+    return ids
+
+
+def ids_errors(data, tag):
+    """Mirrors Board.ids_error: placement and third-party ids valid and unique together."""
+    entries = list(data.get("units", [])) if isinstance(data.get("units"), list) else []
+    for team in data.get("third_parties", []) if isinstance(data.get("third_parties"), list) else []:
+        if isinstance(team, dict) and isinstance(team.get("units"), list):
+            entries.extend(team["units"])
+    taken = set()
+    for entry in entries:
+        if isinstance(entry, dict) and "id" in entry:
+            uid = entry["id"]
+            if not isinstance(uid, str) or not uid.strip() or uid in taken or uid in ("hero", "advisor", "narrator") or uid in MASTERS:
+                return [f"{tag}: has an invalid or duplicate unit id {uid}"]
+            taken.add(uid)
+    return []
+
+
+def objectives_errors(value, tag, data):
+    """Mirrors Objectives.error. data is the stage map, or None when it falls back."""
+    if not isinstance(value, dict):
+        return [f"{tag}.objectives: expected an object"]
+    errors = []
+    count = 0
+    units = objective_units(data) if data else None
+    for key, conditions in value.items():
+        if key not in ("win", "lose") or not isinstance(conditions, list):
+            errors.append(f"{tag}.objectives.{key}: expected win or lose with an array")
+            continue
+        for i, cond in enumerate(conditions):
+            count += 1
+            label = f"{tag}.objectives.{key}[{i}]"
+            kind = cond.get("type") if isinstance(cond, dict) else None
+            if kind not in OBJECTIVE_KEYS:
+                errors.append(f"{label}: type must be one of {', '.join(OBJECTIVE_KEYS)}")
+                continue
+            extra = set(cond) - OBJECTIVE_KEYS[kind]
+            if extra:
+                errors.append(f"{label}: unknown keys {sorted(extra)}")
+            if "text" in cond and not translated(cond["text"]):
+                errors.append(f"{label}.text: requires zh and en text")
+            if kind == "survive_until" and (not isinstance(cond.get("minutes"), int) or isinstance(cond.get("minutes"), bool) or cond["minutes"] < 1):
+                errors.append(f"{label}: minutes must be a positive integer")
+            if kind == "reach":
+                tiles = cond.get("tiles")
+                if not isinstance(tiles, list) or not tiles or not all(isinstance(t, list) and len(t) == 2 and all(isinstance(n, int) for n in t) for t in tiles):
+                    errors.append(f"{label}: tiles must list [x, y] pairs")
+                elif data and not all(0 <= t[0] < data.get("width", 0) and 0 <= t[1] < data.get("height", 0) for t in tiles):
+                    errors.append(f"{label}: has a tile outside the map")
+                elif len({tuple(t) for t in tiles}) != len(tiles):
+                    errors.append(f"{label}: lists a tile twice")
+                if ("side" in cond) == ("unit" in cond):
+                    errors.append(f"{label}: needs either side or unit")
+                elif "side" in cond and cond["side"] not in (0, 1):
+                    errors.append(f"{label}: side must be 0 or 1")
+                if "master" in cond and (not isinstance(cond["master"], bool) or "side" not in cond):
+                    errors.append(f"{label}: master must be a boolean beside side")
+            if kind == "unit_dead" or (kind == "reach" and "unit" in cond):
+                if not isinstance(cond.get("unit"), str) or (units is not None and cond["unit"] not in units):
+                    errors.append(f"{label}: names an unknown unit {cond.get('unit')}")
+    if not count:
+        errors.append(f"{tag}.objectives: needs at least one condition")
+    return errors
+
+
 def story_errors(flags, stage_ids):
     """Requires and sets in campaign.json, dialogue files and stage maps."""
     errors = []
@@ -465,6 +549,19 @@ def story_errors(flags, stage_ids):
                     if isinstance(line, dict) and "unlocks" in line:
                         errors.append(f"{label}.lines[{j}]: unlocks go on the entry, not its lines")
         board = theme_pack.resolve(PACK, f"maps/{stage['id']}.json")
+        # Without its own map a stage plays the skirmish map Campaign.board_for picks.
+        map_file = board
+        if not board.is_file():
+            skirmish = theme_pack.content(PACK, "skirmish.json")
+            map_file = theme_pack.resolve(PACK, f"maps/{skirmish[index % len(skirmish)]}.json") if skirmish else board
+        data = json.loads(map_file.read_text(encoding="utf-8")) if map_file.is_file() else None
+        map_tag = f"maps/{map_file.stem}.json"
+        if data:
+            errors.extend(ids_errors(data, map_tag))
+        if "objectives" in stage:
+            errors.extend(objectives_errors(stage["objectives"], tag, data))
+        elif data and "objectives" in data:
+            errors.extend(objectives_errors(data["objectives"], map_tag, data))
         if board.is_file():
             teams = json.loads(board.read_text(encoding="utf-8")).get("third_parties", [])
             for i, team in enumerate(teams if isinstance(teams, list) else []):

@@ -811,6 +811,12 @@
     "zh": "降低難度再戰",
     "en": "Retry, easier"
   },
+  "objective_win": {"zh":"勝利","en":"Victory"},
+  "objective_lose": {"zh":"敗北","en":"Defeat"},
+  "objective_time": {"zh":"時間到 %s","en":"Time reaches %s"},
+  "objective_reach": {"zh":"%s 抵達目標地點","en":"%s reaches the marked tiles"},
+  "objective_dead": {"zh":"%s 陣亡","en":"%s falls"},
+  "objective_sides": {"zh":["我方任一單位","敵方任一單位"],"en":["Any of our units","Any enemy unit"]},
   "narrator": {
     "zh": "旁白",
     "en": "Narrator"

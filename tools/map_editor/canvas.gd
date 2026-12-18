@@ -46,6 +46,9 @@ func display(model: Model, reset_view: bool) -> void:
 	b.placements = []
 	# Third parties are checked by validation but not drawn in the editor.
 	b.parties = []
+	# Without them, and after a resize, only some objectives still fit; the
+	# preview keeps those and validation reports the rest (#55).
+	b.objectives = Model.Objectives.valid(b.objectives,b)
 	s.setup_skirmish(b,1,roster[0],roster[1],Style.Pack.skirmish_adjustment)
 	for entry: Dictionary in placements:
 		var p := Vector2i(entry.x,entry.y)

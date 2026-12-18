@@ -25,6 +25,8 @@ var cpu: Array[bool] = [false,false]
 var speed := 1
 var resume_data: Dictionary
 var pause_pending := false
+# The end event when a win or lose condition ended the battle (#55), else {}.
+var objective_end: Dictionary = {}
 
 const State = preload("res://core/battle_state.gd")
 const Board = preload("res://core/battle_map.gd")
@@ -41,6 +43,7 @@ static var MAPS: Array = Campaign.maps
 const A = preload("analysis.gd")
 const Hex = preload("res://core/hex.gd")
 const Movement = preload("res://core/movement.gd")
+const Objectives = preload("res://core/objectives.gd")
 const Hud = preload("hud.gd")
 enum Phase { SETUP, MOVE, DISMISS, ACTION, SPELL, SUMMON, TARGET, FACE, PLAY, END }
 
@@ -138,6 +141,60 @@ func record(u: Unit) -> Dictionary:
 	var who := character(u)
 	return Campaign.masters[who] if not who.is_empty() else names[u.id]
 
+# The battle's win and lose conditions as text, in declaration order (#55).
+func objective_lines() -> Array[Dictionary]:
+	var lines: Array[Dictionary] = []
+	if not state or not state.board:
+		return lines
+	for key: String in Objectives.LISTS:
+		var conditions: Array = state.board.objectives.get(key,[])
+		for i: int in conditions.size():
+			lines.append({"key":key,"index":i,"text":objective_line(key,conditions[i])})
+	return lines
+
+func objective_line(key: String, condition: Dictionary) -> String:
+	return term("objective_"+key)+" · "+objective_text(condition)
+
+# A condition's own text, or one built from the theme's terms.
+func objective_text(condition: Dictionary) -> String:
+	var own: Variant = condition.get("text")
+	if own is Dictionary and own.get(lang) is String:
+		return own[lang]
+	match condition.type:
+		"survive_until":
+			var at: int = state.board.start_time+condition.minutes
+			return term("objective_time")%("%02d:%02d"%[at/60%24,at%60])
+		"reach":
+			var who := objective_unit(condition.unit) if condition.has("unit") else \
+				(unit_name(state.units[condition.side]) if condition.get("master",false) else word("objective_sides",condition.side))
+			return term("objective_reach")%who
+		"unit_dead":
+			return term("objective_dead")%objective_unit(condition.unit)
+	return ""
+
+# The name of a unit an objective names, also before a late team arrives.
+func objective_unit(id: String) -> String:
+	var u: Unit = Objectives.unit_for(state,id)
+	if u:
+		return unit_name(u)
+	var found := Objectives.member(state.board.parties,id)
+	if found.is_empty():
+		return id
+	var member: Dictionary = state.board.parties[found[0]].units[found[1]]
+	if member.get("as") is String and Campaign.masters.has(member.as):
+		return Campaign.masters[member.as].name[lang]
+	return names[member.creature].name[lang] if names.has(member.creature) else id
+
+# The goal a reach condition marks on this tile, or "".
+func objective_at(p: Vector2i) -> String:
+	if not state or not state.board:
+		return ""
+	for key: String in Objectives.LISTS:
+		for condition: Dictionary in state.board.objectives.get(key,[]):
+			if condition.type=="reach" and [p.x,p.y] in condition.tiles:
+				return objective_line(key,condition)
+	return ""
+
 func character(u: Unit) -> String:
 	var who := Triggers.character(state,u) if state else ""
 	return who if Campaign.masters.has(who) else ""
@@ -187,6 +244,7 @@ func setup() -> bool:
 	inspected = -1
 	selected_unit = -1
 	analysis_menu = false
+	objective_end = {}
 	first_summon = true
 	tutorial = ""
 	hud.reset()
@@ -478,6 +536,10 @@ func next_turn() -> void:
 	if not turn.events.is_empty():
 		await animate(old,turn.events)
 	if not actor:
+		# A time condition can end the battle while the clock runs (#55).
+		if turn.events.any(func(event: Dictionary) -> bool: return event.type=="end"):
+			conclude(turn.events)
+			return
 		phase = Phase.END
 		layout()
 		return
@@ -590,6 +652,9 @@ func confirm_dismiss() -> void:
 	if result.ok:
 		sound.emit("dismiss")
 		await play_dialogue(result.events)
+		if state.winner != State.ONGOING:
+			conclude(result.events)
+			return
 		next_turn()
 		if dest!=Grid.NONE:
 			select_cell(dest)
@@ -790,14 +855,22 @@ func execute(cmd: Dictionary) -> void:
 	await animate(old,result.events,spell_area)
 	await play_dialogue(result.events)
 	if state.winner != State.ONGOING:
-		phase = Phase.END
-		if campaign:
-			finished.emit(state.winner==0)
-		else:
-			outcome.emit("defeat" if cpu[state.winner] and not cpu[1-state.winner] else "victory")
-			layout()
+		conclude(result.events)
 	else:
 		next_turn()
+
+# The battle just ended, after an action, a dismissal or time passing (#55).
+func conclude(events: Array) -> void:
+	phase = Phase.END
+	objective_end = {}
+	for event: Dictionary in events:
+		if event.type=="end" and event.has("objective"):
+			objective_end = event
+	if campaign:
+		finished.emit(state.winner==0)
+	else:
+		outcome.emit("defeat" if cpu[state.winner] and not cpu[1-state.winner] else "victory")
+		layout()
 
 # Remain in PLAY until every matching exchange has finished, including on CPU turns.
 func play_dialogue(events: Array, before_strike: bool = false) -> void:
