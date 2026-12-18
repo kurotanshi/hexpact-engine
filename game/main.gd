@@ -29,6 +29,8 @@ var acquired: Array = []
 var battle_effects: Array = []
 # Whether the lines on screen follow a loss that moves the story on (#54).
 var lost_story := false
+# The last line on the dialogue page whose unlocks have been given (#86).
+var granted := -1
 # The highlighted option while a dialogue line waits for a choice (#81).
 var choice_focus := 0
 var slots: Dictionary
@@ -170,6 +172,8 @@ func dialogue(which: String) -> void:
 	choice_focus = 0
 	lines = story.lines(story.selected,phase,prefs.lang)
 	if not perform():
+		granted = -1
+		grant_through(0)
 		show_page("dialogue")
 
 # Plays the staged version on the field when the stage has a script for this phase.
@@ -201,19 +205,34 @@ func advance(skip: bool = false) -> void:
 		return
 	audio.play("ui_cancel" if skip else "dialogue_advance")
 	if skip:
-		# Skipping stops at the next choice.
+		# Skipping stops at the next choice; the lines passed still unlock.
 		for i: int in range(index+1,lines.size()):
 			if lines[i].has("choices"):
 				index = i
 				choice_focus = 0
+				grant_through(index)
 				menu.queue_redraw()
 				return
 	if not skip and index+1<lines.size():
 		index += 1
 		choice_focus = 0
+		grant_through(index)
 		menu.queue_redraw()
 		return
+	grant_through(lines.size()-1)
 	next_phase()
+
+# Gives the unlocks of every line up to the i-th that has not given them yet,
+# noting the notice on its line when the theme or the line asks for one (#86).
+func grant_through(i: int) -> void:
+	if page=="scene" or phase=="ending":
+		return
+	for j: int in range(granted+1,mini(i,lines.size()-1)+1):
+		if lines[j].has("unlocks"):
+			var words := story.notice(lines[j].unlocks,story.unlock(lines[j].unlocks),prefs.lang)
+			if not words.is_empty():
+				lines[j].notice = words
+	granted = maxi(granted,i)
 
 # Whether the line on screen still waits for the player to pick an option.
 func choosing() -> bool:
@@ -234,6 +253,12 @@ func choose(option: int) -> void:
 	story.choose(phase,picked.sets)
 	lines[index].picked = picked.text
 	lines = lines.slice(0,index+1)+story.lines(story.selected,phase,prefs.lang,int(lines[index].source)+1)
+	# An option's unlocks come at once; with a notice the line stays to show it.
+	var words := story.notice(picked.unlocks,story.unlock(picked.unlocks),prefs.lang)
+	if not words.is_empty():
+		lines[index].notice = words
+		menu.queue_redraw()
+		return
 	advance()
 
 func next_phase() -> void:
@@ -241,7 +266,7 @@ func next_phase() -> void:
 		"pre": fight()
 		"post":
 			var stage: Dictionary = Campaign.stages[story.selected]
-			acquired = stage.get("collectibles",[]) if stage.id==story.progress.next_id else []
+			acquired = stage.get("collectibles",[]).filter(func(item: Dictionary) -> bool: return not story.owns(item.creature)) if stage.id==story.progress.next_id else []
 			unlocked = story.complete(story.selected,battle_effects)
 			battle_effects = []
 			stages()
@@ -276,7 +301,7 @@ func continue_lost() -> void:
 
 func finish_lost() -> void:
 	var rewards := Campaign.rewards(story.selected,true)
-	acquired = rewards.get("collectibles",[]) if story.first_clear(story.selected) else []
+	acquired = rewards.get("collectibles",[]).filter(func(item: Dictionary) -> bool: return not story.owns(item.creature)) if story.first_clear(story.selected) else []
 	unlocked = story.complete(story.selected,battle_effects,true)
 	battle_effects = []
 	stages()

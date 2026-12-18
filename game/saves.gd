@@ -95,6 +95,15 @@ static func clean_story(progress: Dictionary) -> bool:
 			stored.erase(key)
 		elif stored[key]==Campaign.flags[key]:
 			stored.erase(key)
+	# A story collectible (#86) the theme no longer has is dropped the same way.
+	var collected: Variant = progress.get("collected",{})
+	if not collected is Dictionary:
+		return false
+	var known := Campaign.catalog()
+	for id: Variant in collected.keys():
+		if not known.has(id) or not collected[id] is String or Campaign.stage_index(collected[id]) not in range(Campaign.stages.size()):
+			push_warning("Save collectible %s is not in this theme, ignoring it" % str(id))
+			collected.erase(id)
 	return true
 
 static func valid_story(progress: Dictionary, seen: Dictionary) -> bool:
@@ -103,6 +112,13 @@ static func valid_story(progress: Dictionary, seen: Dictionary) -> bool:
 		return false
 	for key: Variant in stored:
 		if not Campaign.flags.has(key) or typeof(stored[key])!=typeof(Campaign.flags[key]):
+			return false
+	var collected: Variant = progress.get("collected",{})
+	if not collected is Dictionary:
+		return false
+	var known := Campaign.catalog()
+	for id: Variant in collected:
+		if not known.has(id) or not collected[id] is String or Campaign.stage_index(collected[id]) not in range(Campaign.stages.size()):
 			return false
 	var outcomes: Variant = progress.get("outcomes",{})
 	if not outcomes is Dictionary:

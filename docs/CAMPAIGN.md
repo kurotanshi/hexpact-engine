@@ -307,7 +307,7 @@
 
 [extended 範例](../tests/extended/campaign.json) 示範通過青蘆渡後取得石印，以及留下或遠行兩種結局。以下欄位皆可省略。
 
-- 關卡的 `collectibles` 陣列列出首次過關獎勵。每件填入 `creature`（全戰役唯一的陣獸 ID）、`name`、`description`（中英文）與 `image`（主題 UI 圖片名，不含副檔名）。收藏品與召喚清單分開設定。取得時會在選關畫面提示，點「收藏冊」可翻閱圖片、說明與取得關卡。獨立主題請在 `terms.json` 提供 `album` 按鈕文字。
+- 關卡的 `collectibles` 陣列列出首次過關獎勵；只靠劇情取得的收藏品放在 `collectibles.json`，見「劇情中解鎖」。每件填入 `creature`（全戰役唯一的陣獸 ID）、`name`、`description`（中英文）與 `image`（主題 UI 圖片名，不含副檔名）。收藏品與召喚清單分開設定。取得時會在選關畫面提示，點「收藏冊」可翻閱圖片、說明與取得關卡。獨立主題請在 `terms.json` 提供 `album` 按鈕文字。
 - 最後一關可加入 `endings` 陣列。各選項提供唯一 `id`、中英文 `name` 和非空的 `lines`。全部通關後，選項會出現在通關畫面。選定時自動存檔並播放對話，讀回後可重看選定的結局。
 - 每行對話可加 `"speaker_alias": {"zh":"渡船人","en":"Ferryman"}`，只替換該行和紀錄中的顯示名稱。立繪、場上演出及觸發條件仍使用 `speaker`。
 - 每行對話可加 `"portrait": "worried"`（小寫英數字和底線，最多 32 字），換成這一行的表情立繪 `portraits/<speaker>_worried.png`，主角用自己的立繪名稱。嚮導讀 `<嚮導前綴>worried`，和它的 `calm`、`tip`、`warn` 放在一起。找不到圖時用平常的立繪，不會報錯。
@@ -420,6 +420,25 @@
 **存檔**：`outcomes` 原本就能存 `lost`，存檔版本仍是 v1。舊存檔沒有 `outcomes` 時，已通關的關卡都當作打贏。
 
 **檢查**：啟動時會擋下不是物件的 `on_defeat`、不認得的欄位、不是布林值的 `continue`/`must_lose`/`retry`、沒有 `continue` 卻寫了 `must_lose`、`sets`、`unlock_creatures` 或 `collectibles`，以及格式錯誤的效果、陣獸、收藏品和 `easier` 數值。`on_defeat.collectibles` 可以和同一關打贏的收藏品相同，但不能和其他關卡重複。`tools/scenes.py --check` 也會檢查 `on_defeat.sets` 和 `post_defeat` 對話。
+
+### 劇情中解鎖（`unlocks`）
+
+過場或對話進行到一半，可以因劇情需要解鎖陣獸或收藏品，例如某角色把陣獸或信物交給主角。在台詞（`pre`、`post`、`defeat`、`post_defeat`）、對話選項或 `battle` 對話的整段加上：
+
+```json
+{"speaker": "master_01", "text": {"zh": "這枚石印就交給你了。", "en": "Take this seal."},
+ "unlocks": {"creatures": ["fire_1"], "collectibles": ["earth_7"], "notice": true}}
+```
+
+- `creatures` 是陣獸 ID，`collectibles` 是收藏品的 ID（也就是收藏品的 `creature` 欄位），至少要寫一個。
+- **生效時點**：台詞在對話頁顯示或過場播到那一句時立刻寫入，戰前對話也一樣，不等打贏。用「略過」或過場的略過跳過的台詞照樣生效；`requires` 不成立而沒說出口的台詞不會發。選項在選定時生效。戰鬥對話在觸發時生效，新的陣獸從下一場戰鬥起出現在召喚清單。
+- **不重複**：已經有的陣獸或收藏品不會再發，所以打輸重來、重玩已通關的關卡都不會重複取得。之後過關時，關卡本身已經拿到的收藏品也不會再算一次。
+- **收藏品從哪來**：可以指名任何關卡 `collectibles`（或 `on_defeat.collectibles`）裡的收藏品，也可以在主題根目錄放選用的 `collectibles.json`，列出只靠劇情取得的收藏品，格式和關卡的 `collectibles` 相同，ID 不能和關卡的重複。收藏冊會把取得的關卡標在劇情收藏品上。
+- **演出由主題決定**：引擎不加任何預設演出。要怎麼表現（例如「某角色給予主角」）就寫在台詞和過場裡。`theme.json` 的 `unlock_notice` 設為 `true` 時，那句台詞旁會顯示「解鎖・名稱」「收藏冊・名稱」；個別 `unlocks` 的 `notice` 可以覆蓋，預設不顯示。選項帶提示時，選完會停在那句台詞讓玩家看到提示。程式碼可以接 `Campaign` 的 `unlocked` 訊號，自己做演出。
+- **過關後的彙整**和以前一樣，只列出過關獎勵。
+- **存檔**：陣獸寫進 `progress.unlocked`；劇情取得的收藏品記在 `progress.collected`（收藏品 ID 對應取得的關卡 ID）。存檔版本仍是 v1，舊存檔沒有這欄時視為空；主題已經拿掉的收藏品在讀檔時略過並發出警告。
+
+**檢查**：啟動時和 `tools/scenes.py --check` 都會擋下不是物件的 `unlocks`、不認得的欄位、未知或重複的 ID、空的解鎖和不是布林值的 `notice`；`battle` 對話的單行台詞不能帶 `unlocks`，請寫在整段上。
 
 ## 關卡 ID 與舊存檔
 

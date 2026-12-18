@@ -454,6 +454,8 @@ func dialogue() -> void:
 	var stage_index := dialogue_stage()
 	var stage: Dictionary = Campaign.stages[stage_index]
 	txt("%02d   /   "%(stage_index+1)+stage.name[game.prefs.lang],642,131,544,29,"accent",true,"display")
+	if line.has("notice") and not game.choosing():
+		txt(line.notice,642,176,544,18,"move",true)
 	var bottom := position.y/scale.y
 	button(t("log"),904,370+bottom,142,44,game.show_page.bind("log"))
 	button(t("skip"),1056,370+bottom,140,44,game.advance.bind(true),false,true,"","",Style.terms.hotkeys.back)

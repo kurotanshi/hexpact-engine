@@ -322,6 +322,8 @@ def check_motion_styles(path, data):
     """#75 and #76: cutscene depth of field and how figures turn."""
     if data.get("cutscene_focus", "cast") not in ("cast", "speaker", "off"):
         raise ValueError(f"{path}: cutscene_focus must be 'cast', 'speaker' or 'off'")
+    if not isinstance(data.get("unlock_notice", False), bool):
+        raise ValueError(f"{path}: unlock_notice must be true or false")
     if data.get("turn", "squash") not in ("squash", "hop", "instant"):
         raise ValueError(f"{path}: turn must be 'squash', 'hop' or 'instant'")
 

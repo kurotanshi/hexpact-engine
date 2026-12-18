@@ -113,6 +113,8 @@ var history: Array[Dictionary] = []
 # A line's options while it waits for the player (#81), and the highlighted one.
 var choices: Array[Dictionary] = []
 var choice_focus := 0
+# Lines whose unlocks were given in this scene, with their notice (#86).
+var granted := {}
 # Skipping with a choice still ahead runs the rest quickly up to that choice.
 var rushing := false
 var beat_at := 0
@@ -754,6 +756,9 @@ func say(beat: Dictionary) -> void:
 		line.speaker_alias = entry.speaker_alias
 	if entry.has("portrait"):
 		line.portrait = entry.portrait
+	grant(int(beat.line))
+	if granted.get(int(beat.line)) is String:
+		line.notice = granted[int(beat.line)]
 	history.append(line)
 	scroll = 0
 	shown = 0.0
@@ -783,7 +788,13 @@ func say(beat: Dictionary) -> void:
 		var picked: int = await chose
 		story.choose(phase,choices[picked].sets)
 		history.back().picked = choices[picked].text
+		var unlocks: Dictionary = choices[picked].unlocks
 		choices = []
+		# An option's unlocks come at once; with a notice the line stays to show it.
+		var gained := story.notice(unlocks,story.unlock(unlocks,stage_index),lang)
+		if not gained.is_empty() and not rushing:
+			line.notice = gained
+			await advanced
 	waiting = false
 	line = {}
 
@@ -828,9 +839,25 @@ func choice_ahead() -> bool:
 				return true
 	return false
 
+# Gives a said line's unlocks once (#86), keeping its notice when it shows one.
+func grant(index: int) -> void:
+	if granted.has(index) or index<0 or index>=lines.size():
+		return
+	var entry: Variant = Campaign.B.integers(lines[index])
+	granted[index] = true
+	if entry is Dictionary and entry.get("unlocks") is Dictionary and story.allows(entry):
+		var words := story.notice(entry.unlocks,story.unlock(entry.unlocks,stage_index),lang)
+		if not words.is_empty():
+			granted[index] = words
+
 func close_scene() -> void:
 	if done:
 		return
+	# Lines a skip passed by still unlock what they would have.
+	var beats: Array = scene.get("beats",[])
+	for i: int in range(beat_at,beats.size()):
+		if beats[i] is Dictionary and beats[i].get("do")=="say":
+			grant(int(beats[i].line))
 	done = true
 	apply_speed()
 	finished.emit()
