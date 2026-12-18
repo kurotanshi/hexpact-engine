@@ -24,6 +24,7 @@ const CONTROLS := 64.0
 
 signal finished
 signal advanced
+signal chose(option: int)
 
 const STEP_TIME := 0.34
 const RUN_TIME := 0.2
@@ -31,6 +32,8 @@ const MOTION_TIME := 0.72
 const EMOTE_TIME := 1.6
 const TYPE_RATE := 40.0
 const FAST := 4.0
+# Playback speed while a skip runs ahead to a choice.
+const RUSH := 50.0
 const TITLE_TIME := 4.0
 const WITHER_TIME := 1.2
 const GEM_COLORS := ["base_color","side_color","tip_color"]
@@ -107,6 +110,12 @@ var advisor_sprite_shown := false
 var companion: Dictionary
 var clips: Array[Tween] = []
 var history: Array[Dictionary] = []
+# A line's options while it waits for the player (#81), and the highlighted one.
+var choices: Array[Dictionary] = []
+var choice_focus := 0
+# Skipping with a choice still ahead runs the rest quickly up to that choice.
+var rushing := false
+var beat_at := 0
 var reading := false
 var scroll := 0
 
@@ -245,6 +254,7 @@ func run() -> void:
 	for i: int in range(start,beats.size()):
 		if done:
 			return
+		beat_at = i
 		var beat: Dictionary = beats[i]
 		if beat.get("nowait",false):
 			perform(beat)
@@ -307,7 +317,7 @@ func perform(beat: Dictionary) -> void:
 
 # Every timed step goes through here so the log can hold the scene still.
 func clip() -> Tween:
-	var tween := create_tween().set_speed_scale(speed)
+	var tween := create_tween().set_speed_scale(RUSH if rushing else speed)
 	clips.append(tween)
 	tween.finished.connect(func() -> void: clips.erase(tween))
 	return tween
@@ -748,6 +758,14 @@ func say(beat: Dictionary) -> void:
 	scroll = 0
 	shown = 0.0
 	settled = 0.0
+	var options := story.options(Campaign.B.integers(entry),lang)
+	if rushing and options.is_empty():
+		line = {}
+		return
+	if not options.is_empty():
+		# The run ahead stops here; the choice waits however the scene plays.
+		rushing = false
+		shown = line.text.length()
 	var emote := str(beat.get("emote",""))
 	if speaker=="advisor":
 		mood("warn" if emote in ["exclaim","sweat","anger"] else "tip")
@@ -757,14 +775,32 @@ func say(beat: Dictionary) -> void:
 	if present(speaker) and emote!="":
 		emotes.append({"who":speaker,"icon":emote,"age":0.0})
 	waiting = true
-	await advanced
+	if options.is_empty():
+		await advanced
+	else:
+		choices = options
+		choice_focus = 0
+		var picked: int = await chose
+		story.choose(phase,choices[picked].sets)
+		history.back().picked = choices[picked].text
+		choices = []
 	waiting = false
 	line = {}
+
+# Picks an option of the line on screen; a choice is never made for the player.
+func choose(option: int) -> void:
+	if choices.is_empty() or reading or option<0 or option>=choices.size():
+		return
+	chose.emit(option)
+
+func move_choice(step: int) -> void:
+	if not choices.is_empty():
+		choice_focus = posmod(choice_focus+step,choices.size())
 
 # --- Input ------------------------------------------------------------------
 
 func next() -> void:
-	if done or reading:
+	if done or reading or not choices.is_empty():
 		return
 	if not line.is_empty() and shown<line.text.length():
 		shown = line.text.length()
@@ -772,7 +808,25 @@ func next() -> void:
 		advanced.emit()
 
 func skip() -> void:
-	close_scene()
+	if not choices.is_empty():
+		return
+	if not choice_ahead():
+		close_scene()
+		return
+	rushing = true
+	if waiting:
+		advanced.emit()
+
+# Whether a later line of the script would still ask the player something.
+func choice_ahead() -> bool:
+	var beats: Array = scene.get("beats",[])
+	for i: int in range(beat_at,beats.size()):
+		var beat: Dictionary = beats[i]
+		if beat.get("do")=="say" and int(beat.line)<lines.size():
+			var entry: Dictionary = Campaign.B.integers(lines[int(beat.line)])
+			if entry.has("choices") and story.allows(entry) and not (i==beat_at and waiting):
+				return true
+	return false
 
 func close_scene() -> void:
 	if done:
@@ -795,6 +849,20 @@ func toggle_fast() -> void:
 
 func apply_speed() -> void:
 	Engine.time_scale = FAST if (fast or held) and not done else 1.0
+
+# Controllers pick options with the d-pad and the accept button.
+func _unhandled_input(event: InputEvent) -> void:
+	if done or reading or choices.is_empty() or not (event is InputEventJoypadButton or event is InputEventJoypadMotion):
+		return
+	if event.is_action_pressed("ui_up") or event.is_action_pressed("ui_left"):
+		move_choice(-1)
+	elif event.is_action_pressed("ui_down") or event.is_action_pressed("ui_right"):
+		move_choice(1)
+	elif event.is_action_pressed("ui_accept"):
+		choose(choice_focus)
+	else:
+		return
+	get_viewport().set_input_as_handled()
 
 func _has_point(_point: Vector2) -> bool:
 	return true
@@ -845,6 +913,21 @@ func _unhandled_key_input(event: InputEvent) -> void:
 				scroll -= 1
 		get_viewport().set_input_as_handled()
 		return
+	if not choices.is_empty():
+		match key.keycode:
+			KEY_UP,KEY_LEFT:
+				move_choice(-1)
+			KEY_DOWN,KEY_RIGHT:
+				move_choice(1)
+			KEY_SPACE,KEY_ENTER,KEY_KP_ENTER:
+				choose(choice_focus)
+			KEY_TAB:
+				toggle_log()
+			_:
+				if key.keycode>=KEY_1 and key.keycode<=KEY_9:
+					choose(key.keycode-KEY_1)
+		get_viewport().set_input_as_handled()
+		return
 	match key.keycode:
 		KEY_TAB:
 			toggle_log()
@@ -890,7 +973,7 @@ func _process(delta: float) -> void:
 		if shown>=length:
 			settled += delta
 			var quick := fast or held
-			if waiting and (auto or quick) and settled>=(0.35 if quick else 1.2+length*0.035):
+			if waiting and choices.is_empty() and (auto or quick) and settled>=(0.35 if quick else 1.2+length*0.035):
 				advanced.emit()
 	if shaking>0.0:
 		shaking = maxf(0.0,shaking-playback)
@@ -1133,8 +1216,20 @@ class Controls extends "../battle/painter.gd":
 		button(scene.t("fast_forward"),right-262,18,104,40,scene.toggle_fast,scene.fast,true,"","",keys.fast_forward)
 		button(scene.t("auto_play"),right-374,18,104,40,scene.toggle_auto,scene.auto,true,"","",keys.auto_play)
 		button(scene.t("log"),right-506,18,124,40,scene.toggle_log,scene.reading,not scene.history.is_empty(),"","",keys.log)
+		if not scene.choices.is_empty() and not scene.reading:
+			draw_choices()
 		if scene.reading:
 			draw_log()
+
+	# A line's options, stacked above the text box; the highlighted one follows
+	# the keys or the controller, and a click picks any of them.
+	func draw_choices() -> void:
+		var count: int = scene.choices.size()
+		var width := minf(640.0,size.x-64)
+		var step := minf(56.0,(size.y-BOX-24-160)/count)
+		var top := size.y-BOX-24-24-count*step
+		for i: int in count:
+			button(scene.choices[i].text,(size.x-width)/2,top+i*step,width,step-8,scene.choose.bind(i),i==scene.choice_focus,true,"","",str(i+1) if i<9 else "")
 
 	# Lines heard so far, newest at the bottom. The scene holds still while it is open.
 	func draw_log() -> void:
@@ -1157,7 +1252,10 @@ class Controls extends "../battle/painter.gd":
 			var current: bool = i==scene.history.size()-1
 			if id!="narrator":
 				txt(scene.story.speaker_name(id,scene.lang,entry.get("speaker_alias")),28,y+12,width-56,17,"accent" if current else "brass",false,"display")
-			paragraph(entry.text,28,y+28,width-56,2,18,"mist" if id=="narrator" else "paper")
+			var said: String = entry.text
+			if entry.has("picked"):
+				said += "  › "+entry.picked
+			paragraph(said,28,y+28,width-56,2,18,"mist" if id=="narrator" else "paper")
 			if i<last-1:
 				rect(28,y+row-8,width-56,1,Color(c("brass"),0.35))
 			y += row

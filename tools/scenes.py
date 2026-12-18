@@ -340,6 +340,25 @@ def sets_errors(effects, tag, flags):
     return errors
 
 
+def choices_errors(choices, tag, flags, stage_ids):
+    """Mirrors Campaign.choices_error (#81)."""
+    if not isinstance(choices, list) or not choices:
+        return [f"{tag}: choices must be a nonempty array"]
+    errors = []
+    for k, choice in enumerate(choices):
+        label = f"{tag}.choices[{k}]"
+        text = choice.get("text") if isinstance(choice, dict) else None
+        if not isinstance(text, dict) or not all(isinstance(text.get(lang), str) and text[lang].strip() for lang in ("zh", "en")):
+            errors.append(f"{label}: needs text in zh and en")
+            continue
+        errors.extend(gate_errors(choice, label, flags, stage_ids))
+        if "sets" in choice:
+            errors.extend(sets_errors(choice["sets"], label, flags))
+    if not errors and all("requires" in choice for choice in choices):
+        errors.append(f"{tag}: choices need one option without requires")
+    return errors
+
+
 def gate_errors(entry, tag, flags, stage_ids):
     if isinstance(entry, dict) and "requires" in entry:
         return condition_errors(entry["requires"], f"{tag}.requires", flags, stage_ids)
@@ -365,6 +384,8 @@ def story_errors(flags, stage_ids):
             for phase in PHASES:
                 for j, line in enumerate(talk.get(phase, []) if isinstance(talk.get(phase, []), list) else []):
                     errors.extend(gate_errors(line, f"{file} {phase}[{j}]", flags, stage_ids))
+                    if isinstance(line, dict) and "choices" in line:
+                        errors.extend(choices_errors(line["choices"], f"{file} {phase}[{j}]", flags, stage_ids))
             battle = talk.get("battle", [])
             for i, entry in enumerate(battle if isinstance(battle, list) else []):
                 label = f"{file} battle[{i}]"
@@ -374,6 +395,8 @@ def story_errors(flags, stage_ids):
                 lines = entry.get("lines", []) if isinstance(entry, dict) else []
                 for j, line in enumerate(lines if isinstance(lines, list) else []):
                     errors.extend(gate_errors(line, f"{label}.lines[{j}]", flags, stage_ids))
+                    if isinstance(line, dict) and "choices" in line:
+                        errors.append(f"{label}.lines[{j}]: choices are only for pre, post and defeat dialogue")
         board = theme_pack.resolve(PACK, f"maps/{stage['id']}.json")
         if board.is_file():
             teams = json.loads(board.read_text(encoding="utf-8")).get("third_parties", [])

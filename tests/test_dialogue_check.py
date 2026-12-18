@@ -279,3 +279,14 @@ class StoryCheckTest(unittest.TestCase):
                     [{"flag": "xuzhou_lost", "to": "yes"}], [{"flag": "turns", "to": 1, "x": 0}]):
             with self.subTest(bad=bad):
                 self.assertTrue(scenes.sets_errors(bad, "t", self.FLAGS))
+
+    def test_choices(self):
+        text = {"zh": "放他走", "en": "Let him go"}
+        good = [{"text": text, "sets": [{"flag": "xuzhou_lost", "to": True}]},
+                {"text": text, "requires": {"flag": "turns", "is": 1}}]
+        self.assertEqual(scenes.choices_errors(good, "t", self.FLAGS, self.STAGES), [])
+        for bad in ([], {"text": text}, [{"text": {"zh": "走"}}], [{"text": text, "sets": [{"flag": "missing", "to": 1}]}],
+                    [{"text": text, "sets": [{"flag": "turns", "to": "1"}]}],
+                    [{"text": text, "requires": {"flag": "turns", "is": 1}}]):
+            with self.subTest(bad=bad):
+                self.assertTrue(scenes.choices_errors(bad, "t", self.FLAGS, self.STAGES))

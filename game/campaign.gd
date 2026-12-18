@@ -18,6 +18,11 @@ var selected: int = 0
 # The story as it will stand once a first win completes, so the post dialogue
 # already sees that win's outcome and sets (#61). Empty otherwise.
 var outlook: Dictionary = {}
+# Dialogue choices made in this attempt at the selected stage (#81): those in
+# the pre dialogue count once the stage is first won, those after it (post,
+# defeat) at once. Lines after a choice already see both.
+var chosen_before: Array = []
+var chosen_after: Array = []
 
 static func read_stages() -> Array:
 	var data: Variant = Style.Pack.json_at(Style.Pack.resolve("campaign.json"))
@@ -106,16 +111,75 @@ static func gate_error(entry: Variant) -> String:
 	return ""
 
 func allows(entry: Variant) -> bool:
-	return not entry is Dictionary or not entry.has("requires") or holds(entry.requires,progress if outlook.is_empty() else outlook)
+	return not entry is Dictionary or not entry.has("requires") or holds(entry.requires,view())
+
+# The story as lines see it now: the foreseen win, else the save, with the
+# choices made so far in this attempt.
+func view() -> Dictionary:
+	var state := progress if outlook.is_empty() else outlook
+	var later := chosen_after if not outlook.is_empty() else chosen_before+chosen_after
+	if later.is_empty():
+		return state
+	state = state.duplicate(true)
+	apply(state,later)
+	return state
+
+# A line's choices (#81): two or more is not required, but at least one must
+# show whatever the flags say, so one option needs no requires.
+static func choices_error(choices: Variant) -> String:
+	if not choices is Array or choices.is_empty():
+		return " must be a nonempty array"
+	var open := false
+	for choice: Variant in choices:
+		if not choice is Dictionary or not translated(choice.get("text")):
+			return " need text in zh and en"
+		var problem := gate_error(choice)
+		if not problem.is_empty():
+			return " requires"+problem
+		if choice.has("sets"):
+			problem = sets_error(choice.sets)
+			if not problem.is_empty():
+				return " sets"+problem
+		open = open or not choice.has("requires")
+	if not open:
+		return " need one option without requires"
+	return ""
+
+# The options a choice line shows now, in its order, with their text in lang.
+func options(entry: Dictionary, lang: String) -> Array[Dictionary]:
+	var shown: Array[Dictionary] = []
+	var choices: Variant = entry.get("choices",[])
+	for choice: Variant in (choices if choices is Array else []):
+		choice = B.integers(choice)
+		if choice is Dictionary and choice.get("text") is Dictionary and allows(choice):
+			var words: Variant = choice.text.get(lang,choice.text.get("en"))
+			shown.append({"text":substitute(str(words)),"sets":choice.get("sets",[])})
+	return shown
+
+# Keeps a picked option's sets for this attempt.
+func choose(phase: String, effects: Array) -> void:
+	if phase=="pre":
+		chosen_before.append_array(effects)
+	else:
+		chosen_after.append_array(effects)
+
+func forget_choices() -> void:
+	chosen_before.clear()
+	chosen_after.clear()
 
 # Requires and sets in a stage's dialogue file and map, checked at startup.
 static func stage_story_error(stage: Dictionary) -> String:
 	var talk: Dictionary = Style.Pack.dictionary("dialogue/%s.json" % stage.id)
 	for phase: String in ["pre","post","defeat"]:
 		for line: Variant in talk.get(phase,[]):
-			var problem := gate_error(B.integers(line))
+			line = B.integers(line)
+			var problem := gate_error(line)
 			if not problem.is_empty():
 				return "dialogue/%s.json %s requires%s" % [stage.id,phase,problem]
+			if line is Dictionary and line.has("choices"):
+				problem = choices_error(line.choices)
+				if not problem.is_empty():
+					return "dialogue/%s.json %s choices%s" % [stage.id,phase,problem]
 	var battle: Variant = talk.get("battle",[])
 	for entry: Variant in (battle if battle is Array else []):
 		entry = B.integers(entry)
@@ -132,6 +196,8 @@ static func stage_story_error(stage: Dictionary) -> String:
 			problem = gate_error(line)
 			if not problem.is_empty():
 				return "dialogue/%s.json battle %s requires%s" % [stage.id,str(entry.get("id")),problem]
+			if line is Dictionary and line.has("choices"):
+				return "dialogue/%s.json battle %s: choices are only for pre, post and defeat dialogue" % [stage.id,str(entry.get("id"))]
 	var board: Variant = B.integers(Style.Pack.json_at(Style.Pack.resolve("maps/%s.json" % stage.id)))
 	if board is Dictionary and board.get("third_parties") is Array:
 		for team: Variant in board.third_parties:
@@ -337,10 +403,12 @@ func select(index: int) -> bool:
 func first_clear(index: int) -> bool:
 	return index>=0 and index<stages.size() and stages[index].id==progress.next_id
 
-# A win's outcome, its stage's on_win.sets, then the sets of its battle dialogue.
-static func settle(state: Dictionary, index: int, battle_effects: Array) -> void:
+# A win's outcome, its stage's on_win.sets, the pre dialogue's choices, then
+# the sets of its battle dialogue, in the order they happened.
+static func settle(state: Dictionary, index: int, battle_effects: Array, before: Array = []) -> void:
 	state.get_or_add("outcomes",{})[stages[index].id] = "won"
 	apply(state,stages[index].get("on_win",{}).get("sets",[]))
+	apply(state,before)
 	apply(state,battle_effects)
 
 # Called when a stage is won, before its post dialogue. A replay foresees nothing.
@@ -348,20 +416,24 @@ func foresee(index: int, battle_effects: Array) -> void:
 	outlook = {}
 	if first_clear(index):
 		outlook = progress.duplicate(true)
-		settle(outlook,index,battle_effects)
+		settle(outlook,index,battle_effects,chosen_before)
 
 # Only the first clear counts: a replay changes no flags or outcomes.
 # battle_effects are the sets of the battle dialogue that played in this win.
 func complete(index: int, battle_effects: Array = []) -> Array:
 	var added: Array = []
 	outlook = {}
+	var before := chosen_before.duplicate()
+	var after := chosen_after.duplicate()
+	forget_choices()
 	if not first_clear(index):
 		return added
 	for id: String in stages[index].unlock_creatures:
 		if id not in progress.unlocked:
 			progress.unlocked.append(id)
 			added.append(id)
-	settle(progress,index,battle_effects)
+	settle(progress,index,battle_effects,before)
+	apply(progress,after)
 	progress.cleared_ids.append(stages[index].id)
 	progress.cleared = progress.cleared_ids.size()
 	progress.next_id = next_id(progress)
@@ -500,9 +572,10 @@ func dialogue(index: int) -> Dictionary:
 	return Style.Pack.dictionary("dialogue/%s.json" % stages[index].id)
 
 # Lines whose requires fail are left out unless gated is false.
-func localized(entries: Array, lang: String, gated: bool = true) -> Array[Dictionary]:
+func localized(entries: Array, lang: String, gated: bool = true, choosing: bool = false, from: int = 0) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
-	for entry: Variant in entries:
+	for i: int in entries.size():
+		var entry: Variant = entries[i]
 		if not entry is Dictionary or not entry.get("speaker") is String or not entry.get("text") is Dictionary:
 			continue
 		if gated and not allows(B.integers(entry)):
@@ -514,11 +587,20 @@ func localized(entries: Array, lang: String, gated: bool = true) -> Array[Dictio
 				row.speaker_alias = entry.speaker_alias
 			if entry.has("portrait"):
 				row.portrait = entry.portrait
+			if choosing and entry.has("choices"):
+				var shown := options(B.integers(entry),lang)
+				if not shown.is_empty():
+					row.choices = shown
+			row.source = i+from
 			result.append(row)
 	return result
 
-func lines(index: int, phase: String, lang: String) -> Array[Dictionary]:
-	var result := localized(dialogue(index).get(phase,[]),lang)
+# A phase's lines from its from-th entry on, with their choices (#81).
+func lines(index: int, phase: String, lang: String, from: int = 0) -> Array[Dictionary]:
+	var entries: Array = dialogue(index).get(phase,[])
+	var result := localized(entries.slice(from),lang,true,true,from)
+	if from>0:
+		return result
 	if result.is_empty():
 		result.append({"speaker":"hero","text":substitute(Style.terms[phase][lang])})
 	return result

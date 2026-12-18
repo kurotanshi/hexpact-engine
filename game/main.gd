@@ -27,6 +27,8 @@ var unlocked: Array
 var acquired: Array = []
 # The sets of battle dialogue from the last win, applied when the stage completes.
 var battle_effects: Array = []
+# The highlighted option while a dialogue line waits for a choice (#81).
+var choice_focus := 0
 var slots: Dictionary
 var slot_errors: Dictionary
 var overwrite := ""
@@ -143,6 +145,7 @@ func start() -> void:
 	stages()
 
 func stages() -> void:
+	story.forget_choices()
 	story.selected = Campaign.stage_index(story.progress.next_id)
 	show_page("stages")
 
@@ -154,8 +157,12 @@ func select_stage(index_to_play: int) -> void:
 func dialogue(which: String) -> void:
 	if which=="pre":
 		audio.stage(Campaign.stages[story.selected].id,which)
+	# A new attempt, or a loss, drops the choices of the last one.
+	if which in ["pre","defeat"]:
+		story.forget_choices()
 	phase = which
 	index = 0
+	choice_focus = 0
 	lines = story.lines(story.selected,phase,prefs.lang)
 	if not perform():
 		show_page("dialogue")
@@ -184,12 +191,45 @@ func end_scene() -> void:
 	next_phase()
 
 func advance(skip: bool = false) -> void:
+	# A choice waits for the player, skipping included.
+	if choosing():
+		return
 	audio.play("ui_cancel" if skip else "dialogue_advance")
+	if skip:
+		# Skipping stops at the next choice.
+		for i: int in range(index+1,lines.size()):
+			if lines[i].has("choices"):
+				index = i
+				choice_focus = 0
+				menu.queue_redraw()
+				return
 	if not skip and index+1<lines.size():
 		index += 1
+		choice_focus = 0
 		menu.queue_redraw()
 		return
 	next_phase()
+
+# Whether the line on screen still waits for the player to pick an option.
+func choosing() -> bool:
+	return page=="dialogue" and index<lines.size() and lines[index].has("choices") and not lines[index].has("picked")
+
+func move_choice(step: int) -> void:
+	if choosing():
+		choice_focus = posmod(choice_focus+step,lines[index].choices.size())
+		audio.play("ui_hover")
+		menu.queue_redraw()
+
+# Picks an option: keeps its sets for this attempt, notes it for the log and
+# reads the lines after it again, since their requires may now differ.
+func choose(option: int) -> void:
+	if not choosing() or option<0 or option>=lines[index].choices.size():
+		return
+	var picked: Dictionary = lines[index].choices[option]
+	story.choose(phase,picked.sets)
+	lines[index].picked = picked.text
+	lines = lines.slice(0,index+1)+story.lines(story.selected,phase,prefs.lang,int(lines[index].source)+1)
+	advance()
 
 func next_phase() -> void:
 	match phase:
@@ -402,5 +442,24 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			start()
 		else:
 			menu.navigate_jobs(event.keycode)
+	elif page=="dialogue" and choosing():
+		match event.keycode:
+			KEY_UP,KEY_LEFT: move_choice(-1)
+			KEY_DOWN,KEY_RIGHT,KEY_TAB: move_choice(1)
+			KEY_SPACE,KEY_ENTER,KEY_KP_ENTER: choose(choice_focus)
+			_:
+				if event.keycode>=KEY_1 and event.keycode<=KEY_9:
+					choose(event.keycode-KEY_1)
 	elif page=="dialogue" and event.keycode in [KEY_SPACE,KEY_ENTER]:
 		advance()
+
+# Controllers pick dialogue options with the d-pad and the accept button.
+func _unhandled_input(event: InputEvent) -> void:
+	if not (event is InputEventJoypadButton or event is InputEventJoypadMotion) or not choosing():
+		return
+	if event.is_action_pressed("ui_up") or event.is_action_pressed("ui_left"):
+		move_choice(-1)
+	elif event.is_action_pressed("ui_down") or event.is_action_pressed("ui_right"):
+		move_choice(1)
+	elif event.is_action_pressed("ui_accept"):
+		choose(choice_focus)
