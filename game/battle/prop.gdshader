@@ -10,7 +10,8 @@ uniform vec4 glow : source_color = vec4(1.0, 0.85, 0.55, 1.0);
 uniform float night = 0.0;
 // #79: with a mask, only its bright parts glow; white glows fully, black not.
 uniform bool masked = false;
-uniform sampler2D glow_mask : source_color, filter_nearest;
+// Plain data, not a colour: mid grey glows at half strength.
+uniform sampler2D glow_mask : hint_default_white, filter_nearest;
 varying float fade;
 
 void vertex() {

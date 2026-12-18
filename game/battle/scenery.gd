@@ -11,6 +11,9 @@ const PROP_SALT := 7919
 # Lit props with a light_radius light the tile tops around them at night
 # (#77), in one batch of hexagons, and figures nearby pick up their glow.
 const POOL_LIFT := 0.02
+# Just inside the tile's rim, so a pool lifted off the top never overhangs a
+# drop to a lower tile when seen from the side, while the edge band stays lit.
+const POOL_SCALE := 0.985
 const FIGURE_LIGHT := 0.6
 
 var look: Dictionary = {}
@@ -161,12 +164,12 @@ static func corner(i: int) -> Vector3:
 	var angle: float = i*TAU/6
 	return Vector3(sin(angle),0,-cos(angle))
 
-# A flat hexagon the size of a tile top, pointy side north like the tiles.
+# A flat hexagon just inside a tile top, pointy side north like the tiles.
 static func hexagon() -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i: int in 6:
-		for v: Vector3 in [Vector3.ZERO,corner(i),corner(i+1)]:
+		for v: Vector3 in [Vector3.ZERO,corner(i)*POOL_SCALE,corner(i+1)*POOL_SCALE]:
 			st.set_normal(Vector3.UP)
 			st.add_vertex(v)
 	return st.commit()

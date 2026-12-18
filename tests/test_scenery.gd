@@ -357,6 +357,11 @@ func test_lamps_light_tiles_and_figures() -> bool:
 		var owner: Dictionary = scene.lamps[scene.pool_lamps[j]]
 		var middle := Grid.center(board,scene.pool_cells[j])
 		assert(Vector2(middle.x-owner.at.x,middle.z-owner.at.z).length()<owner.reach+1.0)
+	# Each hexagon stays just inside the tile's rim.
+	var widest := 0.0
+	for v: Vector3 in scene.pool.multimesh.mesh.get_faces():
+		widest = maxf(widest,v.length())
+	assert(widest<1.0 and widest>0.97)
 	var batches := scene.batch_count()
 	# Dark by day, lit at night, nothing far away, and nothing with the decoration off.
 	var spot: Vector3 = lamp.at
