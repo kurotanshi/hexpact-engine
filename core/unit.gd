@@ -24,6 +24,8 @@ var species: Array = []
 # ponytail: kept out of snapshots so replay hashes stay put; a load restarts the count.
 var cast_id: String = ""
 var cast_streak: int = 0
+# Turns in a row this unit cast a spell that puts a status on an enemy (kind 2).
+var control_streak: int = 0
 
 func clone() -> PactUnit:
 	var copy: PactUnit = get_script().new()
@@ -44,6 +46,7 @@ func clone() -> PactUnit:
 	copy.species = species.duplicate()
 	copy.cast_id = cast_id
 	copy.cast_streak = cast_streak
+	copy.control_streak = control_streak
 	return copy
 
 func master() -> bool:

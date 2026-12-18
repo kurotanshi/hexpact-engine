@@ -135,6 +135,7 @@ static func _resolve(s: State, events: Array) -> void:
 	var spell: String = id if kind == "cast" else ""
 	u.cast_streak = u.cast_streak + 1 if not spell.is_empty() and spell == u.cast_id else int(not spell.is_empty())
 	u.cast_id = spell
+	u.control_streak = u.control_streak + 1 if not spell.is_empty() and B.spells[spell].kind == 2 else 0
 	if kind == "summon":
 		s.mp[u.side] -= B.creatures[id].summon_mp
 		var summoned: Unit = s.create(u.side, id, target)
