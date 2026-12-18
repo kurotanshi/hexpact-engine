@@ -968,8 +968,11 @@ func test_summon_marks() -> bool:
 	assert(f.summon_color(cells[2])==Color(Battle.Style.c("b"),0.8))
 	f.instant = false
 	assert(f.summon_color(cells[0]).a>0.22)
+	f.instant = true
+	f.dirty = false
 	ui.hud.set_preview("summon","earth_1")
 	assert(f.stops.has(cells[0]) and f.invalid.has(cells[1]))
+	assert(f.dirty)
 	ui.hud.leave()
 	assert(f.stops.size()==2)
 	ui.hud.filter_list(Battle.Style.ELEMENTS.find("earth"))
