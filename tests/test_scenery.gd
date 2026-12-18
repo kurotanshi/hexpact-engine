@@ -325,3 +325,65 @@ func test_cutscene_vista_refits_on_resize() -> bool:
 	scene.free()
 	Field.SETS = saved
 	return wide>narrow
+
+# #77: lit props with a light_radius light the tiles and figures around them.
+static func lamp_set(radius: Variant) -> Dictionary:
+	var prop := {"image":OTHER,"terrain":["terrain_plain"],"density":0.3,"lit":true,"glow":"ffaa66"}
+	if radius!=null:
+		prop.light_radius = radius
+		prop.light_energy = 2
+	return Pack.read_scenery({"sets":{"night":{"props":[prop]}}}).sets.night
+
+func test_lamp_fields_read() -> bool:
+	var lit := lamp_set(2)
+	var plain := lamp_set(null)
+	var wrong := lamp_set(9)
+	return is_equal_approx(lit.props[0].light_radius,2.0) and is_equal_approx(lit.props[0].light_energy,2.0) \
+		and plain.props[0].light_radius==0.0 and plain.props[0].light_energy==1.0 and wrong.props[0].light_radius==0.0
+
+func test_lamps_light_tiles_and_figures() -> bool:
+	var board: Board = battle().board
+	var root := (Engine.get_main_loop() as SceneTree).root
+	var scene := Scenery.new()
+	root.add_child(scene)
+	scene.build(board,Grid.cells(board),lamp_set(2))
+	assert(not scene.lamps.is_empty() and scene.pool!=null)
+	var lamp: Dictionary = scene.lamps[0]
+	var reach: float = lamp.reach
+	assert(is_equal_approx(reach,2*Grid.HALF*2) and lamp.energy==2.0)
+	# Every hexagon covers a tile within reach of its lamp, and there is one batch for all of them.
+	assert(scene.pool.multimesh.instance_count==scene.pool_cells.size() and scene.pool_cells.size()>1)
+	for j: int in scene.pool_cells.size():
+		var owner: Dictionary = scene.lamps[scene.pool_lamps[j]]
+		var middle := Grid.center(board,scene.pool_cells[j])
+		assert(Vector2(middle.x-owner.at.x,middle.z-owner.at.z).length()<owner.reach+1.0)
+	var batches := scene.batch_count()
+	# Dark by day, lit at night, nothing far away, and nothing with the decoration off.
+	var spot: Vector3 = lamp.at
+	scene.night = 0.0
+	var day := scene.lamp_at(spot)
+	scene.night = 1.0
+	var close := scene.lamp_at(spot+Vector3(0.4,0,0))
+	var far := scene.lamp_at(spot+Vector3(reach+0.1,0,0))
+	var pooled: float = scene.pool_material.get_shader_parameter("night")
+	scene.night = 0.5
+	var dusk := scene.lamp_at(spot+Vector3(0.4,0,0))
+	scene.decor = 0
+	var off := scene.lamp_at(spot)
+	var hidden: bool = not scene.pool.visible and scene.batch_count()==batches-2
+	scene.free()
+	var plain := Scenery.new()
+	plain.build(board,Grid.cells(board),lamp_set(null))
+	var none: bool = plain.lamps.is_empty() and plain.pool==null
+	plain.free()
+	return day==Vector3.ZERO and close.x>close.z and close.x>0.0 and far==Vector3.ZERO and pooled==1.0 \
+		and dusk.is_equal_approx(close*0.5) and off==Vector3.ZERO and hidden and none
+
+func test_piece_takes_lamp_light() -> bool:
+	const Piece = Field.Piece
+	var piece := Piece.new()
+	piece.build(battle().units[0],"missing",Color.WHITE)
+	piece.set_lamp(Vector3(0.5,0.3,0.1))
+	var set: bool = piece.body.get_shader_parameter("lamp")==Vector3(0.5,0.3,0.1)
+	piece.free()
+	return set

@@ -156,6 +156,8 @@ var turn_offset: Vector2
 var turn_mask: BitMap
 var turn_normal: Texture2D
 var turning := false
+# Lamp light from the scenery (#77), set each frame by the field or cutscene.
+var lamp := Vector3.ZERO
 var last_stride := 1.0
 # The cast shadow lays the current frame on the ground along the light.
 var caster: Sprite3D
@@ -564,6 +566,12 @@ func mark(u: Unit, bright: bool, choosing: bool, active: bool, located: bool, ho
 	arrow.scale = Vector3.ONE*footprint*(1.35 if choosing else 1.0)
 	arrow.material_override.albedo_color = Style.c("gold") if active and choosing else Color(Style.side(u.side),1.0 if bright else 0.78)
 	arrow.material_override.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+
+func set_lamp(light: Vector3) -> void:
+	if light.is_equal_approx(lamp):
+		return
+	lamp = light
+	body.set_shader_parameter("lamp",light)
 
 func load_turn_art(id: String) -> void:
 	var art := Style.art(id+"_turn","sprites")

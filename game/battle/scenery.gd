@@ -8,12 +8,21 @@ const Board = preload("res://core/battle_map.gd")
 const MapDecor = preload("map_decor.gd")
 const FADED := 0.3
 const PROP_SALT := 7919
+# Lit props with a light_radius light the tile tops around them at night
+# (#77), in one batch of hexagons, and figures nearby pick up their glow.
+const POOL_LIFT := 0.02
+const FIGURE_LIGHT := 0.6
 
 var look: Dictionary = {}
 var vista: MeshInstance3D
 var vista_material: ShaderMaterial
 var vista_width := 1.0
 var kinds: Array[Dictionary] = []
+var lamps: Array[Dictionary] = []
+var pool: MultiMeshInstance3D
+var pool_material: ShaderMaterial
+var pool_cells: Array[Vector2i] = []
+var pool_lamps: Array[int] = []
 var decor := 2:
 	set(value):
 		decor = clampi(value,0,2)
@@ -25,6 +34,8 @@ var night := 0.0:
 			vista_material.set_shader_parameter("night",night)
 		for kind: Dictionary in kinds:
 			kind.material.set_shader_parameter("night",night)
+		if pool_material:
+			pool_material.set_shader_parameter("night",night)
 
 static func chance(p: Vector2i, salt: int) -> float:
 	return float(posmod((p.x*374761393)^(p.y*668265263)^(salt*2246822519),10007))/10007.0
@@ -62,6 +73,7 @@ func build(board: Board, tiles: Array[Vector2i], scenery: Dictionary) -> void:
 	var clear := MapDecor.covered(board)
 	for i: int in look.get("props",[]).size():
 		build_props(board,tiles,look.props[i],PROP_SALT*(i+1),clear)
+	build_pool(board,tiles)
 	show_props()
 
 func build_vista(sky: Dictionary) -> void:
@@ -133,16 +145,91 @@ func build_props(board: Board, tiles: Array[Vector2i], prop: Dictionary, salt: i
 	for spot: Dictionary in spots:
 		if prop.lit or chance(spot.cell,salt+2)<0.5:
 			reduced += 1
+	if prop.lit and prop.get("light_radius",0.0)>0.0 and prop.get("light_energy",1.0)>0.0:
+		for at: Vector3 in points:
+			lamps.append({"at":at,"reach":prop.light_radius*Grid.HALF*2.0,"energy":prop.get("light_energy",1.0),"glow":prop.glow})
 	kinds.append({"batch":batch,"material":material,"points":points,"size":quad.size,
 		"reduced":reduced,"faded":[]})
 	kinds[-1].faded.resize(spots.size())
 	kinds[-1].faded.fill(0)
+
+static func corner(i: int) -> Vector3:
+	var angle: float = i*TAU/6
+	return Vector3(sin(angle),0,-cos(angle))
+
+# A flat hexagon the size of a tile top, pointy side north like the tiles.
+static func hexagon() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i: int in 6:
+		for v: Vector3 in [Vector3.ZERO,corner(i),corner(i+1)]:
+			st.set_normal(Vector3.UP)
+			st.add_vertex(v)
+	return st.commit()
+
+# Every tile within a lamp's reach gets one hexagon for that lamp.
+func build_pool(board: Board, tiles: Array[Vector2i]) -> void:
+	if lamps.is_empty():
+		return
+	var rows: Array[Array] = []
+	for i: int in lamps.size():
+		var lamp: Dictionary = lamps[i]
+		for p: Vector2i in tiles:
+			if board.terrain[p.y][p.x]==11:
+				continue
+			var middle := Grid.center(board,p)
+			if Vector2(middle.x-lamp.at.x,middle.z-lamp.at.z).length()<lamp.reach+1.0:
+				rows.append([p,i])
+	if rows.is_empty():
+		return
+	pool_material = ShaderMaterial.new()
+	pool_material.shader = preload("lamp_pool.gdshader")
+	pool_material.set_shader_parameter("night",night)
+	pool = MultiMeshInstance3D.new()
+	pool.multimesh = MultiMesh.new()
+	pool.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	pool.multimesh.use_colors = true
+	pool.multimesh.use_custom_data = true
+	pool.multimesh.mesh = hexagon()
+	pool.multimesh.instance_count = rows.size()
+	pool.material_override = pool_material
+	pool.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for j: int in rows.size():
+		var lamp: Dictionary = lamps[rows[j][1]]
+		pool_cells.append(rows[j][0])
+		pool_lamps.append(rows[j][1])
+		pool.multimesh.set_instance_color(j,lamp.glow)
+		pool.multimesh.set_instance_custom_data(j,Color(lamp.at.x,lamp.at.z,lamp.reach,lamp.energy))
+	add_child(pool)
+	sync(board)
+
+# Keep the pools on the tile tops when a tide changes the water.
+func sync(board: Board) -> void:
+	if not pool:
+		return
+	for j: int in pool_cells.size():
+		pool.multimesh.set_instance_transform(j,Transform3D(Basis(),Grid.center(board,pool_cells[j])+Vector3.UP*POOL_LIFT))
+
+# The lamp light a figure standing at point picks up, as an emission scale.
+func lamp_at(point: Vector3) -> Vector3:
+	if lamps.is_empty() or decor==0 or night<=0.0:
+		return Vector3.ZERO
+	var at := to_local(point) if is_inside_tree() else point
+	var sum := Vector3.ZERO
+	for lamp: Dictionary in lamps:
+		var near := clampf(1.0-Vector2(at.x-lamp.at.x,at.z-lamp.at.z).length()/lamp.reach,0.0,1.0)
+		var glow: Color = lamp.glow
+		sum += Vector3(glow.r,glow.g,glow.b)*lamp.energy*near*near
+	return sum*night*FIGURE_LIGHT
 
 func show_props() -> void:
 	for kind: Dictionary in kinds:
 		var mesh: MultiMesh = kind.batch.multimesh
 		mesh.visible_instance_count = shown_count(mesh.instance_count,kind.reduced,decor)
 		kind.batch.visible = mesh.visible_instance_count>0
+	# The pools go with the lamps when the scene decoration is off.
+	if pool:
+		pool.visible = decor>0
 
 func prop_count() -> int:
 	var count := 0
@@ -156,6 +243,8 @@ func batch_count() -> int:
 	for kind: Dictionary in kinds:
 		count += int(kind.batch.visible)
 	if vista:
+		count += 1
+	if pool and pool.visible:
 		count += 1
 	return count
 

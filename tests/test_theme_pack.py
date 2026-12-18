@@ -172,6 +172,15 @@ class ThemeToolsTest(unittest.TestCase):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 packs.check_motion_styles("theme.json", bad)
 
+    def test_prop_light_fields(self) -> None:
+        def scenery(**light):
+            prop = {"image": "art/s/lamp.png", "terrain": ["terrain_plain"], "lit": True, **light}
+            return {"scenery": {"sets": {"night": {"props": [prop]}}}}
+        packs.check_scenery("theme.json", scenery(light_radius=2.5, light_energy=1.5))
+        for bad in ({"light_radius": 5}, {"light_radius": -1}, {"light_energy": 9}, {"light_energy": "x"}):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                packs.check_scenery("theme.json", scenery(**bad))
+
     def test_scenery_and_ornaments(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             pack = Path(tmp)

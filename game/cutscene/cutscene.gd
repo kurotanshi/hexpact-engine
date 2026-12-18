@@ -674,6 +674,7 @@ func tide(level: int) -> void:
 	board.tide(level)
 	land.sync(board)
 	decor_layer.sync(board)
+	backdrop.sync(board)
 	for actor: Dictionary in actors.values():
 		var piece: Piece = actor.piece
 		piece.position = Grid.center(board,actor.cell)
@@ -859,6 +860,9 @@ func _process(delta: float) -> void:
 		piece.animate(clock,actor.t)
 	for piece: Piece in ghosts:
 		piece.animate(clock,1.0)
+	for actor: Dictionary in actors.values():
+		var piece: Piece = actor.piece
+		piece.set_lamp(backdrop.lamp_at(piece.global_position))
 	float_advisor_sprite(delta)
 	sort_pieces()
 	if reading:

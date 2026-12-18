@@ -125,7 +125,7 @@ def check_presentation(path, data):
 
 PICTURE_TYPES = (".png", ".svg", ".webp", ".jpg", ".jpeg")
 VISTA_LIMITS = {"parallax": (0, 1), "distance": (20, 200), "height": (2, 100), "lift": (-20, 20)}
-PROP_LIMITS = {"density": (0, 1), "height": (0.1, 4)}
+PROP_LIMITS = {"density": (0, 1), "height": (0.1, 4), "light_radius": (0, 4), "light_energy": (0, 4)}
 CORNERS = ("top_left", "top_right", "bottom_left", "bottom_right")
 GAUGES = ("hp", "hp_timeline", "mp", "income", "upkeep")
 MENU_PAGES = ("title", "new", "stages", "defeat", "dialogue", "album", "log", "settings", "save", "continue", "pause")

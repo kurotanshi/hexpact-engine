@@ -212,7 +212,7 @@ const VARIANT_LIMIT := 16
 const VISTA_LIMITS := {"parallax":[0.0,1.0,0.15],"distance":[20.0,200.0,70.0],"height":[2.0,100.0,24.0],"lift":[-20.0,20.0,0.0]}
 const LIGHT_LIMIT := 32
 const STAR_LIMIT := 400
-const PROP_LIMITS := {"density":[0.0,1.0,0.25],"height":[0.1,4.0,0.8]}
+const PROP_LIMITS := {"density":[0.0,1.0,0.25],"height":[0.1,4.0,0.8],"light_radius":[0.0,4.0,0.0],"light_energy":[0.0,4.0,1.0]}
 const PROP_KINDS := 16
 const PICTURE_TYPES := ["png","svg","webp","jpg","jpeg"]
 
