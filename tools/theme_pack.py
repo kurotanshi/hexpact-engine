@@ -206,6 +206,8 @@ def check_scenery_set(path, where, entry, terrain):
             raise ValueError(f"{path}: {where}.props.lit must be true or false")
         if "glow" in prop and not colour(prop["glow"]):
             raise ValueError(f"{path}: {where}.props.glow must be a colour")
+        if "glow_mask" in prop:
+            picture(path, f"{where}.props.glow_mask", prop["glow_mask"])
 
 
 def check_scenery(path, data):

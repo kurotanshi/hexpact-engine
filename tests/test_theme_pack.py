@@ -177,7 +177,9 @@ class ThemeToolsTest(unittest.TestCase):
             prop = {"image": "art/s/lamp.png", "terrain": ["terrain_plain"], "lit": True, **light}
             return {"scenery": {"sets": {"night": {"props": [prop]}}}}
         packs.check_scenery("theme.json", scenery(light_radius=2.5, light_energy=1.5))
-        for bad in ({"light_radius": 5}, {"light_radius": -1}, {"light_energy": 9}, {"light_energy": "x"}):
+        packs.check_scenery("theme.json", scenery(glow_mask="art/s/lamp_glow.png"))
+        for bad in ({"light_radius": 5}, {"light_radius": -1}, {"light_energy": 9}, {"light_energy": "x"},
+                    {"glow_mask": 3}, {"glow_mask": "lamp_glow.txt"}):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 packs.check_scenery("theme.json", scenery(**bad))
 

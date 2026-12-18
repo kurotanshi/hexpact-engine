@@ -387,3 +387,22 @@ func test_piece_takes_lamp_light() -> bool:
 	var set: bool = piece.body.get_shader_parameter("lamp")==Vector3(0.5,0.3,0.1)
 	piece.free()
 	return set
+
+# #79: a glow mask limits a lit prop's glow to its bright parts.
+func test_glow_mask() -> bool:
+	var board: Board = battle().board
+	var looks := Pack.read_scenery({"sets":{"night":{"props":[
+		{"image":OTHER,"terrain":["terrain_plain"],"density":0.3,"lit":true,"glow_mask":PICTURE},
+		{"image":OTHER,"terrain":["terrain_plain"],"density":0.3,"lit":true,"glow_mask":"art/portraits/master_00.png"},
+		{"image":OTHER,"terrain":["terrain_plain"],"density":0.3,"lit":true}]}}})
+	var props: Array = looks.sets.night.props
+	var read: bool = props[0].glow_mask.ends_with(PICTURE) and props[2].glow_mask.is_empty()
+	var scene := Scenery.new()
+	scene.build(board,Grid.cells(board),looks.sets.night)
+	var masked: bool = scene.kinds[0].material.get_shader_parameter("masked")==true \
+		and scene.kinds[0].material.get_shader_parameter("glow_mask")!=null
+	# A mask of another size is dropped, so the prop glows all over as before.
+	var wrong: bool = scene.kinds[1].material.get_shader_parameter("masked")==false
+	var plain: bool = scene.kinds[2].material.get_shader_parameter("masked")==false
+	scene.free()
+	return read and masked and wrong and plain

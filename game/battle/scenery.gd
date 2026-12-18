@@ -125,6 +125,10 @@ func build_props(board: Board, tiles: Array[Vector2i], prop: Dictionary, salt: i
 	material.set_shader_parameter("lit",prop.lit)
 	material.set_shader_parameter("glow",prop.glow)
 	material.set_shader_parameter("night",night)
+	var mask := glow_mask_for(prop,tex)
+	material.set_shader_parameter("masked",mask!=null)
+	if mask:
+		material.set_shader_parameter("glow_mask",mask)
 	var batch := MultiMeshInstance3D.new()
 	batch.multimesh = MultiMesh.new()
 	batch.multimesh.transform_format = MultiMesh.TRANSFORM_3D
@@ -221,6 +225,17 @@ func lamp_at(point: Vector3) -> Vector3:
 		var glow: Color = lamp.glow
 		sum += Vector3(glow.r,glow.g,glow.b)*lamp.energy*near*near
 	return sum*night*FIGURE_LIGHT
+
+# A lit prop's glow mask (#79), used only when it matches the picture's size.
+static func glow_mask_for(prop: Dictionary, picture: Texture2D) -> Texture2D:
+	var file: String = prop.get("glow_mask","")
+	if file.is_empty() or not prop.get("lit",false):
+		return null
+	var mask: Texture2D = load(file)
+	if not mask or mask.get_size()!=picture.get_size():
+		push_warning("scenery prop glow_mask %s must be a picture the size of %s, glowing all over instead" % [file,prop.image])
+		return null
+	return mask
 
 func show_props() -> void:
 	for kind: Dictionary in kinds:

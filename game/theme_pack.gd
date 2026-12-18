@@ -346,6 +346,8 @@ static func read_scenery_set(entry: Dictionary, where: String) -> Dictionary:
 		var glow: Variant = color_value(prop.get("glow"))
 		if glow!=null:
 			row.glow = glow
+		# #79: only the bright parts of this picture glow.
+		row.glow_mask = picture(prop.glow_mask,where+".props.glow_mask") if prop.has("glow_mask") else ""
 		result.props.append(row)
 	return result
 
